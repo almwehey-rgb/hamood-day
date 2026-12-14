@@ -1,5 +1,5 @@
-const cache='hamood-shell-v18'
-const files=['/','/app.js','/companion.js','/model.js','/ui.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/football.png','/players.png','/tiles.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/reward-map.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
+const cache='hamood-shell-v19'
+const files=['/','/app.js','/box.js','/box.css','/voice-box-marin.bin','/companion.js','/model.js','/ui.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/football.png','/players.png','/tiles.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/reward-map.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 const messages={help:'في طلب مساعدة أو استراحة',done:'في إنجاز جديد',reward:'في طلب مكافأة',checkin:'خذ لك لحظة تطمّن عليه',task:'وصلتك مهمة صوتية',greeting:'وصلتك رسالة تشجيع',test:'الإشعارات شغّالة على هالجهاز'}
 self.addEventListener('push',event=>event.waitUntil((async()=>{
@@ -30,7 +30,7 @@ self.addEventListener('fetch',e=>{
  if(!home&&(u.search||!files.includes(u.pathname)))return
  e.respondWith((async()=>{
   const store=await caches.open(cache)
-  if(u.pathname.startsWith('/voice-kw-')){
+  if(u.pathname.startsWith('/voice-')&&u.pathname.endsWith('.bin')){
    const audio=await store.match(req)
    if(audio)return audio
   }

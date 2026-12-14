@@ -1,17 +1,8 @@
 import {t,lang} from './lang.js'
-import {btn,art,esc} from './ui.js'
-import {star,icon} from './icons.js'
-import {weekProgress,achievements} from './model.js'
+import {btn,esc} from './ui.js'
+import {icon} from './icons.js'
+import {weekProgress} from './model.js'
 
-export const badgeIcons=['ball','bricks','treasure','racers']
-export function dailyBox(f,rows){
- const count=achievements(rows),pick=rows.find(x=>x.badge!=null)?.badge,opened=pick!=null
- if(!f.published||!rows.length)return ''
- const name=opened?t('box'+pick):t(count>=3?'openBox':'boxTitle')
- return btn('surprise',art(opened?badgeIcons[pick]:'gift')+
-  `<span>${name}<small>${Array.from({length:3},(_,i)=>star(count>i)).join('')}<bdi>${Math.min(count,3)} / 3</bdi></small></span>`+
-  icon(count>=3?'arrow':'lock'), 'day-box'+(count>=3?' unlocked':''))
-}
 export function weekly(f,date){
  const days=weekProgress(f,date)
  return `<section class="panel weekly"><h2>${t('weeklyGoals')}</h2><p>${t('weekKey')}</p><div class="week-bars">${days.map(({day,approved,total})=>{

@@ -1,4 +1,5 @@
-import {isBadge} from './badges.js'
+import {isBadge,rewardIcon} from './badges.js'
+import {familyBox} from './box.js'
 import {weekly,greetingPanel,deviceSummary} from './companion.js'
 import {opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
@@ -29,7 +30,7 @@ export function loadDay(f){
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
-const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰'][i]])])}
+const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')],['footballPS5','⚽ 🎮 '+t('footballPS5')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰'][i]])])}
  ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
 export function rowForm(i){
@@ -96,10 +97,11 @@ const ideasPanel=()=>{
 }
 const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.map((g,i)=>`<div class="line">${star()}<b>${txt(g)}</b>${g.active?stars(1):'—'}${btn('goalEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
  ${['school','holiday'].some(k=>edit.config[k].some(x=>x.morning))?`<h3>${t('morningSteps')}</h3><p>${t('morningStars')}</p>${morningSteps.map(s=>`<div class="line">${stepIcon(s)}<b>${txt(s)}</b>${star()}</div>`).join('')}`:''}
- <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(r.icon)}<b>${txt(r)}${r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?`<small class="car-info">${t('carGame')}</small>`:''}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
+ <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(rewardIcon(r))}<b>${txt(r)}${r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?`<small class="car-info">${t('carGame')}</small>`:''}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
  <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>${ideasPanel()}`)
 export function trainForm(isGoal,i,idea){
- const x=(isGoal?edit.config.goals:edit.config.rewards)[i]||(ideas[idea]?{...ideas[idea],active:true}:null)||{ar:'',en:'',cost:2,icon:'auto',active:true}
+ const saved=(isGoal?edit.config.goals:edit.config.rewards)[i]
+ const x=(saved&&!isGoal?{...saved,icon:rewardIcon(saved)}:saved)||(ideas[idea]?{...ideas[idea],active:true}:null)||{ar:'',en:'',cost:2,icon:'auto',active:true}
  return form((isGoal?'goalEdit':'rewardEdit')+':'+i,pair(x.ar,x.en)+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):pic(x.icon,true)+`<div class="design-preview"><div id="previewArt">${art(x.icon==='auto'?'gift':x.icon)}</div><div>${btn('designReward',t('generateIcon'),'soft')}<small role="status" id="designStatus">${t('iconNotice')}</small></div></div>`+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
 }
 const pictureButton=f=>btn('picture',player(f.profile)+`<span><bdi>${esc(f.child)}</bdi><small>${t('pickImage')}</small></span>`+icon('edit',18),'picture-button')
@@ -133,6 +135,7 @@ export function adultPage(s,page,now){
  ${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
  ${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
+ ${familyBox(f,date,rows)}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
  return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1><div class="row family-actions">${installButton()}${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div></div>
  ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['extrasTitle','mic'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}

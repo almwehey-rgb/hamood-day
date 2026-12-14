@@ -62,7 +62,7 @@ export function validate(c){
  assert(['tablet','phone','desktop'].includes(c.deviceType||'tablet')&&(!c.nap||(time(c.napStart)&&time(c.napEnd)&&c.napStart<c.napEnd)))
  assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
  assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
- assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||isBadge(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
+ assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||x.icon==='footballPS5'||isBadge(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
  checkRows(c.school,c);checkRows(c.holiday,c)
 }
 function occurrence(row,config,date){
@@ -73,6 +73,10 @@ export function prepare(f,now){
  const c=f.config,{date,minute,weekday}=local(now,c.zone)
  if(f.published&&!f.days[date]&&c.week) f.days[date]=(f.exceptions[date]||c[c.week.includes(weekday)?'school':'holiday']).map(x=>occurrence(x,c,date))
  if(f.feeling?.until<=now)delete f.feeling
+ if(!f.profile.medals){
+  const legacy=medalBook(f)
+  if(legacy.through)f.profile.medals=legacy
+ }
  const cutoff=plus(date,-90)
  for(const days of [f.days,f.exceptions])for(const d of Object.keys(days))if(d<cutoff)delete days[d]
  f.help=f.help.filter(h=>!h.closed||h.at>now-90*86400000)
@@ -118,6 +122,46 @@ export function remaining(x,now,zone){
  return Math.max(0,Math.min(fixed,x.mode==='duration'?x.duration*60000-x.elapsed-(x.started?now-x.started:0):Infinity))
 }
 export const achievements=rows=>opportunities(rows).filter(x=>x.state==='approved').length
+export const badgeIcons=['ball','bricks','treasure','racers','paintkit','tent','robot','wheel']
+export const boxTreats=['treasure','penalty','bricks','racers','paintkit','tent','toys','cinema','park']
+export function waitingTreats(f){
+ return Object.entries(f.days).flatMap(([day,rows])=>rows.filter(r=>boxTreats.includes(r.boxTreat)&&!r.treatDone)
+  .map(r=>({day,activity:r.boxTreat}))).sort((a,b)=>b.day.localeCompare(a.day))
+}
+export const earnedBadge=rows=>rows.find(row=>Number.isInteger(row.badge)&&badgeIcons[row.badge])?.badge
+export function boxStatus(f,rows){
+ const goal=f.boxGoal??3,count=achievements(rows),pick=earnedBadge(rows)
+ const pending=opportunities(rows).filter(x=>x.state==='pending').length
+ return {goal,count,pick,pending,opened:pick!=null,ready:pick!=null||count>=goal,left:Math.max(0,goal-count)}
+}
+// Preserve totals past the schedule retention window. Older days only stored the badge on a row.
+export function medalBook(f){
+ const saved=f.profile.medals
+ const counts=badgeIcons.map((_,i)=>saved?.counts[i]||0)
+ let through=saved?.through||'',last=saved?.last
+ for(const day of Object.keys(f.days).sort()){
+  if(day<=through)continue
+  const pick=earnedBadge(f.days[day])
+  if(pick!=null){counts[pick]++;through=day;last=pick}
+ }
+ return {counts,through,last}
+}
+function awardBadge(f,rows,date,seed){
+ const box=boxStatus(f,rows)
+ if(box.opened)return
+ assert(rows.length&&box.ready,'FORBIDDEN')
+ const book=medalBook(f)
+ assert(book.through<date,'EXPIRED')
+ const low=Math.min(...book.counts)
+ let pool=book.counts.map((_,i)=>i).filter(i=>book.counts[i]===low)
+ if(pool.length>1)pool=pool.filter(i=>i!==book.last)
+ const pick=f.boxPlans?.[date]??pool[seed%pool.length]
+ rows[0].badge=pick
+ const activity=f.treatPlans?.[date]
+ if(boxTreats.includes(activity))rows[0].boxTreat=activity
+ book.counts[pick]++
+ f.profile.medals={counts:book.counts,through:date,last:pick}
+}
 export function weekProgress(f,date){
  return Array.from({length:7},(_,i)=>{
   const day=plus(date,i-6),rows=f.days[day]||[]
@@ -137,7 +181,7 @@ export function profile(p,c,canUsePhoto=false){
  assert(!target||c.rewards.some(x=>x.active&&x.id===target))
  return {locale,avatar,color,number,sound,target,ready:!!ready}
 }
-export function apply(f,a,role,actor,now,request){
+export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request).slice(0,8),16)>>>0){
  const {date,minute,current,rows}=prepare(f,now),c=f.config
  const adult=role==='adult',child=role==='child'
  let entry=null
@@ -156,13 +200,14 @@ export function apply(f,a,role,actor,now,request){
  }
  if(a.op==='profile'){
   if(adult)same()
+  const medals=f.profile.medals
   f.profile=profile(a.profile,c,!!f.photo)
+  if(medals)f.profile.medals=medals
  }else if(child){
   switch(a.op){
    case 'surprise':
-    assert(date===a.date&&achievements(rows)>=3,'FORBIDDEN')
-    // Keep this non-monetary badge in today's schedule, within the child write scope.
-    if(!rows.some(row=>row.badge!=null))rows[0].badge=parseInt(request.slice(0,8),16)%4
+    assert(date===a.date,'EXPIRED')
+    awardBadge(f,rows,date,boxSeed)
     break
    case 'choice':{const x=deferred()||active();assert(x.options?.includes(a.value)&&x.state==='open','FORBIDDEN');x.choice=a.value;break}
    case 'swap':{
@@ -239,6 +284,24 @@ export function apply(f,a,role,actor,now,request){
     if(a.value==='needs_help')x.assisted=true
     x.state=a.value;x.by=actor;x.reviewed=now;break}
    case 'close':{const h=f.help.find(x=>x.id===a.id);assert(h);h.closed=true;break}
+   case 'boxPlan':{
+    assert(a.date===date,'EXPIRED')
+    assert(a.revision===(f.boxRevision||0),'STALE_VERSION')
+    assert(Number.isInteger(a.goal)&&a.goal>=1&&a.goal<=5)
+    const plans={},treats={}
+    for(const [day,pick,gift] of [[date,a.today,a.giftToday],[plus(date,1),a.tomorrow,a.giftTomorrow]]){
+     assert(Number.isInteger(pick)&&pick>=-1&&pick<badgeIcons.length)
+     assert(gift===''||boxTreats.includes(gift))
+     if(earnedBadge(f.days[day]||[])!=null)continue
+     if(pick!==-1)plans[day]=pick
+     if(gift)treats[day]=gift
+    }
+    f.boxGoal=a.goal;f.boxPlans=plans;f.treatPlans=treats;f.boxRevision=a.revision+1
+    break}
+   case 'deliverTreat':{
+    const row=f.days[a.date]?.find(x=>x.boxTreat===a.activity&&boxTreats.includes(x.boxTreat))
+    assert(row&&!row.treatDone,'ALREADY_REVIEWED')
+    row.treatDone=true;break}
    case 'note':assert(typeof a.value==='string'&&a.value.length<=1000);same();f.notes=a.value;f.version++;break
    case 'settings':same();assert(valid(a.name,40)&&valid(a.child,40));f.name=a.name;f.child=a.child;f.version++;break
    case 'order':{
@@ -271,5 +334,5 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,feeling,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,feeling,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }

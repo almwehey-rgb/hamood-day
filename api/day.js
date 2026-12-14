@@ -210,7 +210,7 @@ export default async function handler(req,res){
     const key={rid,hash:hash(JSON.stringify(action))}
     if((await rpc('check',key)).duplicate)return send({ok:true,duplicate:true})
     if(action.op==='correction')assert(state.ledger.some(x=>x.source===action.id&&x.kind!=='correction'),'INVALID')
-    const entry=apply(data,{...action,queued:b.deferred===true},role,actor,now,rid)
+    const entry=apply(data,{...action,queued:b.deferred===true},role,actor,now,rid,action.op==='surprise'?randomBytes(4).readUInt32BE():undefined)
     const result=await rpc('commit',{...key,entry,data,rev})
     if(!result.duplicate&&role==='child')await alert(state.session,alertFor(action,rid,data))
     return send(result)

@@ -35,11 +35,46 @@ messageForYou|عندك رسالة|A message for you
 listenAgain|اسمعها مرّة ثانية|Play again
 openBox|افتح المفاجأة|Open surprise
 boxTitle|صندوق المفاجآت|Surprise box
-boxRule|٣ إنجازات من الجدول يعتمدها الأهل اليوم، وتنفتح المفاجأة بدون خصم نجوم.|Three approved routine goals today unlock a surprise without spending stars.
+boxRule|كل إنجاز من الجدول يعتمده بابا أو ماما يقرّبك من المفاجأة. نجومك تظل لك!|Every routine goal a parent approves brings you closer. You keep your stars!
 box0|بطل الملاعب|Football star
 box1|مهندس المكعّبات|Master builder
 box2|مكتشف الكنز|Treasure hunter
 box3|نجم السباق|Racing star
+box4|فنّان الألوان|Colour artist
+box5|بطل التخييم|Camping hero
+box6|صديق الروبوت|Robot buddy
+box7|نجم الملاهي|Funfair star
+boxBook|أوسمتي|My medals
+boxCollected|الأوسمة اللي جمعتها|Medals collected
+boxHidden|وسام مخفي|Mystery medal
+boxFull|جمعت كل الأوسمة!|You collected them all!
+boxAgain|شوف وسامك|See your medal
+boxWait|ننطر موافقة بابا أو ماما|Waiting for a parent
+boxEarn|إنجازات اليوم|Today’s goals
+boxSecret|جهّز المفاجأة|Plan a surprise
+boxPlan|إعدادات صندوق المفاجآت|Surprise box settings
+boxDaily|عدد الإنجازات المعتمدة لفتح الصندوق كل يوم|Approved routine goals needed each day
+boxInfo|وسام واحد باليوم بدون خصم نجوم. الاختيار التلقائي يعطيه الأوسمة الناقصة أولًا.|One medal a day, at no star cost. Automatic picks favour missing medals.
+boxAuto|تلقائي|Automatic
+boxWarning|أهداف اليوم أقل من العدد المطلوب. اختَر عدد أصغر أو أضف أهدافًا للجدول.|There are too few goals today. Lower the target or add routine goals.
+boxOpened|فتح الصندوق اليوم|Opened today’s box
+boxMedal|الوسام|Medal
+boxGift|هدية من الأهل|Family gift
+boxOnly|وسام فقط|Medal only
+boxSecretHint|الهدية اختيارية. حمود ما يشوفها إلا إذا فتح الصندوق، وتظل عندكم لين تسلّمونها.|Optional. A gift stays hidden until the box opens and appears here until you mark it given.
+boxWaiting|هدايا بانتظاركم|Gifts to give
+boxDelivered|سلّمنا الهدية|Mark given
+deliverTreat|تسليم هدية الصندوق|Surprise gift given
+surprise|صندوق المفاجآت|Surprise box
+gift_treasure|ندوّر على كنز بالبيت|Home treasure hunt
+gift_penalty|تحدّي بلنتيات مع بابا|Penalty kicks with Dad
+gift_bricks|تحدّي المكعبات|Building challenge
+gift_racers|سباق السيارات|Toy car race
+gift_paintkit|لوحة بالألوان|Painting time
+gift_tent|نسوّي خيمة بالمخدّات|Build a pillow fort
+gift_toys|أختار لعبة نلعبها مع بعض|Choose a game to play together
+gift_cinema|أختار فيلم العائلة|Choose a family movie
+gift_park|نطلع الحديقة ونلعب|Play in the park
 weeklyGoals|إنجازات آخر ٧ أيام|Last 7 days of goals
 weekKey|المعتمد من أهداف الجدول اليومية|Approved daily routine goals
 newTask|وصلتك مهمة صوتية|New voice task
@@ -116,8 +151,10 @@ generated|رمز خاص|Custom badge
 generateIcon|توليد رمز|Generate badge
 designWait|جاري تصميم الرمز…|Designing a badge…
 designReady|رمز من تصميم الذكاء الاصطناعي|AI-designed badge
-designLocal|اخترنا رمزًا محليًا لتعذّر التوليد المجاني|Free generation unavailable. Using a local icon
-iconNotice|للتوليد نرسل اسم المكافأة فقط لنموذج مجاني. تقدر تختار صورة يدويًا.|Only the reward title goes to a free model. You can select an icon manually.
+footballPS5|كرة قدم بالسوني|Football on PlayStation
+designMatch|اخترنا الرمز حسب اسم المكافأة. تقدر تغيّره من القائمة.|Matched to the reward name. You can change it from the list.
+designLocal|ما لقينا رمز دقيق. حطّينا هدية مؤقتًا، وتقدر تختار الرمز من القائمة.|No exact match. A gift is shown for now. You can pick another icon.
+iconNotice|إذا ما لقينا رمز مناسب، نرسل اسم المكافأة فقط لنموذج مجاني. تقدر تختار الرمز يدويًا.|If there is no match, only the reward title goes to a free model. You can select an icon manually.
 extrasTitle|مهام إضافية|Extra tasks
 voiceChildEmpty|ما عندك مهام الحين. إذا أرسل لك بابا أو ماما مهمة، تقدر تسمعها هني.|No tasks yet. When Mum or Dad sends a task, listen to it here.
 voiceParent|دخول الأهل لإرسال مهمة|Parent sign in to send a task

@@ -1,5 +1,7 @@
-import {fallbackIcon,isBadge} from './badges.js'
-import {devicePanel,subscribe,screenLock,celebrate,badgeIcons} from './companion.js'
+import {matchIcon,isBadge,rewardIcon} from './badges.js'
+import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
+import {boxSettings,album,lockedBox,reveal} from './box.js'
+import {boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
@@ -117,7 +119,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
- if(['listenTask','hear','surprise'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
+ if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
@@ -240,7 +242,8 @@ function load(s,refresh=false){
  if(refresh&&s.role==='child'&&s.data.balance>before?.data?.balance){
   const earned=s.data.balance-before.data.balance
   celebrate()
-  if(f().profile.sound)speak(t('approved'),lang,[earned===1?'earned':'congrats'])
+  const ready=boxStatus(f(),today().rows).ready&&!boxStatus(before.data,prepare(before.data,before.now).rows).ready
+  if(f().profile.sound)speak(t(ready?'openBox':'approved'),lang,ready?['boxReady']:[earned===1?'earned':'congrats'])
   flash('⭐ '+(earned===1?t('approved'):'+'+stars(earned)))
  }
 }
@@ -366,7 +369,7 @@ function wizard(i=0){
  ['number','number',[[0,t('skip')],[7,'7'],[9,'9'],[10,'10']]],
  ['locale','language',[['ar','العربية'],['en','English']]],
  ['sound','voice',[[true,icon('sound')+t('sound')],[false,icon('mute')+t('mute')]]]]
- if(r.length)list.push(['target','goal',r.map(x=>[x.id,art(x.icon)+txt(x)])])
+ if(r.length)list.push(['target','goal',r.map(x=>[x.id,art(rewardIcon(x))+txt(x)])])
  const [key,label,items]=list[i]
  pop(label,`<div class="options${key==='avatar'?' avatar-options':''}">${items.map(([v,l],n)=>btn('pick:'+key+':'+v,l,p[key]===v?'selected':'',`aria-pressed="${p[key]===v}" aria-label="${key==='avatar'?t('avatar')+' '+(n+1):esc(l.replace(/<[^>]*>/g,''))}"`)).join('')}</div>
  <div class="row spaced">${symbol('read','sound','sound')}${i?btn('wizard:'+(i-1),t('back')):''}${btn(i===list.length-1?'saveProfile':'wizard:'+(i+1),t(i===list.length-1?'save':'continue'),'primary')}</div>`)
@@ -415,19 +418,22 @@ async function generateIcon(el){
  note.textContent=t('designWait')
  const controls=[...el.elements].filter(x=>!x.disabled)
  controls.forEach(x=>x.disabled=true)
- let key
+ const matched=matchIcon(name)
+ let key=matched
  try{
-  if(!state.demo&&!offline){
+  if(!key&&!state.demo&&!offline){
    try{key=(await api({op:'rewardDesign',session:state.session,name})).icon}
    catch(e){if(e.message!=='OFFLINE')throw e}
   }
-  const generated=isBadge(key)
-  if(!generated)key=fallbackIcon(name)
+  const generated=!matched&&isBadge(key)
+  if(!matched&&!generated)key='gift'
   if(!el.isConnected)return null
-  if(generated)picker.add(new Option(t('generated'),key))
+  if(isBadge(key)&&![...picker.options].some(o=>o.value===key))picker.add(new Option(t('generated'),key))
   picker.value=key
+  picker.dataset.manual='no'
+  el.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(key==='ps5'))
   el.querySelector('#previewArt').innerHTML=art(key)
-  note.textContent=t(generated?'designReady':'designLocal')
+  note.textContent=t(matched?'designMatch':generated?'designReady':'designLocal')
   return key
  }finally{controls.forEach(x=>x.disabled=false)}
 }
@@ -491,20 +497,43 @@ async function click(action){
  case 'hear':await showGreeting(v);break
  case 'dropGreeting':confirmBox('removeRow',t('greetings'),'confirmDrop:'+v);break
  case 'confirmDrop':await api({op:'drop',id:v,session:state.session});close();await sync();break
+ case 'planBox':{
+  pop('boxPlan',form('boxPlan',boxSettings(f(),date,rows)))
+  const warn=modal.querySelector('.box-warning')
+  if(warn)modal.querySelector('[name="goal"]').onchange=e=>{warn.hidden=+e.target.value<=+warn.dataset.limit}
+  break}
+ case 'deliverTreat':confirmBox('boxDelivered',t('gift_'+w),'confirmTreat:'+v+':'+w);break
+ case 'confirmTreat':await act({op:'deliverTreat',date:v,activity:w});break
+ case 'album':{
+  const {counts}=medalBook(f())
+  pop('boxBook',album(counts))
+  if(p.sound)speak(t('boxBook'),lang,[counts.every(Boolean)?'boxFull':'boxBook'])
+  break}
+ case 'medal':case 'hearMedal':{
+  const {counts}=medalBook(f())
+  if(counts[+v]&&op==='medal')pop('boxMedal',reveal(+v,counts))
+  const id=counts[+v]?'box'+v:'boxHidden'
+  if(p.sound)speak(t(id),lang,[id])
+  break}
+ case 'hearGift':if(p.sound)speak(t('gift_'+v),lang,[v]);break
  case 'surprise':{
-  const n=opportunities(rows).filter(r=>r.state==='approved').length
-  if(n<3){
-   pop('boxTitle',`<div class="reveal">${art('gift')}<p>${t('boxRule')}</p></div>`)
-   if(p.sound)speak(t('boxRule'),lang,['left','n'+(3-n)])
+  const b=boxStatus(f(),rows)
+  if(!b.ready){
+   pop('boxTitle',lockedBox(b,medalBook(f()).counts))
+   if(p.sound)speak(t(b.pending>=b.left?'boxWait':'boxRule'),lang,[b.pending>=b.left?'boxWait':'boxLeft'+b.left])
    break
   }
-  const fresh=!rows.some(row=>row.badge!=null)
-  if(fresh)await act({op,date},null)
-  const pick=today().rows.find(row=>row.badge!=null)?.badge
-  if(pick==null)break
-  pop('boxTitle',`<div class="reveal">${emotion('proud')}${art(badgeIcons[pick])}<h3>${t('box'+pick)}</h3></div>`)
-  if(fresh)celebrate()
-  if(p.sound)speak(t('box'+pick),lang,['congrats',['football','bricks','treasure','racers'][pick]])
+  if(!b.opened)await act({op,date},null)
+  const day=today(),row=day.rows.find(x=>x.badge!=null)
+  if(!row||day.date!==date)break
+  const {counts}=medalBook(f()),gift=row.treatDone?null:row.boxTreat
+  pop('boxTitle',reveal(row.badge,counts,gift,!b.opened))
+  if(!b.opened)celebrate()
+  const clips=b.opened?[]:['boxWin']
+  clips.push('box'+row.badge)
+  if(!b.opened&&counts.every(Boolean)&&counts[row.badge]===1)clips.push('boxFull')
+  if(gift)clips.push(gift)
+  if(p.sound)speak(t('box'+row.badge)+(gift?'. '+t('gift_'+gift):''),lang,clips)
   break}
  case 'speechSetting':
   await api({op:'speechSetting',session:state.session,enabled:!!f().pauseSpeech})
@@ -625,6 +654,10 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'boxPlan':
+  await act({op,date:d.todayDate,revision:+d.revision,goal:+d.goal,today:+(d.today??-1),tomorrow:+d.tomorrow,
+   giftToday:d.giftToday||'',giftTomorrow:d.giftTomorrow})
+  break
  case 'unlock':case 'setPin':
   if(op==='setPin'&&d.pin!==d.again)throw Error('BAD_PIN')
   await api({op,pin:d.pin,session:state.session})
@@ -673,6 +706,7 @@ async function submit(el){
    if(!d.icon)return
   }
   const list=edit.config[op==='goalEdit'?'goals':'rewards']
+  if(op==='rewardEdit'&&(el.elements.icon.dataset.manual==='yes'||(!el.elements.icon.dataset.manual&&list[+v]?.manualIcon)))d.manualIcon=true
   list[+v]={...d,id:list[+v]?.id||crypto.randomUUID(),active:!!d.active,...(d.cost?{cost:+d.cost}:{})}
   dirty=true;close();render()
   if(op==='rewardEdit'){
@@ -699,11 +733,26 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){touched=true;if(awake)screenLock(true).catch(()=>flash(t('awakeError')))}
 })
 document.addEventListener('pointerdown',()=>{touched=true},{passive:true})
+modal.addEventListener('input',e=>{
+ const el=e.target.form
+ if(!el?.dataset.form?.startsWith('rewardEdit:')||!['ar','en'].includes(e.target.name))return
+ const picker=el.elements.icon
+ if(picker.dataset.manual==='yes'||e.target.name==='en'&&el.elements.ar.value.trim())return
+ const match=matchIcon(el.elements.ar.value.trim()||el.elements.en.value.trim())
+ picker.value='auto'
+ picker.dataset.manual='no'
+ el.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(match==='ps5'))
+ el.querySelector('#previewArt').innerHTML=art(match||'gift')
+ el.querySelector('#designStatus').textContent=t(match?'designMatch':'iconNotice')
+})
 modal.addEventListener('change',e=>{
  if(e.target.name==='photo')previewPhoto(e.target)
  if(e.target.name==='icon'&&modal.querySelector('#previewArt')){
-  modal.querySelector('#previewArt').innerHTML=art(e.target.value==='auto'?'gift':e.target.value)
-  modal.querySelector('#designStatus').textContent=t('iconNotice')
+  const auto=e.target.value==='auto',inputs=e.target.form.elements
+  const match=auto&&matchIcon(inputs.ar.value.trim()||inputs.en.value.trim())
+  e.target.dataset.manual=auto?'no':'yes'
+  modal.querySelector('#previewArt').innerHTML=art(auto?match||'gift':e.target.value)
+  modal.querySelector('#designStatus').textContent=t(match?'designMatch':'iconNotice')
  }
  if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
 })

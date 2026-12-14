@@ -13,19 +13,41 @@ export function badgeArt(k){
  <circle cx="${right}" cy="${layout==='2'?22:77}" r="18" fill="white"/>
  <text x="${right}" y="${layout==='2'?31:86}" font-size="26">${extra}</text></g></svg>`
 }
-export function fallbackIcon(label){
- const name=label.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replaceAll('ة','ه')
+const normal=label=>String(label||'').toLowerCase().normalize('NFKD')
+ .replace(/[\p{M}ـ]/gu,'').replaceAll('ة','ه').replaceAll('ى','ي')
+ .replace(/[^\p{L}\p{N}⚽🎮]+/gu,' ').trim()
+export function matchIcon(label){
+ const name=normal(label)
+ const sony=/سوني|بلاي\s*ستي?شن|بلي\s*ستي?شن|play\s*station|\bps\s*[45٤٥]?\b/.test(name)
+ const fifa=/فيفا|اي\s*اف\s*سي|\bfifa\b|\bea\s*fc\b|\befootball\b|\bfc\s*\d{2}\b/.test(name)
+ const football=/⚽|بلنت|كوره? القدم|كره\s*(?:ال)?قدم|(?:^| )(?:[وبل]{0,2}(?:ال)?)?كو?ره(?= |$)|football|soccer/.test(name)
+ const racing=/سيار|سباق|\brace\b|\bracing\b|\bcars?\b/.test(name)
+ const basket=/كره (?:ال)?سله|باسكت|basketball/.test(name)
+ // Match the activity and its medium together before looking for individual nouns.
+ if(basket)return sony?'badge-3-1-🎮-🏀':'badge-4-1-🏀-⭐'
+ if(fifa||sony&&football)return 'footballPS5'
+ if(sony&&racing)return 'badge-3-1-🎮-🏎️'
+ if(sony)return 'ps5'
+ if(/بلنت|ضربات جزاء|penalt/.test(name))return 'penalty'
+ if(football)return 'ball'
  const pairs=[
+  [/حديقه (?:ال)?حيوان|zoo\b/,'badge-5-0-🦁-🐒'],
   [/كنز|خريط|treasure/,'treasure'],[/سينما|فيلم|movie|film/,'cinema'],[/خيم|مخد|tent|fort/,'tent'],
-  [/مدين.*العاب|ملاهي|amusement/,'wheel'],[/بلنت|كوره|كره|قدم|football|soccer/,'penalty'],
-  [/جديده|روبوت|robot/,'robot'],[/حديق|زحليقه|طلعه|playground|park/,'slide'],
-  [/سيار|سباق|race|cars/,'racers'],[/مكعب|ليغو|ليقو|lego|blocks/,'bricks'],[/تلوين|رسم|لوحه|الوان|art|paint/,'paintkit'],
-  [/سوني|بلايستيشن|ps5/,'ps5'],[/كتاب|قصه|قصص|book|story/,'badge-0-2-📚-✨'],
+  [/مدين.*العاب|ملاهي|amusement/,'wheel'],[/روبوت|robot/,'robot'],
+  [/سيار|سباق|\brace\b|racing|\bcars?\b/,'racers'],[/مكعب|ليغو|ليقو|ليجو|lego|blocks/,'bricks'],[/تلوين|رسم|لوحه|الوان|\bart\b|paint/,'paintkit'],
+  [/كتاب|قصه|قصص|book|story/,'badge-0-2-📚-✨'],
   [/سباح|مسبح|swim/,'badge-3-0-🏊-💧'],[/بحر|شاط|beach/,'badge-3-2-🏖️-☀️'],
+  [/حديق|زحليقه|playground|\bpark\b/,'slide'],
   [/دراج|سيكل|bike/,'badge-1-1-🚲-⭐'],[/حيوان|zoo/,'badge-5-0-🦁-🐒'],
   [/قطه|قطو|cat\b/,'badge-4-0-🐱-🐾'],[/بيتزا|pizza/,'badge-0-2-🍕-✨'],
-  [/ايس كريم|ice cream/,'badge-2-0-🍦-🍒'],[/بالون|balloon/,'badge-3-2-🎈-✨'],
-  [/لعب|game|toy/,'toys']
+  [/ايس\s*كريم|ايسكريم|بوظه|ice\s*cream/,'badge-2-0-🍦-🍒'],[/بالون|balloon/,'badge-3-2-🎈-✨'],
+  [/لعبه جديده|العاب جديده|toy\b/,'toys']
  ]
- return pairs.find(([pattern])=>pattern.test(name))?.[1]||'gift'
+ return pairs.find(([pattern])=>pattern.test(name))?.[1]
+}
+export const fallbackIcon=label=>matchIcon(label)||'gift'
+export function rewardIcon(r){
+ if(!r)return 'gift'
+ if(!r.manualIcon&&matchIcon(r.ar||r.en)==='footballPS5')return 'footballPS5'
+ return r.icon
 }

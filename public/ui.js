@@ -1,5 +1,6 @@
-import {badgeArt,isBadge} from './badges.js'
-import {dailyBox,greetingPanel} from './companion.js'
+import {badgeArt,isBadge,rewardIcon} from './badges.js'
+import {greetingPanel} from './companion.js'
+import {dailyBox} from './box.js'
 import {rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
@@ -9,6 +10,7 @@ export const btn=(action,label,cls='',extra='')=>`<button type="button" class="$
 export const installButton=()=>btn('installApp',icon('install',20)+t('installApp'),'soft install-app')
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(k==='footballPS5')return '<span class="tile football-ps5" role="img" aria-label="'+t('footballPS5')+'"><img src="/ps5.png" alt=""><span></span></span>'
  if(isBadge(k))return badgeArt(k)
  const i=rewardIcons.indexOf(k)
  if(i>=0)return `<span class="tile reward-map" aria-hidden="true" style="background-position:${i%2*100}% ${Math.floor(i/2)*100}%"></span>`
@@ -113,8 +115,8 @@ export function childPage(s,page,now){
  <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
  <h3>${prize?txt(prize):t('noRewards')}</h3>
  ${prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
- </div><div class="smallpic">${art(prize?.icon||'gift')}</div></button></aside></div>
- ${order?btn('page:rewards',art(order.reward.icon)+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
+ </div><div class="smallpic">${art(rewardIcon(prize))}</div></button></aside></div>
+ ${order?btn('page:rewards',art(rewardIcon(order.reward))+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
  ${dailyBox(f,rows)}
  <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
  const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
@@ -126,7 +128,7 @@ export function childPage(s,page,now){
    available?btn('request:'+r.id,t('requestPrize'),'primary',`aria-label="${t('requestPrize')} · ${txt(r)}"`):`<span>${stars(r.cost-f.balance,true)}</span>`
   const title=r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
   return `<article class="reward${selected?' selected':''}" data-say="${txt(r)}. ${stars(r.cost)}. ${waiting?t('requested'):available?t('ready'):stars(r.cost-f.balance,true)}">
-   <div class="reward-main"><div class="reward-art" aria-hidden="true">${art(r.icon)}</div>
+   <div class="reward-main"><div class="reward-art" aria-hidden="true">${art(rewardIcon(r))}</div>
    <div class="reward-copy"><h3>${title}</h3><div class="reward-cost">${score(r.cost,f.balance)}<span>${stars(r.cost)}</span></div></div></div>
    <div class="reward-actions">${goal}${action}</div>
   </article>`

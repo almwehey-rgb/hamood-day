@@ -137,11 +137,6 @@ dialog input::file-selector-button{border:0;color:var(--green);background:var(--
 .count-bar{background:#dfece6;margin-block:2px 4px;overflow:hidden}
 .count-bar i{background:#138263;transition:width .5s}
 .wave .expression{width:1.4em;font-size:1em;vertical-align:middle}
-.day-box{display:flex;background:#fff6dc;color:#754711;border:1px solid #f4d793;width:100%;justify-content:flex-start;margin-top:18px;gap:15px;text-align:start;padding:11px 21px;font-size:19px}
-.day-box>.tile{width:68px;flex:none}.day-box>.ico{margin-inline-start:auto}
-.day-box small{display:flex;align-items:center;gap:5px;font-size:15px;margin-top:3px}
-.day-box .star{width:23px}.day-box.unlocked{background:#ffedaa;border-color:#eba733}
-.reveal{text-align:center;padding:12px}.reveal .tile{width:148px;margin:auto}.reveal h3{font-size:26px}
 .inbox{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 .device-summary{margin:12px 0 20px;padding:10px 16px;border-radius:16px;background:var(--soft);color:var(--ink)}
 .device-summary button{background:white;color:#125e49;border:1px solid var(--border)}
@@ -164,14 +159,14 @@ dialog input::file-selector-button{border:0;color:var(--green);background:var(--
 .night :is(.logo,h1,h2,h3,.left,.time,.copy p,.line,.rest,.link,.status,.step small,.voice-note,.prize .left,footer button,.star-count,.muted,.reward-actions,.step,.player-name){color:var(--ink)}
 .night :is(.primary,.blue,.pick-goal){background:#146e55;color:#fff}
 .night :is(.tile,.expression,.picture img,.smallpic img){mix-blend-mode:normal;background-color:#dce6de;border-radius:18%}
-.night .day-box{background:#514226;border-color:#786134;color:#ffe3a1}
-.night .day-box .tile{background-color:transparent}
 .night .counter{background:#d8eee6;color:#14372d;border-color:#bddad1}
 .night .logo img{filter:brightness(1.12)}
 .night .voice-state,.night .voice-item strong,.night .goal-mark,.night .reward-copy,.night .prize,.night .step.earned{color:#baf5cb}
 .night .picture,.night .prize .smallpic{mix-blend-mode:normal}
-.night .day-box .tile:not(img){background-color:#fff5d9}
 .night .wave .expression{border-radius:50%}
 .night .voice-item,.night .voice-note,.night .muted{color:var(--muted)}
 .night .line.current{background:#305d50}
 .night .device-summary button{color:#154e3e}
+.tile.football-ps5{position:relative;background:none;mix-blend-mode:normal}
+.football-ps5 img{width:92%;height:92%;object-fit:contain;display:block;margin-left:auto}
+.football-ps5>span{position:absolute;left:0;bottom:0;width:51%;aspect-ratio:1;border-radius:50%;background:#fff url('/tiles.png') no-repeat 50% 100%/300% 300%;box-shadow:0 2px 4px #112d3529}
