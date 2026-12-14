@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {randomBytes} from 'node:crypto'
+import {createHash,randomBytes} from 'node:crypto'
 import {handleNarration,speechKey,titles} from '../lib/narration.js'
 import {demo} from '../public/demo.js'
 import {sealPicture} from '../lib/art.js'
@@ -52,6 +52,12 @@ test('Family creates once, stores encrypted audio and can replay without provide
  assert.deepEqual((await run('pending',opts)).pending,[])
  state.role='child'
  assert.equal((await run('listen',{...opts,key:null})).wav,audio.toString('base64'))
+})
+test('Earlier recordings do not suppress the switch to Marin',async()=>{
+ const {run}=setup()
+ const pending=prefix=>run('pending',{rpc:async()=>({ready:[createHash('sha256').update(prefix+phrase).digest('hex')]})})
+ assert.deepEqual((await pending('')).pending,[phrase])
+ assert.deepEqual((await pending('marin:')).pending,[])
 })
 test('Credit failure pauses generation and does not trigger a second provider',async()=>{
  const {run}=setup(),actions=[]
