@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {apply,prepare,remaining,validate,defaults,childView,family,slot,local} from '../public/model.js'
+import {apply,prepare,remaining,validate,defaults,childView,family,slot,local,todayTimes} from '../public/model.js'
 import {demo} from '../public/demo.js'
 import {stars} from '../public/lang.js'
 import {childPage} from '../public/ui.js'
@@ -48,6 +48,49 @@ test('A12 A13 A14 keep completed opportunities when replacing a day',()=>{
  assert.throws(()=>adult({op:'publish',config:defaults(),confirm:true,version:1}),/STALE_VERSION/)
  const c=defaults();c.school[1].start-=1
  assert.throws(()=>validate(c),/OVERLAP/)
+})
+test('Confirmed lunch time reaches the child today and on later school days',()=>{
+ const time=Date.parse('2026-12-14T08:40Z')
+ const {adult,f,date}=fixture(time),config=defaults()
+ config.school[2].start=825
+ config.school[0].start=385
+ const {changes}=todayTimes(f,config,time)
+ assert.deepEqual(changes,[{id:'lunch',start:825,end:870}])
+ adult({op:'publish',config,version:1,confirm:true,today:{date,changes}})
+ const copy=JSON.parse(JSON.stringify(f))
+ assert.equal(childView(copy,time).days[date][2].start,825)
+ assert.equal(copy.days[date][0].start,390)
+ assert.equal(prepare(copy,time+86400000).rows[2].start,825)
+ assert.equal(prepare(copy,time+86400000).rows[0].start,385)
+ assert.equal(f.config.holiday.find(x=>x.id==='lunch').start,810)
+})
+test('Template only, exceptions and activities that have begun stay separate',()=>{
+ const time=Date.parse('2026-12-14T08:40Z')
+ const {adult,f,date}=fixture(time),config=defaults()
+ config.school[2].start=825
+ const {changes}=todayTimes(f,config,time)
+ const action={op:'publish',config,version:1,confirm:true}
+ assert.throws(()=>apply(f,{...action,today:{date,changes}},'adult','a',Date.parse('2026-12-14T10:31Z'),'id'),/EXPIRED/)
+ assert.equal(f.version,1)
+ adult(action)
+ assert.equal(f.days[date][2].start,810)
+ const rows=defaults().school
+ rows[2].start=830
+ adult({op:'exception',date,rows,version:2})
+ assert.equal(f.days[date][2].start,830)
+ assert.equal(todayTimes(f,defaults(),time),null)
+ assert.equal(f.config.school[2].start,825)
+})
+test('Retiming cannot overlap a live activity or remove an earned star',()=>{
+ const {adult,f,date,x}=fixture()
+ adult({op:'review',key:x.key,direct:true,value:'approved'})
+ const config=defaults()
+ config.school[4].end=957
+ config.school[5].start=957
+ validate(config)
+ assert.throws(()=>todayTimes(f,config,now),/OVERLAP/)
+ assert.equal(f.days[date][4].state,'approved')
+ assert.equal(f.balance,1)
 })
 test('A15 A16 A17 A18 server timer, pause and break',()=>{
  const {child,x,f}=fixture()

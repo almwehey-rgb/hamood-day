@@ -6,6 +6,7 @@ export const txt=x=>esc(x?.[lang])
 export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(k==='machboos')return `<img class="tile machboos" src="/machboos.png" alt="${t('machboos')}">`
  if(k==='ps5')return '<img class="tile console" src="/ps5.png" alt="PS5">'
  if(k==='boy')return portrait(0)
  const n=icons.indexOf(k)

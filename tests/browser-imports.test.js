@@ -37,6 +37,23 @@ test('PS5 is available in the editor and validated for existing rewards',()=>{
  assert.match(childPage(s,'home',s.now),/ps5.png/)
  assert.match(adultPage(s,'dashboard',s.now),/data-do="picture"/)
 })
+test('Lunch shows chicken machboos across views without changing the snack or dinner',()=>{
+ const s=demo(),config=s.data.config
+ validate(config)
+ for(const k of ['school','holiday']){
+  const iconFor=id=>config[k].find(x=>x.id===id).icon
+  assert.equal(iconFor('lunch'),'machboos')
+  assert.equal(iconFor('snack'),'food')
+  assert.equal(iconFor('dinner'),'food')
+ }
+ startEdit(s.data,'2026-12-14')
+ assert.match(rowForm(2),/value="machboos" selected/)
+ const lunch=Date.parse('2026-12-14T10:45:00Z')
+ assert.match(childPage(s,'home',lunch),/class="picture"><img class="tile machboos"/)
+ assert.match(childPage(s,'home',lunch-3600000),/class="smallpic"><img class="tile machboos"/)
+ assert.match(childPage(s,'day',lunch),/machboos.png/)
+ assert.match(adultPage(s,'dashboard',lunch),/machboos.png/)
+})
 test('Optional nap appears in both schedules without duplicating a slot',()=>{
  const c=defaults();Object.assign(c,{nap:true,napStart:840,napEnd:870})
  applyNap(c);applyNap(c);validate(c)

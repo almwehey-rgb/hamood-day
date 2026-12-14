@@ -1,7 +1,7 @@
-const cache='hamood-shell-v4'
-const files=['/','/app.js','/model.js','/ui.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/Readex.ttf','/logo.svg','/football.png','/players.png','/tiles.png','/ps5.png']
+const cache='hamood-shell-v5'
+const files=['/','/app.js','/model.js','/ui.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/Readex.ttf','/logo.svg','/football.png','/players.png','/tiles.png','/ps5.png','/machboos.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
-self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.delete('hamood-shell-v1'),caches.delete('hamood-shell-v2'),caches.delete('hamood-shell-v3')])))
+self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.delete('hamood-shell-v1'),caches.delete('hamood-shell-v2'),caches.delete('hamood-shell-v3'),caches.delete('hamood-shell-v4')])))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||u.origin!==location.origin||u.search||!files.includes(u.pathname))return

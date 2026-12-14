@@ -1,4 +1,4 @@
-import {apply,prepare,local,hm,validate,checkRows,profile,colors,choices,remaining} from './model.js'
+import {apply,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon} from './icons.js'
@@ -48,7 +48,7 @@ function render(values){
  if(child){
   const sound=app.querySelector('[data-do="voice"]')
   if(!f().profile.sound)sound.innerHTML=icon('mute')
-  if(offline&&state.hasArt){const img=app.querySelector('.picture img');if(img)img.src='/football.png'}
+  if(offline&&state.hasArt){const img=app.querySelector('.picture img:not(.tile)');if(img)img.src='/football.png'}
   if(!state.demo&&queued().length)app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
  }
  oldMinute=today().minute
@@ -186,6 +186,38 @@ function wizard(i=0){
  pop(label,`<div class="options${key==='avatar'?' avatar-options':''}">${items.map(([v,l],n)=>btn('pick:'+key+':'+v,l,p[key]===v?'selected':'',`aria-pressed="${p[key]===v}" aria-label="${key==='avatar'?t('avatar')+' '+(n+1):esc(l.replace(/<[^>]*>/g,''))}"`)).join('')}</div>
  <div class="row spaced">${symbol('read','sound','sound')}${i?btn('wizard:'+(i-1),t('back')):''}${btn(i===list.length-1?'saveProfile':'wizard:'+(i+1),t(i===list.length-1?'save':'continue'),'primary')}</div>`)
 }
+let reviewedTimes=null
+function reviewSchedule(focus){
+ const a=edit.config,one=page==='schedule'&&edit.type==='exception'
+ const day=today()
+ reviewedTimes=null
+ if(one)checkRows(edit.rows,a)
+ else {applyNap(a);validate(a)}
+ let actions='',hint=''
+ if(one){
+  actions=btn('exception',t('saveDate'),'primary')
+  hint=esc(edit.date)+' · '+t('specific')
+ }else if(page==='schedule'&&f().published){
+  hint=t(f().exceptions[day.date]?'specialHint':'templateHint')
+  try{
+   const plan=todayTimes(f(),a,now())
+   if(plan){
+    reviewedTimes={date:plan.date,changes:plan.changes}
+    hint=`<h3>${t('todayTimes')}</h3>`+rowList(plan.updated.filter(x=>plan.changes.some(r=>r.id===x.id)),true)
+    actions=btn('publish:today',t('saveBoth'),'primary')
+   }
+  }catch(e){
+   if(!['OVERLAP','INVALID'].includes(e.message))throw e
+   hint=t('conflictToday')
+  }
+  actions+=btn('publish',t('saveTemplate'),reviewedTimes?'soft':'primary')
+ }else actions=btn('publish',t('confirm'),'primary')
+ const preview=one?rowList(edit.rows,true):['school','holiday'].map(k=>`<h3>${t(k)}</h3>${rowList(a[k],true)}`).join('')
+ const picked=focus&&!reviewedTimes?.changes.some(x=>x.id===focus.id)?`<h3>${t(edit.type)}</h3>${rowList([focus],true)}`:''
+ const buttons=actions+btn('closeModal',t('continueEditing'),'soft')
+ pop('publish',`${picked}<div>${hint}</div>${focus?buttons:''}
+  <p>${esc(a.zone)} · ${t('bed')} ${hm(a.bed)} · ${t('scheduled')} ${hm(a.from)} – ${hm(a.to)}</p>${preview}${focus?'':buttons}`)
+}
 function selectPage(k){
  close();dirty=false;edit.config=null;page=k;render();window.scrollTo(0,0)
 }
@@ -266,13 +298,15 @@ async function click(action){
   a[l]={...last,start,end:start+d};a[r]={...first,start:start+d+gap,end};dirty=true;render();break}
  case 'drop':confirmBox('removeRow',txt(editing()[+v]),'dropConfirmed:'+v);break
  case 'dropConfirmed':readTimings();editing().splice(+v,1);dirty=true;close();render();break
- case 'reviewSchedule':{
-  readTimings();const a=edit.config,one=page==='schedule'&&edit.type==='exception'
-  if(one)checkRows(edit.rows,a);else {applyNap(a);validate(a)}
-  pop('publish',`<p>${esc(a.zone)} · ${t('bed')} ${hm(a.bed)} · ${t('scheduled')} ${hm(a.from)} – ${hm(a.to)}</p>${one?esc(edit.date)+rowList(edit.rows,true):['school','holiday'].map(k=>`<h3>${t(k)}</h3>${rowList(a[k],true)}`).join('')}${btn(one?'exception':'publish',t('confirm'),'primary')}`);break}
+ case 'reviewSchedule':readTimings();reviewSchedule();break
  case 'exception':case 'publish':{
   const payload=op==='exception'?{date:edit.date,rows:edit.rows}:{config:edit.config,confirm:true}
-  await act({op,version:edit.version,...payload})
+  if(v==='today'){
+   if(!reviewedTimes)throw Error('EXPIRED')
+   payload.today=reviewedTimes
+  }
+  const msg=payload.today?'savedBoth':op==='publish'&&page==='schedule'&&f().published?'savedTemplate':'saved'
+  await act({op,version:edit.version,...payload},msg)
   selectPage('dashboard');break}
  }
 }
@@ -306,7 +340,16 @@ async function submit(el){
  case 'note':case 'settings':await act({op,...d,version:f().version});break
  case 'correction':await act({op,id:v,amount:+d.amount,reason:d.reason});break
  case 'reason':await act({op:'order',value:w,id:v,state:f().orders.find(o=>o.id===v).state,reason:d.reason});break
- case 'row':saveRow(+v,d);dirty=true;close();render();break
+ case 'row':{
+  const day=today(),old=editing()[+v],start=minutes(d.start),end=minutes(d.end)
+  if(!(end>start))throw Error('INVALID')
+  if(edit.type==='exception'&&edit.date===day.date&&(start<=day.minute||old?.start<=day.minute)){
+   flash(t('blockedTime'));return
+  }
+  const saved=saveRow(+v,d)
+  dirty=true;close();render()
+  try{reviewSchedule(saved)}catch(e){flash(t(e.message)+' · '+t('draftOnly'))}
+  break}
  case 'goalEdit':case 'rewardEdit':{
   const list=edit.config[op==='goalEdit'?'goals':'rewards']
   list[+v]={...d,id:list[+v]?.id||crypto.randomUUID(),active:!!d.active,...(d.cost?{cost:+d.cost}:{})}

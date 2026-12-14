@@ -1,5 +1,5 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
-export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5']
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos']
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -15,7 +15,7 @@ export function item(id,start,end,icon,ar,en,extra={}){
  return {id,start,end,icon,ar,en,mode:'fixed',options:[],goal:'',group:'',remind:0,...extra}
 }
 export function defaults(){
- const school=[item('ready',390,435,'sun','أجهّز نفسي','Get ready'),item('school',435,810,'bag','المدرسة والمواصلات','School and travel'),item('lunch',810,870,'food','غدا وراحة','Lunch and rest'),item('play',870,945,'ball','وقت اللعب','Play time',{options:['ball','blocks','art']}),item('tidy',945,960,'toys','أرتّب ألعابي','Tidy my toys',{mode:'duration',duration:10,goal:'tidy'}),item('snack',960,990,'food','وقت السناك','Snack time'),item('screen',990,1020,'screen','وقت الشاشة','Screen time',{remind:5,goal:'return'}),item('reward',1020,1035,'gift','وقت المكافأة','Reward time'),item('dinner',1035,1110,'food','لعب وعشا','Play and dinner'),item('sleep',1110,1170,'moon','أستعد للنوم','Get ready for bed')]
+ const school=[item('ready',390,435,'sun','أجهّز نفسي','Get ready'),item('school',435,810,'bag','المدرسة والمواصلات','School and travel'),item('lunch',810,870,'machboos','غدا وراحة','Lunch and rest'),item('play',870,945,'ball','وقت اللعب','Play time',{options:['ball','blocks','art']}),item('tidy',945,960,'toys','أرتّب ألعابي','Tidy my toys',{mode:'duration',duration:10,goal:'tidy'}),item('snack',960,990,'food','وقت السناك','Snack time'),item('screen',990,1020,'screen','وقت الشاشة','Screen time',{remind:5,goal:'return'}),item('reward',1020,1035,'gift','وقت المكافأة','Reward time'),item('dinner',1035,1110,'food','لعب وعشا','Play and dinner'),item('sleep',1110,1170,'moon','أستعد للنوم','Get ready for bed')]
  const holiday=[item('ready',480,540,'sun','فطور وتجهيز','Breakfast and getting ready'),item('build',540,570,'blocks','أبني برج','Build a tower',{group:'pair'}),item('paint',570,600,'art','أرسم','Draw',{group:'pair'}),...structuredClone(school.slice(2))]
  return {zone:'Asia/Kuwait',deviceType:'tablet',nap:false,week:[0,1,2,3,4],school,holiday,bed:1170,from:1020,to:1035,
  goals:[{id:'tidy',ar:'حط خمس ألعاب بالسلة',en:'Put five toys in the basket',help:'',active:true},{id:'return',ar:'سلّم الجهاز بعد التنبيه',en:'Hand back the device after the alert',help:'',active:true}],
@@ -39,7 +39,7 @@ export function checkRows(rows,c){
   assert(time(x.remind)&&x.remind<=x.end-x.start)
   assert(Array.isArray(x.options)&&x.options.length<=3&&x.options.every(o=>Object.hasOwn(choices,o)))
   assert(!x.goal||c.goals.some(g=>g.id===x.goal))
-  if(['screen','moon','food','bag'].includes(x.icon))assert(!x.group&&!x.options.length&&x.mode==='fixed')
+  if(['screen','moon','food','machboos','bag'].includes(x.icon))assert(!x.group&&!x.options.length&&x.mode==='fixed')
   if(x.group)assert(x.group==='pair')
  }
  const pair=rows.filter(x=>x.group)
@@ -66,6 +66,28 @@ export function prepare(f,now){
  f.help=f.help.filter(h=>!h.closed||h.at>now-90*86400000)
  const rows=f.days[date]||[]
  return {date,minute,rows,current:rows.find(x=>x.start<=minute&&minute<x.end),next:rows.find(x=>x.start>minute)}
+}
+export function asSchedule(rows){
+ return rows.map(({id,start,end,icon,ar,en,options,group,mode,duration,remind,goal})=>
+  item(id,start,end,icon,ar,en,{options,group,mode,duration,remind,goal:goal?.id||''}))
+}
+// A template can also retime upcoming activities, but only with explicit confirmation.
+export function todayTimes(f,config,now){
+ const {date,minute,weekday}=local(now,f.config.zone)
+ const rows=f.days[date],type=config.week.includes(weekday)?'school':'holiday'
+ if(!f.published||!rows||f.exceptions[date]||config.zone!==f.config.zone||
+    config.week.includes(weekday)!==f.config.week.includes(weekday))return null
+ const changes=[]
+ const updated=rows.map(x=>{
+  const old=f.config[type].find(r=>r.id===x.id),next=config[type].find(r=>r.id===x.id)
+  if(!old||!next||x.state!=='open'||x.start<=minute||next.start<=minute||
+     (old.start===next.start&&old.end===next.end)||(x.start===next.start&&x.end===next.end))return x
+  changes.push({id:x.id,start:next.start,end:next.end})
+  return {...x,start:next.start,end:next.end}
+ }).sort((a,b)=>a.start-b.start)
+ if(!changes.length)return null
+ checkRows(asSchedule(updated),config)
+ return {date,changes,updated}
 }
 export function remaining(x,now,zone){
  const fixed=(x.end-local(now,zone).minute)*60000-now%60000
@@ -127,16 +149,26 @@ export function apply(f,a,role,actor,now,request){
  }else{
   assert(adult,'FORBIDDEN')
   switch(a.op){
-   case 'publish':
+   case 'publish':{
     same();validate(a.config);assert(a.confirm===true)
+    if(a.today){
+     const plan=todayTimes(f,a.config,now)
+     assert(plan&&plan.date===a.today.date&&JSON.stringify(plan.changes)===JSON.stringify(a.today.changes),'EXPIRED')
+     f.days[date]=plan.updated
+    }
     f.config=a.config;f.published=true;f.version++
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
+   }
    case 'exception':{
     same();assert(f.published&&/^\d{4}-\d\d-\d\d$/.test(a.date)&&a.date>=date&&plus(a.date,0)===a.date)
     checkRows(a.rows,c)
     if(a.date===date){
      const past=rows.filter(x=>x.start<=minute)
+     for(const x of a.rows){
+      const old=rows.find(r=>r.id===x.id)
+      if(x.start<=minute||old?.start<=minute)assert(old&&x.start===old.start&&x.end===old.end,'EXPIRED')
+     }
      const future=a.rows.filter(x=>x.start>minute&&!past.some(p=>p.id===x.id))
      assert(!current||!future.length||current.end<=future[0].start,'OVERLAP')
      f.days[date]=past.concat(future.map(x=>occurrence(x,c,date)))

@@ -1,4 +1,4 @@
-import {prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
+import {asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
 import {btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
@@ -23,11 +23,11 @@ export function startEdit(f,date){
 }
 export function loadDay(f){
  const d=edit.date
- edit.rows=structuredClone(f.exceptions[d]||edit.config[edit.config.week.includes(new Date(d).getUTCDay())?'school':'holiday'])
+ edit.rows=structuredClone(f.days[d]?asSchedule(f.days[d]):f.exceptions[d]||edit.config[edit.config.week.includes(new Date(d).getUTCDay())?'school':'holiday'])
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
-const pic=k=>`<div class="icon-picker">${select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5'][i]]))}
+const pic=k=>`<div class="icon-picker">${select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos')][i]]))}
  ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
 export function rowForm(i){
@@ -37,12 +37,17 @@ export function rowForm(i){
  ${field('duration',r.duration||r.end-r.start,'number','mins','min="1"')}${field('remind',r.remind,'number','remind','min="0"')}
  ${select('goal',r.goal,'task',[['',t('noneGoal')],...c.goals.map(x=>[x.id,txt(x)])])}</div>
  <p>${t('options')}</p><div class="row">${Object.entries(choices).map(([k,v])=>box(k,r.options.includes(k),v[lang==='ar'?0:1])).join('')}</div>
- ${box('pair',r.group,t('pair'))}`)
+ ${box('pair',r.group,t('pair'))}`,'reviewChanges')
 }
 export function saveRow(i,d){
  const rows=editing()
  rows[i]=item(rows[i]?.id||crypto.randomUUID(),minutes(d.start),minutes(d.end),d.icon,d.ar,d.en,{duration:+d.duration,mode:d.mode,goal:d.goal,remind:+d.remind,group:d.pair?'pair':'',options:Object.keys(choices).filter(k=>d[k])})
+ const saved=rows[i]
+ if(saved.id==='auto-nap'&&edit.type!=='exception'){
+  edit.config.napStart=saved.start;edit.config.napEnd=saved.end
+ }
  rows.sort((x,y)=>x.start-y.start)
+ return saved
 }
 export function rowList(rows,readOnly=false){
  return rows.map((x,i)=>`<div class="line">${art(x.icon)}<b>${txt(x)}</b><bdi dir="ltr">${hm(x.start)} – ${hm(x.end)}</bdi>${readOnly?'':`<div class="row">${btn('edit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}${btn('move:'+i+':-1','↑','','aria-label="'+t('up')+'"')}${btn('move:'+i+':1','↓','','aria-label="'+t('down')+'"')}${btn('drop:'+i,'×','danger','aria-label="'+t('removeRow')+'"')}</div>`}</div>`).join('')
@@ -91,7 +96,7 @@ function people(s){
 }
 export function adultPage(s,page,now){
  const f=s.data,c=f.config,{current,rows,date,minute}=prepare(f,now)
- if(!edit.config)startEdit(f,date)
+ if(!edit.config||edit.version!==f.version)startEdit(f,date)
  const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
  const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
  const reviews=x=>row(txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))

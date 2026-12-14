@@ -23,6 +23,7 @@ enableArt|تفعيل الصور الخاصة|Enable family illustrations
 artOn|صور الأسرة مفعّلة|Family illustrations enabled
 artFile|ملف التفعيل (.key)|Activation file (.key)
 KEY|ملف التفعيل غير صالح|Invalid activation file
+machboos|مجبوس دجاج|Chicken machboos
 brand|يوم حمود|Hamood’s Day
 home|الحين|Now
 day|يومي|My day
@@ -164,7 +165,20 @@ removeRow|حذف|Delete
 up|تقديم|Earlier
 down|تأخير|Later
 publish|مراجعة ونشر|Review and publish
-publishInfo|راجع الاستيقاظ والمدرسة والرجعة والوجبات ووقت الشاشة والنوم قبل النشر. بعد التفعيل تسري تعديلات القالب من اليوم التالي.|Review wake-up, travel, meals, screen time and bedtime. Later template changes start tomorrow.
+publishInfo|عدّل الوقت بالقلم، ثم اختر وين تحفظه. تقدر تطبّق الأوقات الجديدة على أنشطة اليوم اللي ما بدت إذا ما كان لليوم جدول خاص.|Edit a time with the pencil, then choose where to save it. Upcoming times can also change today unless it has a separate schedule.
+reviewChanges|مراجعة التعديل|Review changes
+saveBoth|حفظ لليوم والقالب|Save for today and the template
+saveTemplate|حفظ للقالب فقط|Save template only
+todayTimes|الأوقات اللي بتتغيّر اليوم|Times changing today
+templateHint|جدول اليوم بيظل مثل ما هو. التعديل يسري من اليوم الجاي اللي يستخدم هالقالب.|Today stays the same. Changes apply the next time this template is used.
+specialHint|لليوم جدول خاص. لتغيير وقته اختر «يوم محدد».|Today has a separate schedule. Choose Specific date to change it.
+blockedTime|هالنشاط بدا أو وقته فات. اختر وقت جاي لنشاط ما بدا.|This time has passed or the activity has started. Choose an upcoming time for an activity that has not started.
+conflictToday|الوقت الجديد يتعارض مع جدول اليوم. تقدر تحفظه للقالب فقط.|This change conflicts with today’s schedule. You can still save the template.
+continueEditing|متابعة التعديل|Continue editing
+draftOnly|التعديل مسودة. أكمل تعديل الأوقات واضغط «مراجعة ونشر» للحفظ.|Draft only. Finish adjusting the times and select Review and publish to save.
+savedBoth|تم حفظ الأوقات لليوم والقالب|Saved times for today and the template
+savedTemplate|تم حفظ القالب. جدول اليوم ما تغيّر|Template saved. Today is unchanged
+saveDate|حفظ لهذا اليوم فقط|Save for this date only
 active|مفعّل|Active
 cost|عدد النجوم|Star cost
 support|طريقة المساعدة|How to help
