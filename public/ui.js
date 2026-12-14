@@ -1,4 +1,4 @@
-import {icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -6,6 +6,8 @@ export const txt=x=>esc(x?.[lang])
 export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ const b=bonusIcons.indexOf(k)
+ if(b>=0)return `<span class="tile bonus-art" aria-hidden="true" style="background-position:${b%3*50}% ${Math.floor(b/3)*100}%"></span>`
  if(k==='machboos')return `<img class="tile machboos" src="/machboos.png" alt="${t('machboos')}">`
  if(k==='ps5')return '<img class="tile console" src="/ps5.png" alt="PS5">'
  if(k==='boy')return portrait(0)
@@ -13,7 +15,11 @@ export function art(k){
  return n>=9?`<span class="emoji" aria-hidden="true">${['📱','🎨','☀️'][n-9]}</span>`:`<span class="tile" aria-hidden="true" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
 }
 export const portrait=n=>n===4?'<span aria-hidden="true" class="tile portrait photo"></span>':`<span aria-hidden="true" class="tile portrait face${n}"></span>`
-export const emotion=n=>`<span aria-hidden="true" class="expression emotion${n}">${['😊','😔','😴'][n]}</span>`
+export function emotion(key){
+ const n=moods.indexOf(key)
+ const face=['😊','😔','😓','🤩','😠','😐','😟','😎','😴'][n]
+ return `<span aria-hidden="true" class="${n<3?'expression emotion'+n:'mood-face'}">${face}</span>`
+}
 export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${portrait(p.avatar)}${p.number||p.color?`<small class="jersey">${p.number||''}</small>`:''}</span>`
 export function clock(n,h24=false){
  return new Intl.DateTimeFormat(lang==='ar'?'ar-KW-u-nu-latn':'en-US',{timeZone:'UTC',hour:'numeric',minute:'2-digit',hourCycle:h24?'h23':'h12'}).format(new Date(n*60000))
@@ -55,6 +61,7 @@ function stepsPanel(x,active){
 }
 export function childPage(s,page,now){
  const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
+ const cue=consoleCue(rows,minute)
  const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
  const order=f.orders.find(o=>o.state==='scheduled'||o.state==='requested'||o.state==='delivered'&&o.date===date)
@@ -72,7 +79,7 @@ export function childPage(s,page,now){
  <div class="picture">${pic==='ball'||!pic?`<img src="${s.hasArt&&!s.demo?'/api/day?image=kick':'/football.png'}" alt="">`:art(pic)}</div>
  </div>
  <div class="actions">${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
- <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t('done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
+ <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
  ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
  <aside><section class="side nextcard"><div><span class="tag">${icon('next',21)}${t('next')}</span>
  <h3>${next?title(next):t(f.published?'endDay':'empty')}</h3>${next?`<div class="time">${icon('clock',20)}<bdi>${clock(next.start)}</bdi></div>`:''}</div>
@@ -105,6 +112,7 @@ export function childPage(s,page,now){
  ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
  <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">👋</span></h1>
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
+ ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
  ${page==='day'?day():page==='rewards'?rewards():main}
  ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}</main>`
 }

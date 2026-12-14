@@ -27,7 +27,7 @@ export function loadDay(f){
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
-const pic=k=>`<div class="icon-picker">${select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos')][i]]))}
+const pic=k=>`<div class="icon-picker">${select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️'][i]]))}
  ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
 export function rowForm(i){
@@ -81,9 +81,9 @@ export function readTimings(){
 export const ideas=[
  {ar:'تحدّي بلنتيات مع بابا',en:'Penalty kicks with Dad',cost:2,icon:'ball'},
  {ar:'أختار لعبة نلعبها مع بعض',en:'Pick a family game',cost:2,icon:'toys'},
- {ar:'نسوي خيمة بالمخدات',en:'Build a pillow fort',cost:3,icon:'moon'},
+ {ar:'نسوي خيمة بالمخدات',en:'Build a pillow fort',cost:5,icon:'tent'},
  {ar:'ندور على كنز بالبيت',en:'Treasure hunt at home',cost:4,icon:'gift'},
- {ar:'أختار فيلم العائلة',en:'Pick the family movie',cost:5,icon:'screen'},
+ {ar:'أختار فيلم العائلة',en:'Family movie night',cost:8,icon:'cinema'},
  {ar:'نطلع الحديقة ونلعب',en:'Play at the park',cost:6,icon:'sun'}
 ]
 const ideasPanel=()=>{
@@ -127,7 +127,7 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
- ${f.feeling?`<p>${emotion(['happy','sad','tired'].indexOf(f.feeling.value))}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
+ ${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
  ${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`

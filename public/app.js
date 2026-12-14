@@ -1,4 +1,4 @@
-import {apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
+import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon} from './icons.js'
@@ -9,7 +9,7 @@ const query=new URLSearchParams(location.search),code=query.get('code')
 if(code)history.replaceState(null,'','/')
 const get=k=>{try{return JSON.parse(localStorage.getItem('day.'+k))}catch{return null}}
 const put=(k,v)=>{if(v==null)localStorage.removeItem('day.'+k);else localStorage.setItem('day.'+k,JSON.stringify(v))}
-let state,page='home',mode='',offline=false,busy=false,updating=false,notice,profileDraft,step=0,base=0,oldMinute,reminder='',dirty=false
+let state,page='home',mode='',offline=false,busy=false,updating=false,notice,profileDraft,step=0,base=0,oldMinute,reminder='',lastCue='',dirty=false
 const now=()=>Math.floor(base+performance.now())
 const f=()=>state.data
 const today=()=>prepare(f(),now())
@@ -122,7 +122,7 @@ async function act(action,msg='saved'){
  }else{
   try{await api(body)}
   catch(e){
-   if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','profile'].includes(action.op))throw e
+   if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','handoff','profile'].includes(action.op))throw e
    put('queue',[...queued(),body]);offline=true
    if(action.op==='profile'){f().profile=action.profile;language(action.profile.locale)}
    close();render();flash(t('queued'));return
@@ -263,8 +263,12 @@ async function click(action){
  case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
  case 'wizard':wizard(+v);break
  case 'saveProfile':await changeProfile({...profileDraft,ready:true});break
- case 'feel':pop('mood',`<div class="options">${['happy','sad','tired'].map((k,i)=>btn('emotion:'+k,emotion(i)+t(k),'soft')).join('')}</div>`);break
- case 'emotion':await act({op:'feel',value:v});break
+ case 'feel':pop('mood',`<div class="options mood-picker">${moods.map(k=>btn('emotion:'+k,emotion(k)+t(k),'soft')).join('')}</div>`);break
+ case 'emotion':
+  await act({op:'feel',value:v},null)
+  pop(v,`<div class="mood-advice">${emotion(v)}<p>${t(v+'Idea')}</p></div>
+   <div class="row">${btn('read',icon('sound')+t('sound'),'soft')}${btn('help',icon('hand')+t('help'),'blue')}${btn('closeModal',t('back'),'primary')}</div>`);break
+ case 'handoff':await act({op,key:v},'pending');break
  case 'timer':await act({op:'timer',key:x.key,running:!!x.started},null);break
  case 'swap':await act({op:'swap',date,key:v});break
  case 'choices':pop('choose',`<p>${t('same')}</p><div class="options">${x.options.map(k=>btn('choice:'+k,art(k)+choices[k][lang==='ar'?0:1],x.choice===k?'selected':'')).join('')}</div>`);break
@@ -383,13 +387,18 @@ app.addEventListener('input',e=>{if(!mode)dirty=true})
 app.addEventListener('change',e=>{if(e.target.name==='zone'&&document.querySelector('#zonePreview')){try{document.querySelector('#zonePreview').textContent=t('zonePreview')+' · '+hm(local(now(),e.target.value).minute)}catch{flash(t('ZONE'))}}if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})
 setInterval(()=>{
  if(!state?.data||mode||busy||state.role!=='child')return
- const {current,minute}=today()
+ const {current,minute,rows}=today()
+ const cue=consoleCue(rows,minute)
+ if(cue&&f().profile.sound&&lastCue!==cue.row.key+cue.ended){
+  lastCue=cue.row.key+cue.ended
+  speak(t(cue.ended?'consoleEnd':'consoleSoon'))
+ }
  if(minute!==oldMinute){if(reminder.endsWith('true')&&f().profile.sound&&(!current||!reminder.startsWith(current.key))){speak(t('ended'));reminder=''}render();return}
  const el=document.querySelector('#timer')
  if(el&&current){
   const ms=remaining(current,now(),f().config.zone)
   if(!el.contains(document.activeElement))el.innerHTML=timer(current,now(),f().config.zone)
-  if(f().profile.sound&&current.remind&&ms<=current.remind*60000&&reminder!==current.key+!!ms){
+  if(!isConsole(current)&&f().profile.sound&&current.remind&&ms<=current.remind*60000&&reminder!==current.key+!!ms){
    reminder=current.key+!!ms;speak(ms?el.innerText:t('ended'))
   }
  }

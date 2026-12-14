@@ -1,5 +1,7 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
-export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos']
+export const bonusIcons=['tent','cinema','slide','robot','wheel','racers']
+export const moods=['happy','sad','tired','excited','angry','bored','worried','proud','sleepy']
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons]
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -102,6 +104,13 @@ export function todayTimes(f,config,now){
  checkRows(asSchedule(updated),config)
  return {date,changes,updated}
 }
+export const isConsole=x=>x?.icon==='ps5'&&x.mode==='fixed'&&x.goal?.id==='return'
+export function consoleCue(rows,minute){
+ const row=rows.find(x=>isConsole(x)&&['open','needs_help','withdrawn'].includes(x.state)&&
+   minute>=Math.max(x.start,x.end-x.remind)&&minute<x.end+5)
+ if(!row)return null
+ return {row,ended:minute>=row.end}
+}
 export function remaining(x,now,zone){
  const fixed=(x.end-local(now,zone).minute)*60000-now%60000
  return Math.max(0,Math.min(fixed,x.mode==='duration'?x.duration*60000-x.elapsed-(x.started?now-x.started:0):Infinity))
@@ -143,6 +152,11 @@ export function apply(f,a,role,actor,now,request){
     const x=active();assert(x.mode==='duration'&&remaining(x,now,c.zone)>0&&x.state==='open'&&a.running===!!x.started,'EXPIRED')
     if(x.started){x.elapsed+=now-x.started;delete x.started}else x.started=now
     break}
+   case 'handoff':{
+    const cue=consoleCue(rows,minute)
+    assert(cue?.ended&&a.key===cue.row.key,'EXPIRED')
+    Object.assign(cue.row,{state:'pending',request,sent:now})
+    break}
    case 'done':{
     const x=current?.steps?current.steps.find(s=>s.key===a.key):active()
     assert(x,'EXPIRED');assert(!x.options?.length||x.choice,'CHOOSE')
@@ -152,7 +166,7 @@ export function apply(f,a,role,actor,now,request){
     assert(a.date===date,'EXPIRED')
     if(!f.help.some(x=>!x.closed&&x.type===a.op&&x.at>now-30000))f.help.push({id:request,type:a.op,at:now,key:current?.key||''})
     break
-   case 'feel':assert(['happy','sad','tired'].includes(a.value));f.feeling={value:a.value,until:now+86400000};break
+   case 'feel':assert(moods.includes(a.value));f.feeling={value:a.value,until:now+86400000};break
    case 'request':{
     const reward=c.rewards.find(r=>r.active&&r.id===a.id)
     assert(reward&&reward.cost===a.cost,'EXPIRED');assert(f.balance>=reward.cost,'INSUFFICIENT_STARS')

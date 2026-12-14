@@ -49,6 +49,24 @@ done|خلصت|I’m done
 help|أبي مساعدة|I need help
 break|أبي استراحة|I need a break
 mood|شلونك اليوم؟|How do you feel?
+consoleSoon|قرب يخلص وقت السوني، احفظ لعبتك|PS5 time is almost up. Save your game.
+consoleEnd|خلص وقت السوني، طفه وسلّم اليد|PS5 time is up. Turn it off and hand back the controller.
+returned|سلّمت اليد|I handed it back
+excited|متحمّس|Excited
+angry|معصّب|Angry
+bored|ملّان|Bored
+worried|قلقان|Worried
+proud|فخور بنفسي|Proud
+sleepy|نعسان|Sleepy
+happyIdea|شنو أحلى شي صار لك اليوم؟ ارسمه أو قول حق أهلك عنه.|What was the best part of your day? Draw it or tell your family.
+sadIdea|تبي حضن؟ تقدر تقعد مع ماما أو بابا وتقول لهم شنو مضايقك.|Want a hug? Sit with Mum or Dad and tell them what upset you.
+tiredIdea|خذ لك بريك، اقعد بمكان هادي واشرب شوية ماي.|Take a break, sit somewhere quiet and have some water.
+excitedIdea|جرّب تسوي رقصة صغيرة أو شارك اللي محمّسك مع أهلك.|Do a little dance or tell your family what you’re excited about.
+angryIdea|خذ نفس بهدوء وطلّعه شوي شوي. تقدر تطلب من أحد يقعد معاك.|Breathe in gently and out slowly. Ask someone to sit with you.
+boredIdea|تقدر تبني برج بالمكعبات أو ترسم سيارة من خيالك.|Build a tower with blocks or draw your dream car.
+worriedIdea|قول حق ماما أو بابا شنو شاغل بالك، أو ارسمه لهم.|Tell Mum or Dad what is worrying you or draw it for them.
+proudIdea|قول حق أهلك شنو سويت اليوم وخلّهم يفرحون معاك.|Tell your family what you did today and celebrate together.
+sleepyIdea|تبي ترتاح شوي؟ اختار قصة هادية واقراها مع أحد تحبّه.|Want to rest? Choose a quiet story to read together.
 happy|مرتاح|Happy
 sad|متضايق|Upset
 tired|تعبان|Tired
