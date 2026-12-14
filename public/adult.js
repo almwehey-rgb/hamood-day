@@ -4,10 +4,10 @@ import {designerPanel} from './designer.js'
 import {isBadge,isPicture,rewardIcon} from './badges.js'
 import {familyBox} from './box.js'
 import {weekly,greetingPanel,deviceSummary} from './companion.js'
-import {dayTiming,opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,sideTasks,choices,item,plus} from './model.js'
+import {sideGoal,goalPoints,dayTiming,opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,sideTasks,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {guestPanel,voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
+import {activityStars,guestPanel,voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -129,7 +129,7 @@ export function adultPage(s,page,now){
  if(!edit.config||edit.version!==f.version)startEdit(f,date)
  const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
  const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
- const reviews=x=>row((x.goal.emoji?stepIcon(x.goal)+' ':'')+txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
+ const reviews=x=>row((x.goal.emoji?stepIcon(x.goal)+' ':'')+txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',sideGoal(x)?t('voiceReview')+' · '+stars(goalPoints(x)):t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
  const requests=f.help.filter(h=>!['guest','movieRequest'].includes(h.type)&&!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
  f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
@@ -143,9 +143,9 @@ export function adultPage(s,page,now){
  ${bedtimeControl(f,date,s.me.clock24)}${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${f.published?startButton()+btn('flex',t('flex'),'soft'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
  ${moviePanel(f,true)}${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>{
-  const status=x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)
+  const status=sideGoal(x)&&x.state==='approved'?t('voiceApproved'):x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)
   const change=x.end>minute?btn('flex:'+x.id,icon('edit',18),'soft','aria-label="'+t('edit')+' '+title(x)+'"'):''
-  return `<div class="today-row ${x===current?'now':''}">${art(x.icon)}<div><b>${title(x)}</b> <small>${status}</small>
+  return `<div class="today-row ${x===current?'now':''}">${art(x.icon)}<div><b>${title(x)}</b> ${activityStars(x)} <small>${status}</small>
    <div><bdi dir="ltr"><bdi dir="ltr">${clock(x.start,s.me.clock24)}</bdi> – <bdi dir="ltr">${clock(x.end,s.me.clock24)}</bdi></bdi></div></div>${change}</div>`
  }).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${familyBox(f,date,rows)}

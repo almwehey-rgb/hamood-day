@@ -34,7 +34,12 @@ nowWrite|أكتب شغلة|Write my own
 nowWhich|اختَر نشاط ما خلّصه|Choose an unfinished activity
 nowName|شنو تبيه يسوي الحين؟|What should your child do now?
 nowExample|مثلاً، أرتّب غرفتي|For example, tidy my room
-nowStar|نجمة بعد اعتماد الأهل|One star after parent approval
+nowStar|بعد اعتماد الأهل|after parent approval
+nowPoints|نجوم الشغلة|Activity stars
+nowZero|بدون نجوم|No stars
+nowRemember|نحفظ اختيارك لهالشغلة لما تبدأها. «تلقائي» يحسبها حسب المدة والجهد.|Starting saves this choice for this activity. Automatic uses time and effort.
+nowSuggested|اقتراح الحاسبة|Suggested
+nowEarned|كسبت|Earned
 nowHint|يظهر في «الحين» و«يومي» لليوم بس. موعد النوم ما يتغيّر.|Shown in Now and My day for today only. Bedtime stays the same.
 nowCut|النشاط الحالي راح ينتهي الحين، وتظل إنجازاته محفوظة.|The current activity will end now. Its progress will be kept.
 nowResume|باقي وقت النشاط الحالي ينتقل بعده.|The current activity resumes afterwards.

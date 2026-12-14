@@ -303,3 +303,16 @@ dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .now-form .checkline input{width:auto}
 .now-launch{gap:7px}
 @media(max-width:480px){.now-launch{width:100%}.now-form .flex-preview>div{flex-wrap:wrap}.now-form .flex-preview bdi{margin-inline-start:auto}}
+
+.now-form .now-value,.side-count{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;line-height:1.4}
+.now-form .now-value .star,.side-count .star{width:17px;height:17px;flex:none}
+.now-form .now-value.no-stars .star,.now-stars b:empty{display:none}
+.side-count{margin-inline:5px;white-space:nowrap}
+.now-stars{display:grid;gap:5px;background:#fff9e9;border:1px solid #f3deb2;border-radius:15px;padding:11px}
+.now-stars label{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:15px}
+.now-stars select{width:60%;padding:6px}
+.now-stars small,.now-stars b{font-size:13px;line-height:1.6}
+.night .now-stars{background:#393525;border-color:#655939}
+.brush-art svg{display:block;width:1em;height:1em}
+.now-form .now-stars b{color:#80530a}
+.night .now-form .now-stars b{color:#ffdc70}

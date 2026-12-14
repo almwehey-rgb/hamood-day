@@ -1,5 +1,6 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
-import {isBadge,isPicture,rememberRewards} from './badges.js'
+import {isBadge,isPicture,rememberRewards,normal} from './badges.js'
+import {taskEstimate} from './pricing.js'
 export const rewardIcons=['paintkit','bricks','penalty','treasure']
 export const bonusIcons=['tent','cinema','slide','robot','wheel','racers']
 export const moods=['happy','sad','tired','excited','angry','bored','worried','proud','sleepy']
@@ -14,6 +15,9 @@ export const sideTasks=[
  {icon:'packBag',emoji:'🎒',ar:'أجهّز جنطتي',en:'Pack my bag',mins:5},
  {icon:'helpHome',emoji:'🏠',ar:'أساعد بالبيت',en:'Help at home',mins:10}
 ]
+export const sideEstimate=(name,minutes)=>taskEstimate(name,normal(name),{minutes}).cost
+export const sideGoal=x=>x?.id?.startsWith('once-')&&x.goal?.id===x.id
+export const goalPoints=x=>sideGoal(x)?x.goal.points??1:1
 export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons,...sideTasks.map(r=>r.icon)]
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
@@ -295,6 +299,12 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     same()
     const plan=a.op==='startNow'?nowPlan(f,a,now,request):flexPlan(f,a,now)
     if(a.op==='flex')assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
+    if(plan.preference){
+     const {icon,value}=plan.preference
+     f.sideStars??={}
+     if(value==='auto')delete f.sideStars[icon]
+     else f.sideStars[icon]=value
+    }
     f.days[date]=plan.updated
     f.exceptions[date]=plan.schedule
     f.flex=plan.timing
@@ -353,7 +363,11 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(x?.goal&&(x.key.slice(0,10)<date||x.start<=minute),'EXPIRED')
     assert(x.state!=='approved'&&(a.direct?x.state!=='pending':x.state==='pending'&&a.request===x.request),'ALREADY_REVIEWED')
     assert(['approved','needs_help','withdrawn'].includes(a.value))
-    if(a.value==='approved')money('earn',1,x.key)
+    if(a.value==='approved'){
+     const count=goalPoints(x)
+     assert(Number.isInteger(count)&&count>=1&&count<=5)
+     money('earn',count,x.key,sideGoal(x)?x.goal.ar:'')
+    }
     if(a.value==='needs_help')x.assisted=true
     x.state=a.value;x.by=actor;x.reviewed=now;break}
    case 'close':{const h=f.help.find(x=>!['guest','movieRequest'].includes(x.type)&&x.id===a.id);assert(h);h.closed=true;break}
@@ -471,7 +485,7 @@ export function nowPlan(f,a,now,request='preview'){
  assert(a.cut===!!(current&&!movable(current)),'STALE_VERSION')
  const end=minute+a.length
  assert(Number.isInteger(a.length)&&a.length>0&&end<=bed,'flexShort')
- let first
+ let first,preference
  if(a.key){
   const source=rows.find(r=>r.key===a.key)
   assert(movable(source)&&source!==current,'flexLocked')
@@ -483,7 +497,12 @@ export function nowPlan(f,a,now,request='preview'){
   const id='once-'+request
   const {ar,en,icon}=preset||{ar:a.label.trim(),en:a.label.trim(),icon:a.icon}
   first=occurrence(item(id,minute,end,icon,ar,en),f.config,date)
-  if(a.star===true)first.goal={id,ar,en}
+  // Older clients sent only a checkbox. Snapshot the amount before a child sees it.
+  const value=a.points===undefined?(a.star===true?1:0):a.points
+  assert(value==='auto'||Number.isInteger(value)&&value>=0&&value<=5)
+  const points=value==='auto'?sideEstimate(ar,a.length):value
+  if(points)first.goal={id,ar,en,points}
+  if(preset&&a.points!==undefined)preference={icon,value}
  }
  first.start=minute;first.end=end;first.instant=true
  const past=[],tail=[]
@@ -513,7 +532,7 @@ export function nowPlan(f,a,now,request='preview'){
  const updated=[...past,first,...tail]
  const trim=current&&!movable(current)
  const fit=arrangeTail(updated,past.length,gap,bed,true)
- return {...checkedFlex(f,date,rows,updated,past.length-(trim?1:0),bed,fit),position:past.length}
+ return {...checkedFlex(f,date,rows,updated,past.length-(trim?1:0),bed,fit),position:past.length,preference}
 }
 function arrangeTail(updated,index,gap,bed,allowFit){
  const tail=updated.slice(index+1),end=updated[index].end

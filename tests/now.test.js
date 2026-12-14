@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {apply,childView,dayTiming,family,nowPlan,prepare,sideTasks} from '../public/model.js'
+import {apply,childView,dayTiming,family,nowPlan,prepare,sideTasks,sideEstimate} from '../public/model.js'
 import {titles} from '../lib/narration.js'
 import {art,childPage} from '../public/ui.js'
 const now=Date.parse('2026-12-14T13:40:00Z')
@@ -49,7 +49,7 @@ test('each side task has a visible icon and its own duration',()=>{
   assert.equal(current.ar,task.ar)
   assert.equal(current.en,task.en)
   assert.equal(current.end,minute+task.mins)
-  assert.ok(art(current.icon).includes(task.emoji))
+  assert.ok(art(current.icon).includes(task.icon==='toothbrush'?'<svg':task.emoji))
   assert.equal(current.goal,null)
  }
 })
@@ -111,4 +111,58 @@ test('adults only, no stale plans, impossible durations, finished rows or unknow
  act(a)
  assert.throws(()=>act(a),/STALE_VERSION/)
  assert.equal(f.version,1)
+})
+
+test('automatic activity stars reflect effort and duration and are frozen at start',()=>{
+ assert.deepEqual(sideTasks.map(t=>sideEstimate(t.ar,t.mins)),[3,2,2,1,1,2,3,2,3])
+ const {f,action,act}=fixture()
+ act({...action,preset:'water',length:20,points:'auto'})
+ const {current}=prepare(f,now)
+ assert.equal(current.goal.points,4)
+ assert.equal(f.balance,0)
+ const view=childView(f,now)
+ assert.ok(!view.sideStars)
+ const s={data:view,role:'child',demo:true}
+ for(const page of ['home','day'])assert.ok(childPage(s,page,now).includes('4 نجوم'))
+ act({op:'done',key:current.key,points:5},'child','done')
+ assert.equal(f.balance,0)
+ const review={op:'review',key:current.key,value:'approved',request:'done',points:5}
+ const entry=act(review)
+ assert.equal(entry.amount,4)
+ assert.equal(entry.source,current.key)
+ assert.equal(f.balance,4)
+ assert.throws(()=>act(review),/ALREADY_REVIEWED/)
+ assert.equal(f.balance,4)
+})
+
+test('manual scores and no-star preferences stay separate per activity and can reset',()=>{
+ const {f,action,act}=fixture()
+ f.sideStars={water:2,shower:1}
+ act({...action,preset:'shower',points:5})
+ const {current}=prepare(f,now)
+ assert.deepEqual(f.sideStars,{water:2,shower:5})
+ assert.equal(current.goal.points,5)
+ assert.equal(act({op:'review',key:current.key,direct:true,value:'approved'}).amount,5)
+ const t=fixture()
+ t.f.sideStars={water:0,shower:5}
+ t.act({...t.action,preset:'shower',points:'auto'})
+ assert.deepEqual(t.f.sideStars,{water:0})
+ assert.equal(prepare(t.f,now).current.goal.points,3)
+ const u=fixture()
+ u.act({...u.action,preset:'shower',points:0})
+ assert.equal(u.f.sideStars.shower,0)
+ assert.equal(prepare(u.f,now).current.goal,null)
+})
+
+test('reject malformed awards and disregard attempts to change a routine award',()=>{
+ const {f,action,act,current}=fixture()
+ for(const points of [-1,6,1.5,'4',false,null]){
+  assert.throws(()=>act({...action,preset:'water',points}),/INVALID/)
+ }
+ assert.equal(f.version,0)
+ assert.equal(act({op:'review',key:current.key,direct:true,points:5,value:'approved'}).amount,1)
+ const t=fixture()
+ t.act({...t.action,label:'أرتب غرفتي',icon:'boy',points:'auto',length:2})
+ assert.equal(prepare(t.f,now).current.goal.points,3)
+ assert.ok(!t.f.sideStars)
 })

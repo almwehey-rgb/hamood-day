@@ -2,7 +2,7 @@ import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
 import {moviePanel} from './movie.js'
 import {greetingPanel} from './companion.js'
 import {dailyBox} from './box.js'
-import {guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,sideTasks,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {sideGoal,goalPoints,guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,sideTasks,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -22,6 +22,7 @@ export function art(k){
  if(k==='ps5')return '<img class="tile console" src="/ps5.png" alt="PS5">'
  if(k==='boy')return portrait(0)
  const task=sideTasks.find(x=>x.icon===k)
+ if(k==='toothbrush')return '<span class="emoji brush-art" aria-hidden="true">'+stepIcon({id:'brush'})+'</span>'
  if(task)return '<span class="emoji" aria-hidden="true">'+task.emoji+'</span>'
  const n=icons.indexOf(k)
  return n>=9?`<span class="emoji" aria-hidden="true">${['📱','🎨','☀️'][n-9]}</span>`:`<span class="tile" aria-hidden="true" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
@@ -103,6 +104,7 @@ export function voiceTasks(s,adult=false){
  ${items.map(x=>`<div class="voice-item" data-say="${esc(x.label)}. ${stars(x.points)}"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||(adult?`<p>${t('voiceEmpty')}</p>`:'')}
  ${!adult?`<div class="voice-access">${btn('voiceLogin',icon('lock',18)+t('voiceParent'),'soft')}</div>`:''}</section>`
 }
+export const activityStars=r=>sideGoal(r)?`<small class="side-count">${star()}${stars(goalPoints(r))}</small>`:''
 export function childPage(s,page,now){
  const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
  const cue=consoleCue(rows,minute)
@@ -115,8 +117,8 @@ export function childPage(s,page,now){
  const pic=x?.choice||x?.icon||(bedtime?'moon':null)
  const reaction=x?.state==='approved'||x?.steps?.every(step=>step.state==='approved')?'proud':
   x?.state==='done'||x?.state==='pending'||x?.steps?.some(step=>step.state==='approved')?'excited':null
- const hint=x?.steps?t('morningHint'):x?.goal?.id?.startsWith('once-')?t('nowStar'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
- const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
+ const hint=x?.steps?t('morningHint'):sideGoal(x)?(x.state==='approved'?'':stars(goalPoints(x))+' '+t('nowStar')):x?.goal?txt(x.goal):x?.options.length?t('same'):''
+ const note=x?.state==='approved'&&sideGoal(x)?t('nowEarned')+' '+stars(goalPoints(x))+'!':x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
  const activity=x?title(x):t(!f.published?'empty':bedtime?'flexSleep':'free')
  const main=`<div class="grid">
  <section class="maincard">
@@ -141,7 +143,7 @@ export function childPage(s,page,now){
  ${order?btn('page:rewards',art(rewardIcon(order.reward))+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
  ${dailyBox(f,rows)}
  <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
- const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
+ const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}${activityStars(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)

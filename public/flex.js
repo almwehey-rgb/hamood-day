@@ -1,5 +1,6 @@
-import {sideTasks,dayTiming,nowPlan,flexPlan,prepare,movable,hm,minutes} from './model.js'
-import {t} from './lang.js'
+import {sideTasks,sideEstimate,dayTiming,nowPlan,flexPlan,prepare,movable,hm,minutes} from './model.js'
+import {t,stars} from './lang.js'
+import {star} from './icons.js'
 import {txt,esc,art,clock} from './ui.js'
 
 const timeInput=(name,label)=>`<label>${t(label)}<input type="time" required dir="ltr" name="${name}"></label>`
@@ -122,7 +123,7 @@ export function openNow(f,now,pop,h24=false){
  pop('startNow',`<form data-form="startNow" class="flex-form now-form">
   <small>${t('nowHint')}</small>
   <div class="quick-times">${quick('side','nowSide')}${quick('pick','nowPick')}${quick('write','nowWrite')}</div>
-  <div class="now-side">${sideTasks.map(x=>`<button type="button" data-side="${x.icon}">${art(x.icon)}${txt(x)}</button>`).join('')}</div>
+  <div class="now-side">${sideTasks.map(x=>`<button type="button" data-side="${x.icon}">${art(x.icon)}${txt(x)}<span class="now-value">${star()}<span></span></span></button>`).join('')}</div>
   <label class="now-select">${t('nowWhich')}<select name="source">
    ${choices.map(r=>`<option value="${esc(r.key)}">${txt(r)} · ⁦${display(r.start)}⁩</option>`).join('')}
   </select></label>
@@ -130,22 +131,43 @@ export function openNow(f,now,pop,h24=false){
    <label>${t('nowName')}<input type="text" dir="auto" maxlength="60" name="label" placeholder="${t('nowExample')}" required></label>
    <div class="now-icons">${parts.map(k=>`<button type="button" data-art="${k}" aria-label="${k}">${art(k)}</button>`).join('')}</div>
   </div>
-  <label class="checkline"><input type="checkbox" name="star">${t('nowStar')}</label>
+  <div class="now-stars">
+   <label>${t('nowPoints')}<select name="points"><option value="auto"></option>
+    <option value="0">${t('nowZero')}</option>${[1,2,3,4,5].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}
+   </select></label>
+   <b role="status"></b>
+   <small>${t('nowRemember')}</small>
+  </div>
   <label>${t('mins')}<input type="number" dir="ltr" inputmode="numeric" name="mins" min="1" max="${bed-minute}" required></label>
   <div class="now-times">${[5,10,15,30].map(n=>`<button type="button" class="soft" data-mins="${n}">${n}</button>`).join('')}</div>
   <div class="flex-preview" role="status"></div>
   <div class="flex-save"><button class="primary" type="submit">${t('nowSave')}</button></div>
  </form>`)
  const form=document.querySelector('dialog .now-form')
- const {source,label,mins,star}=form.elements
+ const {source,label,mins,points}=form.elements
+ const overrides=new Map(Object.entries(f.sideStars||{}))
+ const selection=()=>overrides.get(mode==='side'?preset.icon:'custom')??'auto'
+ const show=n=>n===0?t('nowZero'):stars(n)
  const find=s=>form.querySelector(s),preview=find('.flex-preview'),save=find('[type=submit]')
  let mode,icon=parts[0],preset=sideTasks[0]
  const action=()=>({op:'startNow',version:f.version,date,cut:!!(current&&!movable(current)),current:current?.key||'',keys:rows.map(r=>r.key),
-  length:+mins.value,...(mode==='pick'?{key:source.value}:mode==='side'?{preset:preset.icon,star:star.checked}:{label:label.value.trim(),icon,star:star.checked})})
+  length:+mins.value,...(mode==='pick'?{key:source.value}:mode==='side'?{preset:preset.icon,points:selection()}:{label:label.value.trim(),icon,points:selection()})})
  function update(){
   for(const b of form.querySelectorAll('[data-mins]'))b.setAttribute('aria-pressed',String(+mins.value===+b.dataset.mins))
   for(const b of form.querySelectorAll('[data-art]'))b.setAttribute('aria-pressed',String(icon===b.dataset.art))
-  for(const b of form.querySelectorAll('[data-side]'))b.setAttribute('aria-pressed',String(preset.icon===b.dataset.side))
+  const auto=sideEstimate(mode==='side'?preset.ar:label.value.trim(),+mins.value)
+  points.options[0].textContent=t('priceAuto')+' · '+stars(auto)
+  points.value=selection()
+  find('.now-stars b').textContent=selection()==='auto'?'':t('nowSuggested')+' · '+stars(auto)
+  for(const b of form.querySelectorAll('[data-side]')){
+   const task=sideTasks.find(x=>x.icon===b.dataset.side)
+   const active=preset===task&&mode==='side'
+   const override=overrides.get(task.icon)
+   const n=Number.isInteger(override)?override:active?auto:sideEstimate(task.ar,task.mins)
+   b.setAttribute('aria-pressed',String(active))
+   b.querySelector('.now-value span').textContent=show(n)
+   b.querySelector('.now-value').classList.toggle('no-stars',n===0)
+  }
   save.disabled=true
   save.textContent=t('nowSave')
   if(mode==='write'&&!label.value.trim()){preview.textContent=t('nowName');return}
@@ -168,7 +190,8 @@ export function openNow(f,now,pop,h24=false){
   find('.now-select').hidden=source.disabled=mode!=='pick'
   find('.now-write').hidden=label.disabled=mode!=='write'
   find('.now-side').hidden=mode!=='side'
-  star.parentElement.hidden=mode==='pick'
+  find('.now-stars').hidden=points.disabled=mode==='pick'
+  find('.now-stars small').hidden=mode!=='side'
   for(const b of form.querySelectorAll('[data-quick]'))b.setAttribute('aria-pressed',String(mode===b.dataset.quick))
   const selected=choices.find(r=>r.key===source.value)
   mins.value=mode==='side'?preset.mins:mode==='write'?10:selected.end-selected.start
@@ -183,7 +206,11 @@ export function openNow(f,now,pop,h24=false){
   if(b.dataset.mins)mins.value=b.dataset.mins
   update()
  }
- form.oninput=e=>e.target===source?choose('pick'):update()
+ form.oninput=e=>{
+  if(e.target===source)return choose('pick')
+  if(e.target===points)overrides.set(mode==='side'?preset.icon:'custom',points.value==='auto'?'auto':+points.value)
+  update()
+ }
  form.nowAction=action
  if(!choices.length){
   find('[data-quick=pick]').disabled=true
