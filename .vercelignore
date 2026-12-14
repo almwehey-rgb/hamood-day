@@ -1,0 +1,10 @@
+private/
+.env*
+.git/
+*.key
+.test*
+tests/
+lib/seal.js
+README.md
+VALIDATION.md
+supabase/

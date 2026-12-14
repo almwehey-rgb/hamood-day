@@ -30,6 +30,10 @@ node --test --test-isolation=none tests/*.test.js
 - تحديث دوري كل 12 ثانية للشاشة النشطة. تحفظ شاشة الطفل نسخة محدودة وآخر الطلبات المعلقة على الجهاز. قد تبقى نسخة اليوم ظاهرة على جهاز ملغى غير متصل حتى يتصل. لا تعتمد الرصيد دون رد الخادم. ينظف التطبيق المشاعر المنتهية بعد 24 ساعة وأيام الروتين الأقدم من 90 يومًا عند الوصول التالي. لا تنتهي النجوم.
 - الخدمة الصوتية تعتمد على أصوات الجهاز. لا تستخدم الكاميرا أو الميكروفون. لا يمكن ضمان تنبيهات الخلفية. رسومات الشاشة مولدة للتطبيق. خط Readex Pro مرخّص وفق public/OFL.txt.
 
+## تفعيل رسوم الأسرة
+
+من حساب المالك اختر الأسرة والأجهزة ثم صور الأسرة الخاصة، وحدد ملف private/hamood-family.key من جهازك. لا تنسخ محتواه في محادثة ولا ترفعه للمستودع. سيستعمل الخادم المفتاح لقراءة الرسوم المشفّرة عند طلبها من جلسة أسرتك. لا تُعرض عند تسجيل الخروج أو في التجربة العامة. لمعاينة التصميم محليًا افتح private/preview.html من جهاز الإعداد. يمكن إعادة إنشاء ملف المعاينة محليًا عبر node lib/preview.js إذا توفرت ملفات الرسم الخاصة.
+
 ## English quick start
 
 Run Node 24 with the commands above. Without the server variables only the isolated demo is available. Select English, Parents, then Parent sign in. Verify the first account, create a family, review both templates and publish. Invite the second verified address from Family & devices. Send the single-use code privately. A child-device link replaces the adult session. See VALIDATION.md for the checks and remaining live verification.
