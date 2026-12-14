@@ -1,0 +1,197 @@
+const catalog=`
+edit|تعديل|Edit
+reviewSchedule|مراجعة الجدول|Review schedule
+brand|يوم حمود|Hamood’s Day
+home|الحين|Now
+day|يومي|My day
+rewards|مكافآتي|Rewards
+parent|للأهل|Parents
+sound|اسمع|Listen
+mute|كتم الصوت|Mute
+hi|هلا|Hi
+myStars|نجومي|My stars
+next|بعدين|Next
+goal|مكافأتي|My reward
+done|خلصت|I’m done
+help|أبي مساعدة|I need help
+break|أبي استراحة|I need a break
+mood|شلونك اليوم؟|How do you feel?
+happy|مرتاح|Happy
+sad|متضايق|Upset
+tired|تعبان|Tired
+feel|شعوري|My feelings
+sent|وصل طلبك|Request sent
+pending|وصل، خلّ أحد من أهلك يشوف|Got it. Ask a parent to check
+approved|كسبت نجمة!|You earned a star!
+needs_help|نجرب مع بعض|Let’s try together
+withdrawn|نقدر نحاول مرة ثانية|Let’s try again
+finished|سجّلنا إنك خلصت|Marked as done
+start|ابدأ|Start
+stop|توقّف|Pause
+resume|نكمل|Resume
+ended|خلص الوقت|Time’s up
+free|لعب حر|Free play
+rest|وقت الراحة|Rest time
+choose|اختار لعبتك|Pick an activity
+same|نفس الوقت لكل لعبة|Same time for every choice
+swap|نبدّل الترتيب|Switch order
+today|اليوم|Today
+tomorrow|باجر|Tomorrow
+remaining|باقي|Left
+ready|تقدر تختارها الحين!|Ready to choose!
+ask|أختار هذي|I choose this
+target|أبي هذي|Set as goal
+requested|بانتظار الأهل|Waiting for a parent
+scheduled|موعد المكافأة|Reward scheduled
+delivered|استمتع بمكافأتك!|Enjoy your reward!
+cancelled|ملغاة|Cancelled
+empty|ما فيه جدول للحين|No schedule yet
+noRewards|الأهل يضيفون المكافآت قريب|Your family can add rewards
+endDay|خلص جدول اليوم|That’s all for today
+demo|نسخة تجريبية|Demo
+preview|جرّب شاشة حمود|Try child view
+demoParent|جرّب لوحة الأهل|Try parent view
+demoInfo|هذي تجربة ببيانات منفصلة على جهازك|This demo uses separate data on this device
+login|دخول الأهل|Parent sign in
+signup|إنشاء حساب|Create account
+email|البريد الإلكتروني|Email
+password|كلمة المرور|Password
+recover|نسيت كلمة المرور|Forgot password
+reset|كلمة مرور جديدة|New password
+mail|راجع بريدك وافتح رابط التحقق على نفس الجهاز|Check your email and open the link on this device
+logout|تسجيل الخروج|Sign out
+save|حفظ|Save
+saved|تم الحفظ|Saved
+cancel|إلغاء|Cancel
+confirm|تأكيد|Confirm
+closeModal|إغلاق|Close
+continue|التالي|Continue
+back|رجوع|Back
+skip|تخطّي|Skip
+profile|شخصيتي|My player
+avatar|اختار شخصيتك|Pick a character
+color|لون القميص|Shirt color
+number|رقم القميص|Shirt number
+language|اللغة|Language
+voice|الصوت|Sound
+green|أخضر|Green
+blue|أزرق|Blue
+red|أحمر|Red
+purple|بنفسجي|Purple
+setup|إعداد الأسرة|Family setup
+create|إنشاء الأسرة|Create family
+accept|قبول الدعوة|Accept invitation
+inviteCode|رمز الدعوة|Invitation code
+name|اسم العرض|Display name
+family|اسم الأسرة|Family name
+child|اسم الطفل|Child’s name
+zone|المنطقة الزمنية|Time zone
+dashboard|ملخص اليوم|Overview
+schedule|الجدول|Schedule
+training|الأهداف والمكافآت|Goals & rewards
+people|الأسرة والأجهزة|Family & devices
+week|الأسبوع|Week
+link|ربط جهاز الطفل|Link child device
+linkInfo|بتنتهي جلسة الأهل على هذا الجهاز. تحتاج تسجيل دخول للرجوع.|This signs you out. Sign in again to return to parent mode.
+requests|طلبات تنتظر المراجعة|Waiting for review
+none|ما فيه طلبات حاليًا|No pending requests
+observe|الفرص اليوم|Today’s opportunities
+review|اعتماد نجمة|Award star
+assist|نحاول معًا|Try together
+withdraw|سحب الطلب|Withdraw
+close|تمت المتابعة|Handled
+approve|حجز وخصم|Book and spend
+delay|تأجيل|Postpone
+deliver|تسليم|Deliver
+reason|اذكر السبب العملي|Give a practical reason
+note|ملاحظات خاصة بالأهل|Private parent notes
+ledger|سجل النجوم|Star history
+earn|إنجاز|Earned
+redeem|استبدال|Redeemed
+refund|رد الرصيد|Refund
+correction|تصحيح إداري|Correction
+history|سجل التعديلات|Activity log
+sync|آخر مزامنة|Last sync
+school|المدرسة|School
+holiday|العطلة|Holiday
+exception|يوم محدد|Specific date
+specific|التعديل يشمل المواعيد القادمة فقط|Changes affect future activities only
+weekdays|أيام المدرسة|School days
+bed|موعد النوم|Bedtime
+from|بداية المكافأة|Window start
+to|نهاية المكافأة|Window end
+startAt|من|From
+endAt|إلى|Until
+icon|الصورة|Picture
+fixed|موعد ثابت|Fixed time
+duration|مؤقت مدة|Duration timer
+mode|نوع المؤقت|Timer
+mins|المدة بالدقائق|Minutes
+remind|التنبيه قبل النهاية بالدقائق|Reminder minutes
+pair|نشاطان متتاليان بنفس المدة، يمكن تبديلهما|Allow swapping two equal adjacent slots
+options|بدائل اللعب|Play options
+noneGoal|بدون هدف|No goal
+task|هدف التدريب|Training goal
+add|إضافة|Add
+removeRow|حذف|Delete
+up|تقديم|Earlier
+down|تأخير|Later
+publish|مراجعة ونشر|Review and publish
+publishInfo|راجع الاستيقاظ والمدرسة والرجعة والوجبات ووقت الشاشة والنوم قبل النشر. بعد التفعيل تسري تعديلات القالب من اليوم التالي.|Review wake-up, travel, meals, screen time and bedtime. Later template changes start tomorrow.
+active|مفعّل|Active
+cost|عدد النجوم|Star cost
+support|طريقة المساعدة|How to help
+goals|أهداف التدريب|Training goals
+rewardsList|مكافآت إضافية|Extra rewards
+clock|عرض الوقت بنظام 24 ساعة|24-hour clock
+members|أفراد الأسرة|Family members
+devices|الجلسات والأجهزة|Sessions & devices
+device|إلغاء الربط|Revoke session
+invite|دعوة ولي أمر|Invite a parent
+inviteInfo|شارك هذا الرمز بشكل خاص مع صاحب البريد. صالح لمرة واحدة خلال 24 ساعة.|Share this code privately with the intended recipient. Valid once for 24 hours.
+revoke|إلغاء الدعوة|Revoke invite
+remove|إزالة العضو|Remove member
+transfer|نقل الملكية|Transfer ownership
+export|تصدير البيانات|Export data
+delete|حذف الأسرة|Delete family
+deleteInfo|سيُحذف الجدول والرصيد وكل بيانات الأسرة نهائيًا. اكتب اسم الأسرة للتأكيد.|This permanently deletes schedules, stars and family data. Enter the family name to confirm.
+member|حسابي|My account
+settings|ملف الأسرة|Family profile
+lastWeek|آخر سبعة أيام|Last seven days
+opportunities|الفرص|Opportunities
+success|النجاحات المؤكدة|Confirmed successes
+assisted|بمساعدة|With help
+late|للمراجعة|For review
+offline|نعرض آخر جدول محفوظ|Showing the last saved schedule
+queued|طلبك محفوظ، نرسله لما يرجع الاتصال|Saved here. We’ll send it when we’re online
+reload|تحديث|Refresh
+AUTH_REQUIRED|انتهت الجلسة، سجّل الدخول من جديد|Session expired. Sign in again
+FORBIDDEN|خلّ أحد من أهلك يساعدك|Ask a parent for help
+INVITE_EXPIRED|الدعوة غير صالحة أو انتهت. اطلب رمزًا جديدًا|Invalid or expired invite. Ask for a new one
+STALE_VERSION|تغيّر الجدول. حدّث الصفحة وراجع التعديل|The schedule changed. Reload and review
+ALREADY_REVIEWED|تمت مراجعة الطلب من قبل|Already reviewed
+INSUFFICIENT_STARS|نحتاج نجوم أكثر|We need more stars
+EXPIRED|تغيّر الوقت أو النشاط. نشوف الحين|Plans changed. Let’s check what’s now
+WINDOW|تأكد من نافذة المكافأة وموعد النوم|Check the reward window and bedtime
+REASON|اكتب سبب التغيير|Enter a reason
+OVERLAP|فيه تداخل بين المواعيد. عدّل الأوقات|These activities overlap. Adjust their times
+PENDING|الطلب عند الأهل|Already sent to your parents
+CONFLICT|تغيّرت البيانات. حدّث الصفحة|Data changed. Refresh the page
+FULL|الأسرة تضم وليّي أمر|Both parent slots are filled
+ZONE|اختر منطقة زمنية صحيحة|Choose a valid time zone
+CHOOSE|اختار نشاط أول|Choose an activity first
+INVALID|راجع الحقول والأوقات واللغتين|Check the fields, times and both languages
+OFFLINE|تعذّر الاتصال، جرّب مرة ثانية|Can’t connect. Try again
+ACCOUNT|تحقق من البريد وكلمة المرور أو رابط التحقق|Check your email, password or verification link
+VERIFY|أكّد بريدك أولًا|Verify your email first
+RATE|انتظر شوي وجرّب مرة ثانية|Wait a little and retry
+`
+const messages=Object.fromEntries(catalog.trim().split('\n').map(l=>{const [k,...v]=l.split('|');return[k,v]}))
+export let lang='ar'
+export function language(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';document.title=t('brand')}
+export const t=k=>messages[k]?.[lang==='ar'?0:1]||messages.INVALID[lang==='ar'?0:1]
+export function stars(n,left=false){
+ if(lang==='en')return n+(n===1?' star':' stars')+(left?' to go':'')
+ const a=n===1?'نجمة':n===2?'نجمتان':n+(n>=3&&n<=10?' نجوم':' نجمة')
+ return (left?'باقي لك ':'')+a
+}

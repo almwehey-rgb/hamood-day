@@ -1,0 +1,100 @@
+import {prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
+import {t,stars,lang} from './lang.js'
+import {icon,star} from './icons.js'
+import {btn,esc,art,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
+export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
+const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
+const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
+export const form=(id,body,label='save')=>`<form data-form="${id}">${body}<button class="primary" type="submit">${t(label)}</button></form>`
+export const zones=(zone)=>field('zone',zone,'text','zone','list="zones"')+`<datalist id="zones">${Intl.supportedValuesOf('timeZone').map(z=>`<option>${z}</option>`).join('')}</datalist>`
+export function authView(mode,values={}){
+ const setup=['create','accept'].includes(mode)
+ const body=setup?field('name',values.name)+(mode==='create'?field('family',values.family)+field('child',values.child||'حمود')+zones(values.zone||'Asia/Kuwait'):field('invite',values.invite,'text','inviteCode','autocomplete="off"')):(mode!=='reset'?field('email',values.email,'email','email','autocomplete="email"'):'')+(mode!=='recover'?field('password',values.password,'password',mode==='reset'?'reset':'password',mode==='login'?'autocomplete="current-password"':'minlength="8" autocomplete="new-password"'):'')
+ return `<div class="wrap bar">${logo()}${langBtn()}</div><main class="auth wrap"><section class="panel"><h1>${t(mode)}</h1>${form(mode,body,mode)}
+ ${(setup?['create','accept']:['login','signup','recover']).filter(k=>k!==mode).map(k=>btn('auth:'+k,t(k),'link')).join('')}
+ ${btn(setup?'logout':'demo',t(setup?'logout':'preview'),'soft')}</section><img src="/football.png" alt=""></main>`
+}
+const stamp=(at,z)=>new Date(at).toLocaleString(lang,{timeZone:z,dateStyle:'short',timeStyle:'short'})
+const pane=(k,body)=>`<section class="panel"><h2>${t(k)}</h2>${body}</section>`
+export const edit={type:'school',date:null,config:null,version:null,rows:null}
+export function startEdit(f,date){
+ edit.config=structuredClone(f.config);edit.version=f.version;edit.date=date
+ loadDay(f)
+}
+export function loadDay(f){
+ const d=edit.date
+ edit.rows=structuredClone(f.exceptions[d]||edit.config[edit.config.week.includes(new Date(d).getUTCDay())?'school':'holiday'])
+}
+export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
+const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
+const pic=k=>select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️'][i]]))
+const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
+export function rowForm(i){
+ const c=edit.config,r=editing()[i]||item(crypto.randomUUID(),0,30,'ball','','')
+ return form('row:'+i,`<div class="fields">${pair(r.ar,r.en)}${tm('start',r.start)}${tm('end',r.end)}${pic(r.icon)}
+ ${select('mode',r.mode,'mode',[['fixed',t('fixed')],['duration',t('duration')]])}
+ ${field('duration',r.duration||r.end-r.start,'number','mins','min="1"')}${field('remind',r.remind,'number','remind','min="0"')}
+ ${select('goal',r.goal,'task',[['',t('noneGoal')],...c.goals.map(x=>[x.id,txt(x)])])}</div>
+ <p>${t('options')}</p><div class="row">${Object.entries(choices).map(([k,v])=>box(k,r.options.includes(k),v[lang==='ar'?0:1])).join('')}</div>
+ ${box('pair',r.group,t('pair'))}`)
+}
+export function saveRow(i,d){
+ const rows=editing()
+ rows[i]=item(rows[i]?.id||crypto.randomUUID(),minutes(d.start),minutes(d.end),d.icon,d.ar,d.en,{duration:+d.duration,mode:d.mode,goal:d.goal,remind:+d.remind,group:d.pair?'pair':'',options:Object.keys(choices).filter(k=>d[k])})
+ rows.sort((x,y)=>x.start-y.start)
+}
+export function rowList(rows,readOnly=false){
+ return rows.map((x,i)=>`<div class="line">${art(x.icon)}<b>${txt(x)}</b><bdi dir="ltr">${hm(x.start)} – ${hm(x.end)}</bdi>${readOnly?'':`<div class="row">${btn('edit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}${btn('move:'+i+':-1','↑','','aria-label="'+t('up')+'"')}${btn('move:'+i+':1','↓','','aria-label="'+t('down')+'"')}${btn('drop:'+i,'×','danger','aria-label="'+t('removeRow')+'"')}</div>`}</div>`).join('')
+}
+export function routine(f){
+ const c=edit.config
+ return pane('schedule',`<p>${t('publishInfo')}</p>
+ <div class="row">${['school','holiday','exception'].map(k=>btn('type:'+k,t(k),k===edit.type?'primary':'soft')).join('')}</div>
+ ${edit.type==='exception'?field('date',edit.date,'date','exception')+t('specific'):`<form id="timings"><h3>${t('weekdays')}</h3><div class="row">${Array.from({length:7},(_,i)=>box('weekday'+i,c.week.includes(i),new Intl.DateTimeFormat(lang,{weekday:'long',timeZone:'UTC'}).format(new Date(2026,1,1+i,12)))).join('')}</div>
+ <div class="fields">${zones(c.zone)}${tm('bed',c.bed)}${tm('from',c.from)}${tm('to',c.to)}</div></form>`}
+ ${rowList(editing())}<div class="row spaced">${btn('add','+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>`)
+}
+export function readTimings(){
+ const el=document.querySelector('#timings')
+ if(!el)return
+ const d=Object.fromEntries(new FormData(el))
+ Object.assign(edit.config,{zone:d.zone,week:Array.from({length:7},(_,i)=>i).filter(i=>d['weekday'+i]),bed:minutes(d.bed),from:minutes(d.from),to:minutes(d.to)})
+}
+const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.map((g,i)=>`<div class="line">${star()}<b>${txt(g)}</b>${g.active?stars(1):'—'}${btn('goalEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
+ <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(r.icon)}<b>${txt(r)}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
+ <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>`)
+export function trainForm(isGoal,i){
+ const x=(isGoal?edit.config.goals:edit.config.rewards)[i]||{ar:'',en:'',cost:2,icon:'gift',active:true}
+ return form((isGoal?'goalEdit':'rewardEdit')+':'+i,pair(x.ar,x.en)+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):pic(x.icon)+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
+}
+function people(s){
+ const f=s.data
+ return `<div class="cols">${pane('member',form('member',field('name',s.me.name)+box('clock24',s.me.clock24,t('clock'))))}
+ ${pane('settings',form('settings',field('name',f.name,'text','family')+field('child',f.child))+btn('profile',t('profile'),'soft'))}
+ ${s.demo?pane('demo',t('demoInfo')):pane('members',s.members.map(m=>`<div class="line"><b>${esc(m.name)}</b>${s.owner&&m.uid!==s.actor?btn('secure:transfer:'+m.uid,t('transfer'),'outline')+btn('secure:remove:'+m.uid,t('remove'),'danger'):''}</div>`).join('')+(s.owner?`<div class="row">${s.members.length<2?btn('secure:invite',t('invite'),'primary'):''}${s.invites.map(i=>btn('secure:revoke:'+i.id,t('revoke'),'danger')).join('')}${btn('secure:export',t('export'),'outline')}${btn('secure:delete',t('delete'),'danger')}</div>`:''))+pane('devices',s.devices.map(d=>`<div class="line"><b>${d.uid?esc(s.members.find(m=>m.uid===d.uid)?.name):esc(f.child)}</b>${stamp(d.created,f.config.zone)}${!d.uid||d.uid===s.actor&&d.id!==s.session?btn('device:'+d.id,t('device'),'danger'):''}</div>`).join(''))}</div>`
+}
+export function adultPage(s,page,now){
+ const f=s.data,c=f.config,{current,rows,date,minute}=prepare(f,now)
+ if(!edit.config)startEdit(f,date)
+ const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
+ const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
+ const reviews=x=>row(txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
+ const requests=f.help.filter(h=>!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+Object.values(f.days).flat().filter(x=>x.state==='pending').map(reviews).join('')+
+ f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
+ const week=()=>{
+  const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>day.filter(x=>x.goal))
+  return pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
+   const g=group.filter(x=>x.goal.id===id)
+   return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
+  }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
+ }
+ const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
+ ${f.feeling?`<p>${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
+ ${pane('requests',requests||t('none'))}${pane('observe',rows.filter(x=>x.goal&&x.start<=minute&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
+ <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
+ ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
+ return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1>${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div>
+ ${tabs([['dashboard','home'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
+ <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
+ ${({dashboard,schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
+}

@@ -58,7 +58,7 @@ function occurrence(row,config,date){
 }
 export function prepare(f,now){
  const c=f.config,{date,minute,weekday}=local(now,c.zone)
- if(f.published&&!f.days[date]) f.days[date]=(f.exceptions[date]||c[c.week.includes(weekday)?'school':'holiday']).map(x=>occurrence(x,c,date))
+ if(f.published&&!f.days[date]&&c.week) f.days[date]=(f.exceptions[date]||c[c.week.includes(weekday)?'school':'holiday']).map(x=>occurrence(x,c,date))
  if(f.feeling?.until<=now)delete f.feeling
  const cutoff=plus(date,-90)
  for(const days of [f.days,f.exceptions])for(const d of Object.keys(days))if(d<cutoff)delete days[d]

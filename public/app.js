@@ -1,0 +1,284 @@
+import {apply,prepare,local,hm,validate,checkRows,profile,colors,choices,remaining} from './model.js'
+import {demo,runDemo} from './demo.js'
+import {lang,t,language,stars} from './lang.js'
+import {icon} from './icons.js'
+import {childPage,btn,esc,txt,art,player,timer,symbol,title} from './ui.js'
+import {adultPage,authView,form,field,edit,startEdit,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
+const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
+const query=new URLSearchParams(location.search),code=query.get('code')
+if(code)history.replaceState(null,'','/')
+const get=k=>{try{return JSON.parse(localStorage.getItem('day.'+k))}catch{return null}}
+const put=(k,v)=>{if(v==null)localStorage.removeItem('day.'+k);else localStorage.setItem('day.'+k,JSON.stringify(v))}
+let state,page='home',mode='',offline=false,busy=false,updating=false,notice,profileDraft,step=0,base=0,oldMinute,reminder='',dirty=false
+const now=()=>Math.floor(base+performance.now())
+const f=()=>state.data
+const today=()=>prepare(f(),now())
+const queued=()=>get('queue')||[]
+function flash(msg){
+ clearTimeout(notice);message.textContent=msg
+ if(modal.open)modal.append(message);else document.body.append(message)
+ notice=setTimeout(()=>message.textContent='',4400)
+}
+function close(){document.body.append(message);modal.close();modal.innerHTML=''}
+function pop(label,body){
+ if(modal.contains(message))document.body.append(message)
+ modal.innerHTML=`<div class="row spaced"><h2 id="modalTitle">${t(label)}</h2>${symbol('closeModal','close','closeModal')}</div>${body}`
+ modal.setAttribute('aria-labelledby','modalTitle')
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+function confirmBox(key,info,action){pop(key,`<p>${info}</p>${btn(action,t('confirm'),'primary')}`)}
+function speak(text){
+ if(!window.speechSynthesis)return
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ar'?'ar-KW':'en-US';u.rate=.88
+ const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith(lang)&&v.localService)
+ if(v)u.voice=v
+ speechSynthesis.speak(u)
+}
+function render(values){
+ if(mode){app.innerHTML=authView(mode,values);return}
+ const child=state.role==='child'
+ app.innerHTML=(offline?`<div class="offline">${t('offline')} ${btn('reload',t('reload'))}</div>`:'')+
+ (child?childPage(state,page,now()):adultPage(state,page,now()))+
+ (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>`:'')
+ if(child){
+  const sound=app.querySelector('[data-do="voice"]')
+  if(!f().profile.sound)sound.innerHTML=icon('mute')
+  if(!state.demo&&queued().length)app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
+ }
+ oldMinute=today().minute
+}
+function load(s,refresh=false){
+ const before=state
+ const changed=!before||s.session!==before.session||s.role!==before.role
+ if(changed){window.scrollTo(0,0);close();edit.config=null;page=s.role==='adult'?'dashboard':'home';dirty=false}
+ state=s;mode=s.role==='setup'?'create':''
+ if(mode){render();return}
+ base=s.now-performance.now()
+ language(s.role==='child'?s.data.profile.locale:s.me.locale)
+ if(!s.demo)put('cache',s.role==='child'?s:null)
+ if(s.demo)put('demo',{...s,saved:Date.now()})
+ if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute)render()
+ else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
+ if(changed&&s.role==='child'&&!f().profile.ready)wizard()
+ if(refresh&&s.role==='child'&&s.data.balance>before?.data?.balance)flash('⭐ '+t('approved'))
+}
+function startDemo(role='child'){
+ let s=get('demo')
+ if(!s||Date.now()-s.saved>3600000)s=demo()
+ else s.now+=Math.max(0,Date.now()-s.saved)
+ s.role=role;offline=false;load(s)
+}
+async function api(body){
+ let result
+ try{
+ const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(16000)})
+ result=await r.json()
+ }catch{throw Error('OFFLINE')}
+ if(result.configured===false)throw Error('UNCONFIGURED')
+ if(result.error)throw Error(result.error)
+ return result
+}
+function expired(){
+ close();put('queue',null);put('cache',null);put('signed',null);state=null;mode='login';render();flash(t('AUTH_REQUIRED'))
+}
+async function sync(refresh=false){
+ if(updating){if(!refresh){while(updating)await new Promise(resolve=>setTimeout(resolve,60));return sync()}return}
+ updating=true
+ try{
+  const s=await api({op:'read'})
+  if(refresh&&(busy||mode||state?.demo))return
+  if(queued().length&&s.session!==queued()[0].session)put('queue',null)
+  const was=offline;offline=false;put('signed',true)
+  if(refresh&&dirty&&s.session===state?.session){
+   if(s.rev!==state.rev)document.querySelector('#sync').textContent=t('STALE_VERSION')
+   return
+  }
+  load(s,refresh&&!was)
+  if(s.role==='child'&&queued().length){
+   for(const q of queued()){
+    try{await api(q)}catch(e){if(e.message==='OFFLINE'||e.message==='AUTH_REQUIRED')throw e;flash(t(e.message))}
+    put('queue',queued().filter(x=>x.rid!==q.rid))
+   }
+   load(await api({op:'read'}))
+  }
+ }catch(e){
+  if(e.message==='AUTH_REQUIRED'){if(get('signed'))expired();else startDemo()}
+  else if(e.message==='UNCONFIGURED')startDemo()
+  else if(get('cache')||state?.data){offline=true;if(!state){const cached=get('cache');cached.now=Date.now();load(cached)};else if(!dirty)render()}
+  else {mode='login';render();flash(t('OFFLINE'))}
+ }finally{updating=false}
+}
+async function act(action,msg='saved'){
+ const rid=crypto.randomUUID(),body={op:'act',action,rid,session:state.session}
+ if(state.demo){
+  const next=structuredClone(state)
+  runDemo(next,action,now(),rid);next.now=now();close();dirty=false;load(next)
+ }else{
+  try{await api(body)}
+  catch(e){
+   if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','profile'].includes(action.op))throw e
+   put('queue',[...queued(),body]);offline=true
+   if(action.op==='profile'){f().profile=action.profile;language(action.profile.locale)}
+   close();render();flash(t('queued'));return
+  }
+  close();dirty=false;await sync()
+ }
+ if(msg)flash(t(msg))
+}
+function wizard(i=0){
+ if(i===0&&!profileDraft)profileDraft=structuredClone(f().profile)
+ step=i
+ const p=profileDraft,r=f().config.rewards.filter(x=>x.active)
+ const list=[
+ ['avatar','avatar',[0,1,2,3].map(n=>[n,player({...p,avatar:n})])],
+ ['color','color',colors.map((c,n)=>[n,`<span class="shirt" style="--shirt:${c}">${p.number||''}</span>${t(['green','blue','red','purple'][n])}`])],
+ ['number','number',[[0,t('skip')],[7,'7'],[9,'9'],[10,'10']]],
+ ['locale','language',[['ar','العربية'],['en','English']]],
+ ['sound','voice',[[true,icon('sound')+t('sound')],[false,icon('mute')+t('mute')]]]]
+ if(r.length)list.push(['target','goal',r.map(x=>[x.id,art(x.icon)+txt(x)])])
+ const [key,label,items]=list[i]
+ pop(label,`<div class="options">${items.map(([v,l],n)=>btn('pick:'+key+':'+v,l,p[key]===v?'selected':'',`aria-pressed="${p[key]===v}" aria-label="${key==='avatar'?t('avatar')+' '+(n+1):esc(l.replace(/<[^>]*>/g,''))}"`)).join('')}</div>
+ <div class="row spaced">${symbol('read','sound','sound')}${i?btn('wizard:'+(i-1),t('back')):''}${btn(i===list.length-1?'saveProfile':'wizard:'+(i+1),t(i===list.length-1?'save':'continue'),'primary')}</div>`)
+}
+function selectPage(k){
+ close();dirty=false;edit.config=null;page=k;render();window.scrollTo(0,0)
+}
+async function click(action){
+ const [op,v,w]=action.split(':')
+ if(op==='language'){
+  const locale=lang==='ar'?'en':'ar'
+  if(mode){const values=Object.fromEntries(new FormData(app.querySelector('form')));language(locale);render(values);return}
+  if(state.role==='child')return act({op:'profile',profile:{...f().profile,locale}},null)
+  readTimings()
+  if(!state.demo)await api({op:'member',locale,name:state.me.name,clock24:state.me.clock24})
+  state.me.locale=locale;language(locale);render();return
+ }
+ if(op==='closeModal'){close();return}
+ if(op==='auth'){close();mode=v;render();return}
+ if(op==='demo'||op==='demoParent'){close();startDemo(op==='demo'?'child':'adult');return}
+ if(op==='reload'){location.reload();return}
+ if(op==='logout'){
+  if(!state?.demo)await api({op:'logout'})
+  put('cache',null);put('signed',null);put('queue',null);location.replace('/');return
+ }
+ const {current:x,date,rows}=today(),p=f().profile,c=f().config
+ const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
+ switch(op){
+ case 'page':selectPage(v);break
+ case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}`);else{mode='login';render()}break
+ case 'voice':if(!p.sound)await changeProfile({sound:true});speak(document.querySelector('main').innerText);break
+ case 'read':speak(modal.innerText);break
+ case 'profile':profileDraft=null;wizard();break
+ case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
+ case 'wizard':wizard(+v);break
+ case 'saveProfile':await changeProfile({...profileDraft,ready:true});break
+ case 'feel':pop('mood',`<div class="options">${['happy','sad','tired'].map((k,i)=>btn('emotion:'+k,['😊','😔','😴'][i]+t(k),'soft')).join('')}</div>`);break
+ case 'emotion':await act({op:'feel',value:v});break
+ case 'timer':await act({op:'timer',key:x.key,running:!!x.started},null);break
+ case 'swap':await act({op:'swap',date,key:v});break
+ case 'choices':pop('choose',`<p>${t('same')}</p><div class="options">${x.options.map(k=>btn('choice:'+k,art(k)+choices[k][lang==='ar'?0:1],x.choice===k?'selected':'')).join('')}</div>`);break
+ case 'choice':await act({op,key:x.key,value:v});break
+ case 'done':if(x?.options.length&&!x.choice)return click('choices');await act({op,key:x.key},x.goal?'pending':'finished');break
+ case 'help':case 'break':await act({op,date},'sent');break
+ case 'target':await changeProfile({target:v});break
+ case 'request':await act({op,id:v,cost:c.rewards.find(r=>r.id===v).cost},'requested');break
+ case 'link':confirmBox('link',t('linkInfo'),state.demo?'demo':'pairDevice');break
+ case 'pairDevice':await api({op:'link',confirm:true});close();await sync();break
+ case 'close':await act({op,id:v});break
+ case 'review':{
+  const a=Object.values(f().days).flat().find(r=>r.key===v)
+  await act({op,key:v,value:w,direct:a.state!=='pending',request:a.request});break}
+ case 'order':{
+  const o=f().orders.find(a=>a.id===v)
+  if(['cancel','delay'].includes(w))pop(w,form('reason:'+v+':'+w,field('reason')))
+  else await act({op,id:v,state:o.state,value:w})
+  break}
+ case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
+ case 'device':await api({op,id:v});await sync();break
+ case 'secure':pop(v,form(action,(v==='invite'?field('email','', 'email'):'')+(v==='delete'?`<p>${t('deleteInfo')}</p>`+field('confirm','','text','family'):'')+field('password','','password'),'confirm'));break
+ case 'rewardEdit':case 'goalEdit':pop('training',trainForm(op==='goalEdit',+v));break
+ case 'type':readTimings();edit.type=v;render();break
+ case 'edit':case 'add':readTimings();pop('schedule',rowForm(op==='edit'?+v:editing().length));break
+ case 'move':{
+  readTimings();let a=editing(),i=+v,j=i+(+w)
+  if(!a[j])break
+  const l=Math.min(i,j),r=l+1,first=a[l],last=a[r],d=last.end-last.start,gap=last.start-first.end
+  const start=first.start,end=last.end
+  a[l]={...last,start,end:start+d};a[r]={...first,start:start+d+gap,end};dirty=true;render();break}
+ case 'drop':confirmBox('removeRow',txt(editing()[+v]),'dropConfirmed:'+v);break
+ case 'dropConfirmed':readTimings();editing().splice(+v,1);dirty=true;close();render();break
+ case 'reviewSchedule':{
+  readTimings();const a=edit.config,one=page==='schedule'&&edit.type==='exception'
+  if(one)checkRows(edit.rows,a);else validate(a)
+  pop('publish',`<p>${esc(a.zone)} · ${t('bed')} ${hm(a.bed)} · ${t('scheduled')} ${hm(a.from)} – ${hm(a.to)}</p>${one?esc(edit.date)+rowList(edit.rows,true):['school','holiday'].map(k=>`<h3>${t(k)}</h3>${rowList(a[k],true)}`).join('')}${btn(one?'exception':'publish',t('confirm'),'primary')}`);break}
+ case 'exception':case 'publish':{
+  const payload=op==='exception'?{date:edit.date,rows:edit.rows}:{config:edit.config,confirm:true}
+  await act({op,version:edit.version,...payload})
+  selectPage('dashboard');break}
+ }
+}
+async function submit(el){
+ const [op,v,w]=el.dataset.form.split(':'),d=Object.fromEntries(new FormData(el))
+ if(['login','signup','recover','reset','create','accept'].includes(op)){
+  await api({op,...d,locale:lang,code})
+  if(op==='recover'||op==='signup')put('verify',op)
+  if(['signup','recover','reset'].includes(op)){mode='login';render({email:d.email});flash(t(op==='reset'?'saved':'mail'))}
+  else {mode='';dirty=false;await sync()}
+  return
+ }
+ switch(op){
+ case 'secure':{
+  const r=await api({op:v,id:w,...d})
+  close()
+  if(v==='export'){
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='family.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }else if(v==='invite')pop('invite',`<p>${t('inviteInfo')}</p><code dir="ltr">${esc(r.invite)}</code>`)
+  if(['transfer','delete'].includes(v)){put('signed',null);location.replace('/');return}
+  await sync();break}
+ case 'member':
+  if(state.demo){state.me={...state.me,...d,clock24:!!d.clock24};dirty=false;render()}
+  else{await api({op,...d,clock24:!!d.clock24,locale:lang});dirty=false;await sync()}break
+ case 'note':case 'settings':await act({op,...d,version:f().version});break
+ case 'correction':await act({op,id:v,amount:+d.amount,reason:d.reason});break
+ case 'reason':await act({op:'order',value:w,id:v,state:f().orders.find(o=>o.id===v).state,reason:d.reason});break
+ case 'row':saveRow(+v,d);dirty=true;close();render();break
+ case 'goalEdit':case 'rewardEdit':{
+  const list=edit.config[op==='goalEdit'?'goals':'rewards']
+  list[+v]={...d,id:list[+v]?.id||crypto.randomUUID(),active:!!d.active,...(d.cost?{cost:+d.cost}:{})}
+  dirty=true;close();render();break}
+ }
+}
+async function run(fn){
+ if(busy)return
+ busy=true
+ try{await fn()}catch(e){
+  if(e.message==='AUTH_REQUIRED')expired()
+  else if(e.message==='STALE_VERSION'||e.message==='ALREADY_REVIEWED')pop(e.message,btn('reload',t('reload'),'primary'))
+  else flash(t(e.message==='UNCONFIGURED'?'OFFLINE':e.message))
+ }finally{busy=false}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(()=>click(b.dataset.do))})
+document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
+app.addEventListener('input',e=>{if(!mode)dirty=true})
+app.addEventListener('change',e=>{if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})
+setInterval(()=>{
+ if(!state?.data||mode||busy||state.role!=='child')return
+ const {current,minute}=today()
+ if(minute!==oldMinute){if(reminder.endsWith('true')&&f().profile.sound&&(!current||!reminder.startsWith(current.key))){speak(t('ended'));reminder=''}render();return}
+ const el=document.querySelector('#timer')
+ if(el&&current){
+  const ms=remaining(current,now(),f().config.zone)
+  if(!el.contains(document.activeElement))el.innerHTML=timer(current,now(),f().config.zone)
+  if(f().profile.sound&&current.remind&&ms<=current.remind*60000&&reminder!==current.key+!!ms){
+   reminder=current.key+!!ms;speak(ms?el.innerText:t('ended'))
+  }
+ }
+},1000)
+function refresh(){if(!state?.demo&&!busy&&!mode&&!modal.open&&!document.hidden)sync(true)}
+setInterval(refresh,12000)
+window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh)
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+if(code){mode=get('verify')==='recover'?'reset':'login';render()}else await sync()

@@ -1,0 +1,73 @@
+import {icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {lang,t,stars} from './lang.js'
+import {star,icon} from './icons.js'
+export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+export const txt=x=>esc(x?.[lang])
+export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
+export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
+export function art(k){
+ const n=icons.indexOf(k)
+ return n>=9?`<span class="emoji" aria-hidden="true">${['📱','🎨','☀️'][n-9]}</span>`:`<span class="tile" aria-hidden="true" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
+}
+export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${p.avatar===0?art('boy'):p.avatar===1?'<span class="curly"></span>':art(p.avatar===2?'ball':'toys')}${p.number?`<small>${p.number}</small>`:''}</span>`
+export function clock(n,h24=false){
+ return new Intl.DateTimeFormat(lang==='ar'?'ar-KW-u-nu-latn':'en-US',{timeZone:'UTC',hour:'numeric',minute:'2-digit',hourCycle:h24?'h23':'h12'}).format(new Date(n*60000))
+}
+export const title=x=>x?.choice?choices[x.choice][lang==='ar'?0:1]:txt(x)
+export const logo=()=>`<div class="logo"><img src="/logo.svg" alt="">${t('brand')}</div>`
+export const tabs=(pairs,page)=>`<nav>${pairs.map(([k,i])=>btn('page:'+k,icon(i)+t(k),k===page?'active':'',k===page?'aria-current="page"':'')).join('')}</nav>`
+export const langBtn=()=>btn('language',icon('globe',21)+(lang==='ar'?'English':'العربية'),'language')
+export function header(page,child=false){
+ return `<header><div class="wrap bar">${logo()}${child?tabs([['home','home'],['day','calendar'],['rewards','gift']],page):''}
+ <div class="row tools">${langBtn()}${child?symbol('voice','sound','sound')+btn('parent',icon('lock',19)+t('parent'),'parents'):btn('logout',t('logout'),'outline')}</div></div></header>`
+}
+export function timer(x,now,zone){
+ const ms=remaining(x,now,zone),s=Math.ceil(ms/1000),total=(x.mode==='duration'?x.duration:x.end-x.start)*60
+ const display=[Math.floor(s/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')
+ return `<div class="counter"><span class="dial" style="--p:${Math.min(100,s/total*100)}%">${icon('clock',27)}</span><bdi dir="ltr">${display}</bdi></div>
+ ${x.mode==='duration'&&s?btn('timer',icon(x.started?'pause':'play')+t(x.started?'stop':x.elapsed?'resume':'start'),'soft'):!s?t('ended'):''}`
+}
+const score=(cost,n)=>`<span class="stars">${cost<=8?Array.from({length:cost},(_,i)=>star(n>i)).join(''):star()+n+' / '+cost}</span>`
+export function childPage(s,page,now){
+ const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
+ const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
+ const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
+ const order=f.orders.find(o=>o.state==='scheduled'||o.state==='requested'||o.state==='delivered'&&o.date===date)
+ const pic=x?.choice||x?.icon
+ const hint=x?.goal?txt(x.goal):x?.options.length?t('same'):''
+ const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
+ const main=`<div class="grid">
+ <section class="maincard">
+ <div class="scene">
+ <div class="copy"><span class="badge"><i></i>${t('home')}</span>
+ <h2>${x?title(x):t(!f.published?'empty':minute>= (c.bed||rows.at(-1)?.end||1440)?'rest':'free')}</h2>
+ ${hint?`<p>${hint}</p>`:''}
+ ${x?`<div id="timer">${timer(x,now,c.zone)}</div>`:''}
+ ${x?.options.length&&!cant?btn('choices',t('choose')+icon('arrow',18),'white'):''}</div>
+ <div class="picture">${pic==='ball'||!pic?'<img src="/football.png" alt="">':art(pic)}</div>
+ </div>
+ <div class="actions">${note?`<div class="status">${note}</div>`:''}
+ <div class="two">${x?btn('done',icon('check',30)+t('done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
+ ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
+ <aside><section class="side nextcard"><div><span class="tag">${icon('next',21)}${t('next')}</span>
+ <h3>${next?title(next):t(f.published?'endDay':'empty')}</h3>${next?`<div class="time">${icon('clock',20)}<bdi>${clock(next.start)}</bdi></div>`:''}</div>
+ <div class="smallpic">${art(next?.icon||'moon')}</div></section>
+ <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
+ <h3>${prize?txt(prize):t('noRewards')}</h3>
+ ${prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
+ </div><div class="smallpic">${art(prize?.icon||'gift')}</div></button></aside></div>
+ ${order?btn('page:rewards',art(order.reward.icon)+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
+ <div class="extras">${btn('feel',icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
+ const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>`).join(''):t('empty')}</section>`
+ const rewards=()=>`<section class="panel"><h2>${t('rewards')}</h2>
+ ${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
+ <p>${t('scheduled')} · <bdi>${slot(f,now)}</bdi> · ${clock(c.from)} – ${clock(c.to)}</p>
+ <div class="options">${c.rewards.filter(r=>r.active).map(r=>`<div class="reward ${r.id===p.target?'selected':''}">${art(r.icon)}<h3>${txt(r)}</h3>${score(r.cost,f.balance)}<p>${stars(r.cost)}</p>
+ ${p.target!==r.id?btn('target:'+r.id,t('target'),'outline'):''}${f.balance>=r.cost?btn('request:'+r.id,t('ask'),'primary',f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)?'disabled':''):stars(r.cost-f.balance,true)}</div>`).join('')||t('noRewards')}</div></section>`
+ return header(page,true)+`<main class="wrap child"><div class="welcome">
+ ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
+ <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">👋</span></h1>
+ ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
+ ${page==='day'?day():page==='rewards'?rewards():main}
+ ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}</main>`
+}
