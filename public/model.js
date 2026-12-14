@@ -117,6 +117,14 @@ export function remaining(x,now,zone){
  const fixed=(x.end-local(now,zone).minute)*60000-now%60000
  return Math.max(0,Math.min(fixed,x.mode==='duration'?x.duration*60000-x.elapsed-(x.started?now-x.started:0):Infinity))
 }
+export const achievements=rows=>opportunities(rows).filter(x=>x.state==='approved').length
+export function weekProgress(f,date){
+ return Array.from({length:7},(_,i)=>{
+  const day=plus(date,i-6),rows=f.days[day]||[]
+  const tasks=opportunities(rows).filter(x=>x.goal)
+  return {day,total:tasks.length,approved:achievements(rows),pending:tasks.filter(x=>x.state==='pending').length}
+ })
+}
 export function slot(f,now,delay=0){
  const c=f.config,{date,minute}=local(now,c.zone)
  let d=plus(date,Math.max(delay,minute>=c.to?1:0))
@@ -140,12 +148,23 @@ export function apply(f,a,role,actor,now,request){
  const reason=()=>{assert(valid(a.reason,180),'REASON');return a.reason.trim()}
  const same=()=>assert(a.version===f.version,'STALE_VERSION')
  const active=()=>{assert(current&&a.key===current.key,'EXPIRED');return current}
+ const deferred=()=>{
+  if(!a.queued||typeof a.key!=='string')return
+  const day=a.key.slice(0,10)
+  if(day<plus(date,-7)||day>date)return
+  return opportunities(f.days[day]||[]).find(s=>s.key===a.key&&s.goal&&(day<date||s.start<=minute))
+ }
  if(a.op==='profile'){
   if(adult)same()
   f.profile=profile(a.profile,c,!!f.photo)
  }else if(child){
   switch(a.op){
-   case 'choice':{const x=active();assert(x.options.includes(a.value)&&x.state==='open','FORBIDDEN');x.choice=a.value;break}
+   case 'surprise':
+    assert(date===a.date&&achievements(rows)>=3,'FORBIDDEN')
+    // Keep this non-monetary badge in today's schedule, within the child write scope.
+    if(!rows.some(row=>row.badge!=null))rows[0].badge=parseInt(request.slice(0,8),16)%4
+    break
+   case 'choice':{const x=deferred()||active();assert(x.options?.includes(a.value)&&x.state==='open','FORBIDDEN');x.choice=a.value;break}
    case 'swap':{
     const pair=rows.filter(x=>x.group==='pair')
     assert(a.date===date&&pair.length===2&&pair.every(x=>x.start>minute)&&pair[0].key===a.key,'EXPIRED')
@@ -155,12 +174,19 @@ export function apply(f,a,role,actor,now,request){
     if(x.started){x.elapsed+=now-x.started;delete x.started}else x.started=now
     break}
    case 'handoff':{
+    const past=deferred()
+    if(past&&isConsole(past)&&(a.key.slice(0,10)<date||past.end<=minute)){
+     assert(['open','needs_help','withdrawn'].includes(past.state),'EXPIRED')
+     Object.assign(past,{state:'pending',request,sent:now})
+     break
+    }
     const cue=consoleCue(rows,minute)
     assert(cue?.ended&&a.key===cue.row.key,'EXPIRED')
     Object.assign(cue.row,{state:'pending',request,sent:now})
     break}
    case 'done':{
-    const x=current?.steps?current.steps.find(s=>s.key===a.key):active()
+    // Offline reports for a finished slot still require the same adult review.
+    const x=deferred()||(current?.steps?current.steps.find(s=>s.key===a.key):active())
     assert(x,'EXPIRED');assert(!x.options?.length||x.choice,'CHOOSE')
     if(['open','needs_help','withdrawn'].includes(x.state)){x.state=x.goal?'pending':'done';x.request=request;x.sent=now}
     break}

@@ -1,6 +1,22 @@
-const cache='hamood-shell-v17'
-const files=['/','/app.js','/model.js','/ui.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/football.png','/players.png','/tiles.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/reward-map.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
+const cache='hamood-shell-v18'
+const files=['/','/app.js','/companion.js','/model.js','/ui.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/football.png','/players.png','/tiles.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/reward-map.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
+const messages={help:'في طلب مساعدة أو استراحة',done:'في إنجاز جديد',reward:'في طلب مكافأة',checkin:'خذ لك لحظة تطمّن عليه',task:'وصلتك مهمة صوتية',greeting:'وصلتك رسالة تشجيع',test:'الإشعارات شغّالة على هالجهاز'}
+self.addEventListener('push',event=>event.waitUntil((async()=>{
+ let kind
+ try{kind=event.data.json().kind}catch{}
+ await self.registration.showNotification('يوم حمود',{
+  body:Object.hasOwn(messages,kind)?messages[kind]:'عندك تحديث جديد',
+  icon:'/icon-192.png',dir:'rtl',lang:'ar',data:{kind}
+ })
+ for(const client of await self.clients.matchAll({type:'window'}))client.postMessage('sync')
+})()))
+self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
+ event.notification.close()
+ const [app]=await self.clients.matchAll({type:'window'})
+ if(app){await app.focus();app.postMessage('sync')}
+ else await self.clients.openWindow(event.notification.data?.kind==='task'?'/?tasks=voice':'/')
+})()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const names=await caches.keys()
  await Promise.all(names.filter(k=>k.startsWith('hamood-shell-v')&&k!==cache).map(k=>caches.delete(k)))

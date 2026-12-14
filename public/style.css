@@ -133,3 +133,45 @@ dialog input::file-selector-button{border:0;color:var(--green);background:var(--
 .install-steps li::marker{color:var(--green);font-weight:700}
 .installed .install-app{display:none}
 @media(display-mode:standalone){body .install-app,.auth .install-app,footer+.install-app{display:none}}
+.count-bar,.count-bar i{display:block;height:6px;border-radius:6px}
+.count-bar{background:#dfece6;margin-block:2px 4px;overflow:hidden}
+.count-bar i{background:#138263;transition:width .5s}
+.wave .expression{width:1.4em;font-size:1em;vertical-align:middle}
+.day-box{display:flex;background:#fff6dc;color:#754711;border:1px solid #f4d793;width:100%;justify-content:flex-start;margin-top:18px;gap:15px;text-align:start;padding:11px 21px;font-size:19px}
+.day-box>.tile{width:68px;flex:none}.day-box>.ico{margin-inline-start:auto}
+.day-box small{display:flex;align-items:center;gap:5px;font-size:15px;margin-top:3px}
+.day-box .star{width:23px}.day-box.unlocked{background:#ffedaa;border-color:#eba733}
+.reveal{text-align:center;padding:12px}.reveal .tile{width:148px;margin:auto}.reveal h3{font-size:26px}
+.inbox{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.device-summary{margin:12px 0 20px;padding:10px 16px;border-radius:16px;background:var(--soft);color:var(--ink)}
+.device-summary button{background:white;color:#125e49;border:1px solid var(--border)}
+.device-panel section{padding:12px 0;border-bottom:1px solid var(--border)}
+.device-panel section:last-of-type{border:none}
+.device-panel p{font-size:15px;margin:8px 0;color:var(--muted)}
+.device-panel>.primary{width:100%;margin-top:12px}
+.week-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:clamp(10px,2.6vw,15px)}
+.week-bars span{height:94px;width:min(30px,80%);margin:8px auto;background:var(--soft);display:flex;align-items:flex-end;border-radius:8px;overflow:hidden}
+.week-bars i{width:100%;background:#189b70;border-radius:8px}
+.confetti{position:fixed;inset:0;z-index:100;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-25px;background:#ecae2f;width:11px;height:18px;border-radius:3px;animation:fall 2s ease-in forwards}
+.confetti i:nth-child(3n){background:#27b88d}.confetti i:nth-child(3n+1){background:#5b9bea}
+@keyframes fall{to{transform:translate(30px,110vh) rotate(560deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.count-bar i{transition:none}}
+:root.night{--ink:#effaf6;--bg:#122723;--muted:#bfd6d0;--border:#36554e;--soft:#284a40;--mint:#214738;--green:#8adfba;color-scheme:dark}
+.night :is(body,main){background:var(--bg)}
+.night :is(header,.panel,.maincard,.side,dialog,.reward,.step,.options button,.voice-item,.badge:not(.lit),.tag,.morning,.orderline,.step-count,.welcome .balance,.install-app,.extras button,.device-panel .soft,.line .soft,input,select,textarea,.outline,.parents,.row .soft,nav button,.tools button){background:#1c3933;color:var(--ink);border-color:var(--border)}
+.night :is(.scene,nav button.active,.selected,.reward.selected,.soft,.reward-cost,.current,.pad){background:#275044;color:#eefaf5}
+.night :is(.logo,h1,h2,h3,.left,.time,.copy p,.line,.rest,.link,.status,.step small,.voice-note,.prize .left,footer button,.star-count,.muted,.reward-actions,.step,.player-name){color:var(--ink)}
+.night :is(.primary,.blue,.pick-goal){background:#146e55;color:#fff}
+.night :is(.tile,.expression,.picture img,.smallpic img){mix-blend-mode:normal;background-color:#dce6de;border-radius:18%}
+.night .day-box{background:#514226;border-color:#786134;color:#ffe3a1}
+.night .day-box .tile{background-color:transparent}
+.night .counter{background:#d8eee6;color:#14372d;border-color:#bddad1}
+.night .logo img{filter:brightness(1.12)}
+.night .voice-state,.night .voice-item strong,.night .goal-mark,.night .reward-copy,.night .prize,.night .step.earned{color:#baf5cb}
+.night .picture,.night .prize .smallpic{mix-blend-mode:normal}
+.night .day-box .tile:not(img){background-color:#fff5d9}
+.night .wave .expression{border-radius:50%}
+.night .voice-item,.night .voice-note,.night .muted{color:var(--muted)}
+.night .line.current{background:#305d50}
+.night .device-summary button{color:#154e3e}

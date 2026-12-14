@@ -5,6 +5,23 @@ import {runInNewContext} from 'node:vm'
 
 const read=path=>readFileSync('public/'+path,'utf8')
 const worker=read('sw.js')
+test('Closed-app push uses a generic message and opens the voice task screen',async()=>{
+ const handlers={},alerts=[],opens=[]
+ const self={addEventListener:(k,fn)=>handlers[k]=fn,registration:{
+  showNotification:async(title,options)=>alerts.push({title,...options})
+ },clients:{matchAll:async()=>[],openWindow:async path=>opens.push(path)}}
+ runInNewContext(worker,{self})
+ let task
+ const waitUntil=p=>{task=p}
+ handlers.push({waitUntil,data:{json:()=>({kind:'task',privateText:'sensitive'})}})
+ await task
+ assert.equal(alerts.length,1)
+ assert.equal(alerts[0].title,'يوم حمود')
+ assert.ok(!JSON.stringify(alerts).includes('sensitive'))
+ handlers.notificationclick({waitUntil,notification:{...alerts[0],close(){}}})
+ await task
+ assert.deepEqual(opens,['/?tasks=voice'])
+})
 const png=(path,size)=>{
  const bytes=readFileSync('public'+path)
  assert.equal(bytes.toString('ascii',1,4),'PNG')

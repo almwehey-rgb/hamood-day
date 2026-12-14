@@ -1,4 +1,48 @@
 const catalog=`
+devicePanel|الجهاز والتنبيهات|Device and alerts
+alertsOn|فعّل الإشعارات|Enable notifications
+alertsOff|أوقف الإشعارات|Turn off notifications
+testAlert|جرّب إشعار|Test notification
+testSent|تم إرسال إشعار تجريبي|Test notification sent
+alertHelp|على الآيفون والآيباد افتح التطبيق من الشاشة الرئيسية واسمح بالإشعارات من الإعدادات.|On iPhone or iPad open the installed app from the Home Screen and allow notifications in Settings.
+alertFail|تعذّر إرسال الإشعار. أعد تفعيله على هذا الجهاز.|Could not send. Re-enable notifications on this device.
+alertInfo|تنبيهات الإنجاز والمساعدة والمكافآت والمشاعر على هالجهاز خلال جلسة الأهل.|Get completion, help, reward and mood alerts on this device while signed in.
+allowSteps|اضغط «فعّل الإشعارات» ثم «سماح» على كل جهاز. على الآيباد والآيفون، افتح التطبيق من الشاشة الرئيسية أولًا.|Enable notifications and choose Allow on each device. On iPhone and iPad, launch from the Home Screen first.
+alertActive|الإشعارات مفعّلة لهالجلسة. جرّبها الحين.|Enabled for this session. Send a test to this device.
+childAlert|تنبيهات المهام والرسائل الجديدة على جهاز حمود.|Get new task and message alerts on the child’s device.
+keepAwake|خلّ الشاشة شغّالة|Keep screen awake
+awakeStop|اسمح بإطفاء الشاشة|Allow screen sleep
+awakeError|ما قدرنا نخلي الشاشة شغّالة. تأكد من البطارية ودعم المتصفح.|Screen lock unavailable. Check battery and browser support.
+nightAuto|الوضع الليلي تلقائي|Automatic night mode
+nightOff|الوضع الليلي متوقف|Night mode off
+nightOn|الوضع الليلي شغّال|Night mode on
+nightInfo|يتفعّل تلقائيًا قبل النوم بنص ساعة لين ٦ الصبح.|Automatically dims 30 minutes before bedtime until 6 am.
+childLock|رمز دخول الأهل|Parent PIN
+changePin|تغيير الرمز|Change PIN
+disablePin|إلغاء الرمز|Remove PIN
+pinInfo|اختر من ٤ إلى ٦ أرقام لحماية دخول الأهل على جهاز الطفل. تسجيل الدخول يظل مطلوب.|Choose 4 to 6 digits to guard parent access on the child’s device. Sign-in is still required.
+pinAgain|أكد الرمز|Confirm PIN
+BAD_PIN|تأكد من الرمز وحاول مرّة ثانية|Check the PIN and try again
+pinReset|إذا نسيته، غيّره من حساب مالك الأسرة على جهاز ثاني.|Forgot it? Change it from the owner account on another device.
+lastSeen|آخر استخدام لجهاز الطفل|Last child activity
+noActivity|بانتظار أول استخدام|No activity yet
+greetings|رسائل التشجيع|Encouragement
+newGreeting|سجّل رسالة|Record message
+greetingInfo|يسمعها حمود لما يفتح التطبيق. بدون مهمة أو نقاط. تظل متاحة أسبوع من موعدها.|Available when the child opens the app. No task or points. Available for a week from delivery.
+delivery|موعد الإرسال بتوقيت هذا الجهاز، أو اتركه فاضي للإرسال الحين|Delivery in this device’s time zone, or leave blank to send now
+dueError|اختَر موعد خلال ٣١ يوم من الحين|Pick a time within the next 31 days
+messageForYou|عندك رسالة|A message for you
+listenAgain|اسمعها مرّة ثانية|Play again
+openBox|افتح المفاجأة|Open surprise
+boxTitle|صندوق المفاجآت|Surprise box
+boxRule|٣ إنجازات من الجدول يعتمدها الأهل اليوم، وتنفتح المفاجأة بدون خصم نجوم.|Three approved routine goals today unlock a surprise without spending stars.
+box0|بطل الملاعب|Football star
+box1|مهندس المكعّبات|Master builder
+box2|مكتشف الكنز|Treasure hunter
+box3|نجم السباق|Racing star
+weeklyGoals|إنجازات آخر ٧ أيام|Last 7 days of goals
+weekKey|المعتمد من أهداف الجدول اليومية|Approved daily routine goals
+newTask|وصلتك مهمة صوتية|New voice task
 installApp|تثبيت يوم حمود|Install Hamood Day
 installApple|افتح الموقع في سفاري واضغط زر المشاركة.|Open this site in Safari and tap Share.
 installHome|اختر «إضافة إلى الشاشة الرئيسية». إذا ما ظهرت، اضغط «عرض المزيد».|Choose Add to Home Screen. If needed, tap More first.

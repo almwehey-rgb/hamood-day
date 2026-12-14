@@ -1,4 +1,5 @@
 import {badgeArt,isBadge} from './badges.js'
+import {dailyBox,greetingPanel} from './companion.js'
 import {rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
@@ -40,7 +41,8 @@ export function header(page,child=false){
 export function timer(x,now,zone){
  const ms=remaining(x,now,zone),s=Math.ceil(ms/1000),total=(x.mode==='duration'?x.duration:x.end-x.start)*60
  const display=[Math.floor(s/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')
- return `<div class="counter"><span class="dial" style="--p:${Math.min(100,s/total*100)}%">${icon('clock',27)}</span><bdi dir="ltr">${display}</bdi></div>
+ const percent=Math.min(100,s/total*100)
+ return `<div class="counter"><span class="dial" style="--p:${percent}%">${icon('clock',27)}</span><span><bdi dir="ltr">${display}</bdi><span class="count-bar" role="progressbar" aria-label="${t('remaining')}" aria-valuenow="${Math.round(percent)}"><i style="width:${percent}%"></i></span></span></div>
  ${x.mode==='duration'&&s?btn('timer',icon(x.started?'pause':'play')+t(x.started?'stop':x.elapsed?'resume':'start'),'soft'):!s?t('ended'):''}`
 }
 const score=(cost,n)=>`<span class="stars">${cost<=8?Array.from({length:cost},(_,i)=>star(n>i)).join(''):star()+`<bdi dir="ltr">${Math.min(n,cost)} / ${cost}</bdi>`}</span>`
@@ -87,6 +89,8 @@ export function childPage(s,page,now){
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
  const order=f.orders.find(o=>o.state==='scheduled'||o.state==='requested'||o.state==='delivered'&&o.date===date)
  const pic=x?.choice||x?.icon
+ const reaction=x?.state==='approved'||x?.steps?.every(step=>step.state==='approved')?'proud':
+  x?.state==='done'||x?.state==='pending'||x?.steps?.some(step=>step.state==='approved')?'excited':null
  const hint=x?.steps?t('morningHint'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
  const activity=x?title(x):t(!f.published?'empty':minute>=(c.bed||rows.at(-1)?.end||1440)?'rest':'free')
@@ -111,6 +115,7 @@ export function childPage(s,page,now){
  ${prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
  </div><div class="smallpic">${art(prize?.icon||'gift')}</div></button></aside></div>
  ${order?btn('page:rewards',art(order.reward.icon)+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
+ ${dailyBox(f,rows)}
  <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
  const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
  const rewardCard=r=>{
@@ -132,9 +137,10 @@ export function childPage(s,page,now){
  <div class="reward-grid">${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
  return header(page,true)+`<main class="wrap child"><div class="welcome">
  ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
- <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">👋</span></h1>
+ <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">${reaction?emotion(reaction):'👋'}</span></h1>
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
+ ${page==='home'||page==='extrasTitle'?greetingPanel(s):''}
  ${page==='extrasTitle'?voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
  ${(page==='home'||page==='day')&&s.voices?.length&&!s.demo?voiceTasks(s):''}
  ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}

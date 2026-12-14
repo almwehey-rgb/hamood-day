@@ -1,3 +1,4 @@
+import {pushKeys,subscription,notify,pinDigest,alertFor} from '../lib/push.js'
 import {designReward} from '../lib/reward-design.js'
 import {handleNarration,speechKey} from '../lib/narration.js'
 import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
@@ -32,7 +33,7 @@ export default async function handler(req,res){
   const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo'].includes(image)
   assert(imageRequest||req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')
   const b=imageRequest?{op:'image'}:req.body
-  assert(b&&typeof b==='object'&&JSON.stringify(b).length<(b.op==='voice'&&b.action==='create'?860000:64000))
+  assert(b&&typeof b==='object'&&JSON.stringify(b).length<((b.op==='voice'&&b.action==='create'||b.op==='greet')?860000:64000))
   const {op}=b
   if(!url||!apiKey||!gateway)return send({error:'OFFLINE',configured:false},503)
   const getCookie=n=>(req.headers.cookie||'').split(/; */).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||''
@@ -40,6 +41,8 @@ export default async function handler(req,res){
   const token=hash(getCookie(cookieName))
   const rpc=(op,args={})=>post('/rest/v1/rpc/hamood_api',{p:{...args,token,op}},{'x-hamood-key':gateway})
   const voiceRpc=args=>post('/rest/v1/rpc/hamood_voice',{p:{...args,token}},{'x-hamood-key':gateway})
+  const companion=args=>post('/rest/v1/rpc/hamood_companion',{p:{...args,token}},{'x-hamood-key':gateway})
+  const alert=(session,kind)=>notify(args=>companion({...args,session}),gateway,kind)
   if(op==='health')return send(await rpc('ping'))
   if(op==='signup'||op==='recover'){
    assert(typeof b.email==='string'&&b.email.length<=254)
@@ -69,6 +72,41 @@ export default async function handler(req,res){
    setCookie('',0);return send({ok:true})
   }
   assert(getCookie(cookieName),'AUTH_REQUIRED')
+  if(['setPin','unlock','subscribe','greet','drop','hear','testAlert'].includes(op)){
+   const s=await rpc('read')
+   assert(['adult','child'].includes(s.role)&&s.session===b.session,'FORBIDDEN')
+   const args={op,session:s.session}
+   if(op==='testAlert'){
+    const delivered=await alert(s.session,'test')
+    return send({delivered:!!delivered})
+   }
+   if(op==='setPin'||op==='unlock'){
+    assert(typeof b.pin==='string'&&(/^[0-9]{4,6}$/.test(b.pin)||op==='setPin'&&b.pin===''))
+    args.pin=b.pin?pinDigest(gateway,b.pin):null
+   }else if(op==='subscribe'){
+    if(b.subscription!==null){
+     const sub=subscription(b.subscription)
+     args.box=sealPicture(Buffer.from(JSON.stringify(sub)),gateway,s.session,'webpush')
+     args.endpoint=hash(sub.endpoint)
+    }
+   }else{
+    assert(typeof b.id==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(b.id))
+    args.id=b.id
+    if(op==='greet'){
+     assert(s.role==='adult','FORBIDDEN')
+     assert(typeof b.pcm==='string'&&b.pcm.length<=853336,'VOICE')
+     const pcm=Buffer.from(b.pcm,'base64')
+     assert(pcm.length>=8000&&pcm.length<=640000&&pcm.length%2===0,'VOICE')
+     args.clip=sealPicture(pcm,gateway,s.me.fid,'greeting-'+b.id)
+     args.due=b.due??Date.now()
+     assert(Number.isSafeInteger(args.due)&&args.due>=Date.now()-60000&&args.due<=Date.now()+31*86400000)
+    }
+   }
+   const result=await companion(args)
+   if(op==='hear')return send({pcm:openPicture(result.clip,gateway,'greeting-'+b.id).toString('base64')})
+   if(op==='greet'&&!result.duplicate&&args.due<=Date.now())await alert(s.session,'greeting')
+   return send(result)
+  }
   if(op==='rewardDesign'){
    const s=await rpc('read')
    assert(s.role==='adult'&&s.session===b.session,'FORBIDDEN')
@@ -91,11 +129,12 @@ export default async function handler(req,res){
     args.label=b.label.trim();args.points=b.points
    }
    const result=await voiceRpc(args)
+   if(action==='create'||action==='submit')await alert(session,action==='submit'?'done':'task')
    if(action==='listen')return send({pcm:openPicture(result.clip,gateway,'voice-'+id).toString('base64')})
    return send(result)
   }
   for(let round=0;round<5;round++)try{
-   const state=op==='read'?await voiceRpc({op:'read'}):await rpc('read')
+   const state=op==='read'?await companion({op:'read',active:b.active===true}):await rpc('read')
    const {data,role,rev,actor}=state,now=Date.now()
    if(op==='speechSetting'){
     assert(role==='adult'&&state.owner&&state.session===b.session&&typeof b.enabled==='boolean','FORBIDDEN')
@@ -155,13 +194,14 @@ export default async function handler(req,res){
     await rpc(op,args);setCookie(fresh,43200);return send({ok:true})
    }
    if(op==='read'){
+    const features={hasPin:state.hasPin,subscribed:state.subscribed,pushKey:pushKeys(gateway).publicKey,greetings:state.greetings}
     const before=JSON.stringify(data)
     prepare(data,now)
     if(JSON.stringify(data)!==before){await rpc('prepare',{rev,data});state.rev++}
     const hasArt=!!data.artKey,hasPhoto=!!data.photo;delete data.artKey;delete data.photo
-    if(role==='child')return send({role,now,hasArt,hasPhoto,voices:state.voices,session:state.session,rev:state.rev,data:childView(data,now)})
+    if(role==='child')return send({...features,role,now,hasArt,hasPhoto,voices:state.voices,session:state.session,rev:state.rev,data:childView(data,now)})
     delete state.email
-    return send({...state,hasArt,hasPhoto,now})
+    return send({...state,...features,hasArt,hasPhoto,now})
    }
    if(op==='act'){
     const {action,rid}=b
@@ -170,8 +210,10 @@ export default async function handler(req,res){
     const key={rid,hash:hash(JSON.stringify(action))}
     if((await rpc('check',key)).duplicate)return send({ok:true,duplicate:true})
     if(action.op==='correction')assert(state.ledger.some(x=>x.source===action.id&&x.kind!=='correction'),'INVALID')
-    const entry=apply(data,action,role,actor,now,rid)
-    return send(await rpc('commit',{...key,entry,data,rev}))
+    const entry=apply(data,{...action,queued:b.deferred===true},role,actor,now,rid)
+    const result=await rpc('commit',{...key,entry,data,rev})
+    if(!result.duplicate&&role==='child')await alert(state.session,alertFor(action,rid,data))
+    return send(result)
    }
    assert(role==='adult','FORBIDDEN')
    if(op==='link'){

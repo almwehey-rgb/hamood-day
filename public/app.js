@@ -1,4 +1,5 @@
 import {fallbackIcon,isBadge} from './badges.js'
+import {devicePanel,subscribe,screenLock,celebrate,badgeIcons} from './companion.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
@@ -39,6 +40,45 @@ const now=()=>Math.floor(base+performance.now())
 const f=()=>state.data
 const today=()=>prepare(f(),now())
 const queued=()=>get('queue')||[]
+let touched=true,night=get('night')||'Auto',awake=!!get('awake'),lastSlot,updateReady=false
+const myDevice=()=>pop('devicePanel',devicePanel(state,night,awake)+installButton())
+function appearance(){
+ const {minute}=today(),bed=f().config.bed??1170
+ const dark=night==='On'||night==='Auto'&&(minute>=bed-30||minute<360)
+ document.documentElement.classList.toggle('night',dark)
+ document.querySelector('meta[name="theme-color"]').content=dark?'#122723':'#f9f9f3'
+}
+function askPin(){
+ pop('childLock',form('unlock',pinField('pin','childLock')+'<p>'+t('pinReset')+'</p>','confirm'))
+}
+const pinField=(name,label)=>`<label>${t(label)}<input type="password" name="${name}" pattern="[0-9]{4,6}" inputmode="numeric" maxlength="6" autocomplete="off" required></label>`
+async function showGreeting(id){
+ hush()
+ const item=state.greetings?.find(g=>g.id===id)
+ if(!item)return
+ pop('messageForYou',`<h3>${esc(item.sender)}</h3><audio hidden controls></audio>${btn('hear:'+id,icon('sound')+t('listenAgain'),'primary')}`)
+ const player=modal.querySelector('audio')
+ const result=await api({op:'hear',session:state.session,id})
+ if(!player.isConnected)return
+ playVoice(player,result.pcm)
+ const seen='heard.'+state.session
+ player.onplaying=()=>put(seen,[...new Set([id,...(get(seen)||[])])].slice(0,24))
+}
+function incoming(s){
+ if(s.role!=='child'||s.demo||offline||document.hidden||modal.open||!s.data.profile.sound)return
+ const greeting=s.greetings?.find(g=>!(get('heard.'+s.session)||[]).includes(g.id)&&!sessionStorage.getItem('shown.'+g.id))
+ if(greeting){
+  sessionStorage.setItem('shown.'+greeting.id,'1')
+  showGreeting(greeting.id).catch(()=>{close();flash(t('OFFLINE'))})
+ }
+}
+function activityCue(){
+ const x=today().current,key=x?.key
+ if(key&&key!==lastSlot&&!modal.open&&!document.hidden&&f().profile.sound){
+  speak(t('home')+'. '+title(x))
+ }
+ lastSlot=key||''
+}
 function flash(msg){
  clearTimeout(notice);message.textContent=msg
  if(modal.open)modal.append(message);else document.body.append(message)
@@ -47,6 +87,7 @@ function flash(msg){
 function close(){clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
 function pop(label,body){
  clearVoice()
+ message.textContent=''
  if(modal.contains(message))document.body.append(message)
  modal.innerHTML=`<div class="row spaced"><h2 id="modalTitle">${t(label)}</h2>${symbol('closeModal','close','closeModal')}</div>${body}`
  modal.setAttribute('aria-labelledby','modalTitle')
@@ -76,7 +117,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
- if(op==='listenTask'||op==='pick'&&v==='sound'&&w==='false'){hush();return}
+ if(['listenTask','hear','surprise'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
@@ -116,6 +157,7 @@ function describeTap(el){
 function render(values){
  document.documentElement.style.removeProperty('--profile-photo')
  if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);return}
+ appearance()
  const child=state.role==='child'
  document.documentElement.classList.toggle('personal',!!state.hasArt&&!state.demo&&!offline)
  if(state.hasPhoto&&!state.demo&&!offline)document.documentElement.style.setProperty('--profile-photo','url("/api/day?image=photo&rev='+state.rev+'")')
@@ -126,7 +168,11 @@ function render(values){
   const sound=app.querySelector('[data-do="voice"]')
   if(!f().profile.sound)sound.innerHTML=icon('mute')
   if(offline&&state.hasArt){const img=app.querySelector('.picture img:not(.tile)');if(img)img.src='/football.png'}
-  if(!state.demo&&queued().length)app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
+  if(!state.demo&&queued().length){
+   const status=app.querySelector('.offline')
+   if(status)status.firstChild.textContent=t('queued')+' '
+   else app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
+  }
  }
  oldMinute=today().minute
  voiceStatus()
@@ -178,11 +224,23 @@ function load(s,refresh=false){
  syncVoices(s)
  if(!s.demo)put('cache',s.role==='child'?s:null)
  if(s.demo)put('demo',{...s,saved:Date.now()})
- if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute)render()
+ if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute||s.greetings?.map(g=>g.id).join()!==before.greetings?.map(g=>g.id).join())render()
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
  if(changed&&s.role==='child'&&!f().profile.ready)wizard()
+ if(changed){
+  lastSlot=today().current?.key||''
+  if(awake)screenLock(true).catch(()=>flash(t('awakeError')))
+ }
+ if(s.role==='adult'&&s.lastSeen&&app.querySelector('#seen'))app.querySelector('#seen').textContent=new Date(s.lastSeen).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:s.data.config.zone})
+ if(refresh&&s.role==='child'&&s.voices?.some(v=>v.status==='open'&&!before.voices?.some(old=>old.id===v.id))){
+  flash(t('newTask'))
+  if(f().profile.sound)speak(t('newTask'),lang,['voiceTask'])
+ }
+ incoming(s)
  if(refresh&&s.role==='child'&&s.data.balance>before?.data?.balance){
   const earned=s.data.balance-before.data.balance
+  celebrate()
+  if(f().profile.sound)speak(t('approved'),lang,[earned===1?'earned':'congrats'])
   flash('⭐ '+(earned===1?t('approved'):'+'+stars(earned)))
  }
 }
@@ -210,22 +268,24 @@ async function sync(refresh=false){
  if(updating){if(!refresh){while(updating)await new Promise(resolve=>setTimeout(resolve,60));return sync()}return}
  updating=true
  try{
-  const s=await api({op:'read'})
+  const active=touched&&!document.hidden
+  touched=false
+  const s=await api({op:'read',active})
   if(refresh&&(busy||mode||state?.demo))return
   if(queued().length&&s.session!==queued()[0].session)put('queue',null)
   const was=offline;offline=false;put('signed',true)
   if(refresh&&dirty&&s.session===state?.session){
-   if(s.rev!==state.rev)document.querySelector('#sync').textContent=t('STALE_VERSION')
+   const status=document.querySelector('#sync')
+   if(status&&s.rev!==state.rev)status.textContent=t('STALE_VERSION')
    return
   }
-  load(s,refresh&&!was)
   if(s.role==='child'&&queued().length){
    for(const q of queued()){
-    try{await api(q)}catch(e){if(e.message==='OFFLINE'||e.message==='AUTH_REQUIRED')throw e;flash(t(e.message))}
+    try{await api({...q,deferred:true})}catch(e){if(['OFFLINE','AUTH_REQUIRED','RATE','STALE_VERSION'].includes(e.message))throw e;flash(t(e.message))}
     put('queue',queued().filter(x=>x.rid!==q.rid))
    }
    load(await api({op:'read'}))
-  }
+  }else load(s,refresh&&!was)
  }catch(e){
   if(e.message==='AUTH_REQUIRED'){if(get('signed'))expired();else startDemo()}
   else if(e.message==='UNCONFIGURED')startDemo()
@@ -242,12 +302,17 @@ async function act(action,msg='saved'){
  }else{
   try{await api(body)}
   catch(e){
-   if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','handoff','profile'].includes(action.op))throw e
+   if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','handoff','profile','feel'].includes(action.op))throw e
+   if(['choice','done','handoff','feel'].includes(action.op))apply(f(),action,'child',state.session,now(),rid)
    put('queue',[...queued(),body]);offline=true
    if(action.op==='profile'){f().profile=action.profile;language(action.profile.locale)}
-   close();render();flash(t('queued'));return
+   put('cache',state);close();render();flash(t('queued'));return
   }
   close();dirty=false;await sync()
+ }
+ if(state.role==='child'&&['done','handoff'].includes(action.op)){
+  celebrate()
+  if(f().profile.sound)speak(t('finished'),lang,['congrats'])
  }
  if(msg)flash(t(msg))
 }
@@ -378,6 +443,14 @@ async function click(action){
   state.me.locale=locale;language(locale);render();return
  }
  if(op==='closeModal'){close();return}
+ if((op==='parent'||op==='voiceLogin')&&state?.role==='child'&&!state.demo){
+  if(op==='voiceLogin')history.replaceState(null,'','/?tasks=voice')
+  if(state.hasPin)askPin()
+  else if(op==='voiceLogin'){close();mode='login';render()}
+  else myDevice()
+  return
+ }
+ if(op==='enterAdult'){close();mode='login';render();return}
  if(op==='voiceLogin'){
   history.replaceState(null,'','/?tasks=voice');close();mode='login';render();window.scrollTo(0,0);return
  }
@@ -393,6 +466,46 @@ async function click(action){
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
  case 'page':selectPage(v);break
+ case 'devicePanel':myDevice();break
+ case 'night':
+  night=({Auto:'On',On:'Off',Off:'Auto'})[night]||'Auto'
+  put('night',night);appearance();myDevice();break
+ case 'awake':
+  await screenLock(!awake);awake=!awake;put('awake',awake);myDevice();break
+ case 'alerts':
+  try{await subscribe(state,api)}catch(e){throw Error(e.message==='AUTH_REQUIRED'?e.message:'alertHelp')}
+  myDevice();flash(t('saved'));break
+ case 'testAlert':{
+  const r=await api({op:'testAlert',session:state.session})
+  flash(t(r.delivered?'testSent':'alertFail'));break}
+ case 'editPin':pop('childLock',form('setPin',pinField('pin','childLock')+pinField('again','pinAgain')));break
+ case 'removePin':confirmBox('disablePin',t('childLock'),'clearPin');break
+ case 'clearPin':await api({op:'setPin',pin:'',session:state.session});state.hasPin=false;myDevice();flash(t('saved'));break
+ case 'newGreeting':
+  pop('newGreeting',form('greet',`<p>${t('greetingInfo')}</p>
+   <label>${t('delivery')}<input type="datetime-local" name="due"></label>
+   ${btn('record',icon('mic')+t('record'),'blue')}<audio controls hidden></audio>`,'voiceSend'))
+  modal.querySelector('form').dataset.id=crypto.randomUUID()
+  modal.querySelector('[type=submit]').disabled=true
+  break
+ case 'hear':await showGreeting(v);break
+ case 'dropGreeting':confirmBox('removeRow',t('greetings'),'confirmDrop:'+v);break
+ case 'confirmDrop':await api({op:'drop',id:v,session:state.session});close();await sync();break
+ case 'surprise':{
+  const n=opportunities(rows).filter(r=>r.state==='approved').length
+  if(n<3){
+   pop('boxTitle',`<div class="reveal">${art('gift')}<p>${t('boxRule')}</p></div>`)
+   if(p.sound)speak(t('boxRule'),lang,['left','n'+(3-n)])
+   break
+  }
+  const fresh=!rows.some(row=>row.badge!=null)
+  if(fresh)await act({op,date},null)
+  const pick=today().rows.find(row=>row.badge!=null)?.badge
+  if(pick==null)break
+  pop('boxTitle',`<div class="reveal">${emotion('proud')}${art(badgeIcons[pick])}<h3>${t('box'+pick)}</h3></div>`)
+  if(fresh)celebrate()
+  if(p.sound)speak(t('box'+pick),lang,['congrats',['football','bricks','treasure','racers'][pick]])
+  break}
  case 'speechSetting':
   await api({op:'speechSetting',session:state.session,enabled:!!f().pauseSpeech})
   await sync();flash(t('saved'));break
@@ -415,7 +528,14 @@ async function click(action){
  case 'removeTask':confirmBox('voiceRemove',esc(state.voices.find(x=>x.id===v).label),'dropTask:'+v+':'+w);break
  case 'dropTask':case 'approveTask':case 'redoTask':case 'sendTask':{
   const action={dropTask:'remove',approveTask:'approve',redoTask:'retry',sendTask:'submit'}[op]
-  await api({op:'voice',action,id:v,revision:+w,session:state.session})
+  const body={op:'voice',action,id:v,revision:+w,session:state.session}
+  try{await api(body)}catch(e){
+   if(e.message!=='OFFLINE'||action!=='submit'||state.role!=='child')throw e
+   const task=state.voices.find(item=>item.id===v)
+   if(!task)throw Error('EXPIRED')
+   put('queue',[...queued(),{...body,rid:crypto.randomUUID()}])
+   task.status='pending';offline=true;put('cache',state);render();flash(t('queued'));break
+  }
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}${installButton()}`);else{mode='login';render()}break
  case 'voice':{
@@ -505,6 +625,16 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'unlock':case 'setPin':
+  if(op==='setPin'&&d.pin!==d.again)throw Error('BAD_PIN')
+  await api({op,pin:d.pin,session:state.session})
+  if(op==='setPin')state.hasPin=true
+  myDevice();if(op==='setPin')flash(t('saved'));break
+ case 'greet':{
+  const due=d.due?new Date(d.due).valueOf():null
+  if(d.due&&(!Number.isFinite(due)||due<Date.now()-60000||due>Date.now()+31*86400000))throw Error('dueError')
+  await api({op,due,session:state.session,id:el.dataset.id,pcm:samples()})
+  close();await sync();flash(t('sent'));break}
  case 'voiceTask':{
   await api({op:'voice',action:'create',session:state.session,id:el.dataset.id,label:d.label.trim()||t('voiceLabel'),points:+d.points,pcm:samples()})
   close();await sync();flash(t('sent'));break}
@@ -564,7 +694,11 @@ async function run(fn){
 modal.addEventListener('cancel',()=>close())
 window.addEventListener('pagehide',()=>{hush();clearVoice()})
 document.addEventListener('play',e=>{if(e.target.matches('audio'))hush()},true)
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.querySelector('[data-form="voiceTask"]'))close()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&modal.querySelector('[data-form="voiceTask"],[data-form="greet"],.device-panel,[data-form="unlock"]'))close()
+ if(!document.hidden){touched=true;if(awake)screenLock(true).catch(()=>flash(t('awakeError')))}
+})
+document.addEventListener('pointerdown',()=>{touched=true},{passive:true})
 modal.addEventListener('change',e=>{
  if(e.target.name==='photo')previewPhoto(e.target)
  if(e.target.name==='icon'&&modal.querySelector('#previewArt')){
@@ -583,14 +717,19 @@ document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.targe
 app.addEventListener('input',e=>{if(!mode)dirty=true})
 app.addEventListener('change',e=>{if(e.target.name==='zone'&&document.querySelector('#zonePreview')){try{document.querySelector('#zonePreview').textContent=t('zonePreview')+' · '+hm(local(now(),e.target.value).minute)}catch{flash(t('ZONE'))}}if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})
 setInterval(()=>{
- if(!state?.data||mode||busy||state.role!=='child')return
+ if(!state?.data||mode||busy)return
+ if(state.role!=='child'){
+  if(today().minute!==oldMinute){appearance();oldMinute=today().minute}
+  return
+ }
  const {current,minute,rows}=today()
+ activityCue()
  const cue=consoleCue(rows,minute)
  if(cue&&f().profile.sound&&lastCue!==cue.row.key+cue.ended){
   lastCue=cue.row.key+cue.ended
   speak(t(cue.ended?'consoleEnd':'consoleSoon'))
  }
- if(minute!==oldMinute){if(reminder.endsWith('true')&&f().profile.sound&&(!current||!reminder.startsWith(current.key))){speak(t('ended'));reminder=''}render();return}
+ if(minute!==oldMinute){if(!current&&reminder.endsWith('true')&&f().profile.sound){speak(t('ended'));reminder=''}render();return}
  const el=document.querySelector('#timer')
  if(el&&current){
   const ms=remaining(current,now(),f().config.zone)
@@ -605,5 +744,17 @@ setInterval(refresh,12000)
 window.addEventListener('storage',e=>{if(e.key==='day.switch'&&!state?.demo)location.reload()})
 window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+if('serviceWorker'in navigator){
+ const sw=navigator.serviceWorker,existing=!!sw.controller
+ const update=()=>{
+  if(!updateReady||busy||dirty||modal.open||mode||queued().length||document.hidden)return
+  location.reload()
+ }
+ sw.addEventListener('controllerchange',()=>{if(existing){updateReady=true;update()}})
+ sw.addEventListener('message',e=>{if(e.data==='sync')refresh()})
+ sw.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+  setInterval(()=>{if(!document.hidden)reg.update().catch(()=>{})},3600000)
+  setInterval(update,15000)
+ }).catch(()=>{})
+}
 if(code){mode=get('verify')==='recover'?'reset':'login';render()}else await sync()

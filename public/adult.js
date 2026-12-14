@@ -1,4 +1,5 @@
 import {isBadge} from './badges.js'
+import {weekly,greetingPanel,deviceSummary} from './companion.js'
 import {opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
@@ -123,7 +124,7 @@ export function adultPage(s,page,now){
  f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
   const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day).filter(x=>x.goal))
-  return pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
+  return weekly(f,date)+pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
    const g=group.filter(x=>x.goal.id===id)
    return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
@@ -137,5 +138,6 @@ export function adultPage(s,page,now){
  ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['extrasTitle','mic'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
  ${s.hasArt&&!s.demo?'<p class="muted" role="status" id="autoVoice"></p>':''}
- ${({dashboard,extrasTitle:()=>voiceTasks(s,true),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
+ ${page==='dashboard'||page==='people'?deviceSummary(s):''}
+ ${({dashboard,extrasTitle:()=>voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
 }
