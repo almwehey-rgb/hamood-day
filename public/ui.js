@@ -6,10 +6,13 @@ export const txt=x=>esc(x?.[lang])
 export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(k==='boy')return portrait(0)
  const n=icons.indexOf(k)
  return n>=9?`<span class="emoji" aria-hidden="true">${['📱','🎨','☀️'][n-9]}</span>`:`<span class="tile" aria-hidden="true" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
 }
-export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${p.avatar===0?art('boy'):p.avatar===1?'<span class="curly"></span>':art(p.avatar===2?'ball':'toys')}${p.number?`<small>${p.number}</small>`:''}</span>`
+export const portrait=n=>`<span aria-hidden="true" class="tile portrait face${n}"></span>`
+export const emotion=n=>`<span aria-hidden="true" class="expression emotion${n}">${['😊','😔','😴'][n]}</span>`
+export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${portrait(p.avatar)}${p.number||p.color?`<small class="jersey">${p.number||''}</small>`:''}</span>`
 export function clock(n,h24=false){
  return new Intl.DateTimeFormat(lang==='ar'?'ar-KW-u-nu-latn':'en-US',{timeZone:'UTC',hour:'numeric',minute:'2-digit',hourCycle:h24?'h23':'h12'}).format(new Date(n*60000))
 }
@@ -44,7 +47,7 @@ export function childPage(s,page,now){
  ${hint?`<p>${hint}</p>`:''}
  ${x?`<div id="timer">${timer(x,now,c.zone)}</div>`:''}
  ${x?.options.length&&!cant?btn('choices',t('choose')+icon('arrow',18),'white'):''}</div>
- <div class="picture">${pic==='ball'||!pic?'<img src="/football.png" alt="">':art(pic)}</div>
+ <div class="picture">${pic==='ball'||!pic?`<img src="${s.hasArt&&!s.demo?'/api/day?image=kick':'/football.png'}" alt="">`:art(pic)}</div>
  </div>
  <div class="actions">${note?`<div class="status">${note}</div>`:''}
  <div class="two">${x?btn('done',icon('check',30)+t('done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>

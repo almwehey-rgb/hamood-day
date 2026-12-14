@@ -2,8 +2,8 @@ import {apply,prepare,local,hm,validate,checkRows,profile,colors,choices,remaini
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon} from './icons.js'
-import {childPage,btn,esc,txt,art,player,timer,symbol,title} from './ui.js'
-import {adultPage,authView,form,field,edit,startEdit,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
+import {childPage,btn,esc,txt,art,emotion,player,timer,symbol,title} from './ui.js'
+import {adultPage,authView,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
 const query=new URLSearchParams(location.search),code=query.get('code')
 if(code)history.replaceState(null,'','/')
@@ -37,14 +37,16 @@ function speak(text){
  speechSynthesis.speak(u)
 }
 function render(values){
- if(mode){app.innerHTML=authView(mode,values);return}
+ if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);return}
  const child=state.role==='child'
+ document.documentElement.classList.toggle('personal',!!state.hasArt&&!state.demo&&!offline)
  app.innerHTML=(offline?`<div class="offline">${t('offline')} ${btn('reload',t('reload'))}</div>`:'')+
  (child?childPage(state,page,now()):adultPage(state,page,now()))+
  (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>`:'')
  if(child){
   const sound=app.querySelector('[data-do="voice"]')
   if(!f().profile.sound)sound.innerHTML=icon('mute')
+  if(offline&&state.hasArt){const img=app.querySelector('.picture img');if(img)img.src='/football.png'}
   if(!state.demo&&queued().length)app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
  }
  oldMinute=today().minute
@@ -52,7 +54,7 @@ function render(values){
 function load(s,refresh=false){
  const before=state
  const changed=!before||s.session!==before.session||s.role!==before.role
- if(changed){window.scrollTo(0,0);close();edit.config=null;page=s.role==='adult'?'dashboard':'home';dirty=false}
+ if(changed){profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=s.role==='adult'?'dashboard':'home';dirty=false}
  state=s;mode=s.role==='setup'?'create':''
  if(mode){render();return}
  base=s.now-performance.now()
@@ -106,7 +108,7 @@ async function sync(refresh=false){
  }catch(e){
   if(e.message==='AUTH_REQUIRED'){if(get('signed'))expired();else startDemo()}
   else if(e.message==='UNCONFIGURED')startDemo()
-  else if(get('cache')||state?.data){offline=true;if(!state){const cached=get('cache');cached.now=Date.now();load(cached)};else if(!dirty)render()}
+  else if(get('cache')||state?.data){offline=true;if(!state){const cached=get('cache');cached.now=Date.now();load(cached)}else if(!dirty)render()}
   else {mode='login';render();flash(t('OFFLINE'))}
  }finally{updating=false}
 }
@@ -156,10 +158,11 @@ async function click(action){
   state.me.locale=locale;language(locale);render();return
  }
  if(op==='closeModal'){close();return}
- if(op==='auth'){close();mode=v;render();return}
+ if(op==='auth'){close();mode=v;render();window.scrollTo(0,0);return}
+ if(op==='demo'&&state&&!state.demo&&state.role==='child'){mode='';render();return}
  if(op==='demo'||op==='demoParent'){close();startDemo(op==='demo'?'child':'adult');return}
  if(op==='reload'){location.reload();return}
- if(op==='logout'){
+ if(op==='logout'){dirty=false;
   if(!state?.demo)await api({op:'logout'})
   put('cache',null);put('signed',null);put('queue',null);location.replace('/');return
  }
@@ -174,7 +177,7 @@ async function click(action){
  case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
  case 'wizard':wizard(+v);break
  case 'saveProfile':await changeProfile({...profileDraft,ready:true});break
- case 'feel':pop('mood',`<div class="options">${['happy','sad','tired'].map((k,i)=>btn('emotion:'+k,['😊','😔','😴'][i]+t(k),'soft')).join('')}</div>`);break
+ case 'feel':pop('mood',`<div class="options">${['happy','sad','tired'].map((k,i)=>btn('emotion:'+k,emotion(i)+t(k),'soft')).join('')}</div>`);break
  case 'emotion':await act({op:'feel',value:v});break
  case 'timer':await act({op:'timer',key:x.key,running:!!x.started},null);break
  case 'swap':await act({op:'swap',date,key:v});break
@@ -185,7 +188,7 @@ async function click(action){
  case 'target':await changeProfile({target:v});break
  case 'request':await act({op,id:v,cost:c.rewards.find(r=>r.id===v).cost},'requested');break
  case 'link':confirmBox('link',t('linkInfo'),state.demo?'demo':'pairDevice');break
- case 'pairDevice':await api({op:'link',confirm:true});close();await sync();break
+ case 'pairDevice':await api({op:'link',confirm:true});close();app.replaceChildren();state=null;put('switch',crypto.randomUUID());await sync();break
  case 'close':await act({op,id:v});break
  case 'review':{
   const a=Object.values(f().days).flat().find(r=>r.key===v)
@@ -211,7 +214,7 @@ async function click(action){
  case 'dropConfirmed':readTimings();editing().splice(+v,1);dirty=true;close();render();break
  case 'reviewSchedule':{
   readTimings();const a=edit.config,one=page==='schedule'&&edit.type==='exception'
-  if(one)checkRows(edit.rows,a);else validate(a)
+  if(one)checkRows(edit.rows,a);else {applyNap(a);validate(a)}
   pop('publish',`<p>${esc(a.zone)} · ${t('bed')} ${hm(a.bed)} · ${t('scheduled')} ${hm(a.from)} – ${hm(a.to)}</p>${one?esc(edit.date)+rowList(edit.rows,true):['school','holiday'].map(k=>`<h3>${t(k)}</h3>${rowList(a[k],true)}`).join('')}${btn(one?'exception':'publish',t('confirm'),'primary')}`);break}
  case 'exception':case 'publish':{
   const payload=op==='exception'?{date:edit.date,rows:edit.rows}:{config:edit.config,confirm:true}
@@ -224,11 +227,16 @@ async function submit(el){
  if(['login','signup','recover','reset','create','accept'].includes(op)){
   await api({op,...d,locale:lang,code})
   if(op==='recover'||op==='signup')put('verify',op)
+  if(op==='login'){put('cache',null);put('queue',null)}
   if(['signup','recover','reset'].includes(op)){mode='login';render({email:d.email});flash(t(op==='reset'?'saved':'mail'))}
   else {mode='';dirty=false;await sync()}
   return
  }
  switch(op){
+ case 'enableArt':{
+  if(!(d.key instanceof File)||d.key.size>100)throw Error('KEY')
+  await api({op,session:state.session,key:(await d.key.text()).trim()})
+  dirty=false;await sync();flash(t('artOn'));break}
  case 'secure':{
   const r=await api({op:v,id:w,...d})
   close()
@@ -262,7 +270,7 @@ async function run(fn){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(()=>click(b.dataset.do))})
 document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
 app.addEventListener('input',e=>{if(!mode)dirty=true})
-app.addEventListener('change',e=>{if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})
+app.addEventListener('change',e=>{if(e.target.name==='zone'&&document.querySelector('#zonePreview')){try{document.querySelector('#zonePreview').textContent=t('zonePreview')+' · '+hm(local(now(),e.target.value).minute)}catch{flash(t('ZONE'))}}if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})
 setInterval(()=>{
  if(!state?.data||mode||busy||state.role!=='child')return
  const {current,minute}=today()
@@ -278,6 +286,7 @@ setInterval(()=>{
 },1000)
 function refresh(){if(!state?.demo&&!busy&&!mode&&!modal.open&&!document.hidden)sync(true)}
 setInterval(refresh,12000)
+window.addEventListener('storage',e=>{if(e.key==='day.switch'&&!state?.demo)location.reload()})
 window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})

@@ -17,7 +17,7 @@ export function item(id,start,end,icon,ar,en,extra={}){
 export function defaults(){
  const school=[item('ready',390,435,'sun','أجهّز نفسي','Get ready'),item('school',435,810,'bag','المدرسة والمواصلات','School and travel'),item('lunch',810,870,'food','غدا وراحة','Lunch and rest'),item('play',870,945,'ball','وقت اللعب','Play time',{options:['ball','blocks','art']}),item('tidy',945,960,'toys','أرتّب ألعابي','Tidy my toys',{mode:'duration',duration:10,goal:'tidy'}),item('snack',960,990,'food','وقت السناك','Snack time'),item('screen',990,1020,'screen','وقت الشاشة','Screen time',{remind:5,goal:'return'}),item('reward',1020,1035,'gift','وقت المكافأة','Reward time'),item('dinner',1035,1110,'food','لعب وعشا','Play and dinner'),item('sleep',1110,1170,'moon','أستعد للنوم','Get ready for bed')]
  const holiday=[item('ready',480,540,'sun','فطور وتجهيز','Breakfast and getting ready'),item('build',540,570,'blocks','أبني برج','Build a tower',{group:'pair'}),item('paint',570,600,'art','أرسم','Draw',{group:'pair'}),...structuredClone(school.slice(2))]
- return {zone:'Asia/Kuwait',week:[0,1,2,3,4],school,holiday,bed:1170,from:1020,to:1035,
+ return {zone:'Asia/Kuwait',deviceType:'tablet',nap:false,week:[0,1,2,3,4],school,holiday,bed:1170,from:1020,to:1035,
  goals:[{id:'tidy',ar:'حط خمس ألعاب بالسلة',en:'Put five toys in the basket',help:'',active:true},{id:'return',ar:'سلّم الجهاز بعد التنبيه',en:'Hand back the device after the alert',help:'',active:true}],
  rewards:[{id:'car',ar:'سباق السيارات',en:'Toy car race',icon:'car',cost:2,active:true},{id:'blocks',ar:'تحدّي المكعبات',en:'Block challenge',icon:'blocks',cost:2,active:true},{id:'art',ar:'لوحة بالألوان',en:'Painting time',icon:'art',cost:1,active:true}]}
 }
@@ -47,6 +47,7 @@ export function checkRows(rows,c){
 }
 export function validate(c){
  try{local(0,c.zone)}catch{throw Error('ZONE')}
+ assert(['tablet','phone','desktop'].includes(c.deviceType||'tablet')&&(!c.nap||(time(c.napStart)&&time(c.napEnd)&&c.napStart<c.napEnd)))
  assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
  assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
  assert(c.rewards.length<=12&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&icons.includes(x.icon)&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
@@ -128,7 +129,9 @@ export function apply(f,a,role,actor,now,request){
   switch(a.op){
    case 'publish':
     same();validate(a.config);assert(a.confirm===true)
-    f.config=a.config;f.published=true;f.version++;prepare(f,now);break
+    f.config=a.config;f.published=true;f.version++
+    if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
+    prepare(f,now);break
    case 'exception':{
     same();assert(f.published&&/^\d{4}-\d\d-\d\d$/.test(a.date)&&a.date>=date&&plus(a.date,0)===a.date)
     checkRows(a.rows,c)
@@ -160,7 +163,7 @@ export function apply(f,a,role,actor,now,request){
      o.reason=reason();if(o.state==='scheduled')money('refund',o.reward.cost,o.id,o.reason)
      o.state='cancelled'
     }else if(a.value==='delay'){
-     assert(o.state==='scheduled');o.reason=reason();o.date=slot(f,now,1)
+     assert(o.state==='scheduled');o.reason=reason();o.date=slot(f,now,Math.max(1,Math.round((Date.parse(o.date)-Date.parse(date))/86400000)+1))
     }else{
      assert(a.value==='deliver'&&o.state==='scheduled'&&date===o.date&&minute>=c.from&&minute<c.to,'WINDOW')
      o.state='delivered'
@@ -175,5 +178,5 @@ export function apply(f,a,role,actor,now,request){
 }
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
- return {child:f.child,profile:f.profile,config:{zone:f.config.zone,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(({by,request,reviewed,assisted,...x})=>x)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(({by,request,reviewed,assisted,...x})=>x)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }

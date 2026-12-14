@@ -1,7 +1,7 @@
 import {prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {btn,esc,art,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
+import {btn,esc,art,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -51,14 +51,24 @@ export function routine(f){
  return pane('schedule',`<p>${t('publishInfo')}</p>
  <div class="row">${['school','holiday','exception'].map(k=>btn('type:'+k,t(k),k===edit.type?'primary':'soft')).join('')}</div>
  ${edit.type==='exception'?field('date',edit.date,'date','exception')+t('specific'):`<form id="timings"><h3>${t('weekdays')}</h3><div class="row">${Array.from({length:7},(_,i)=>box('weekday'+i,c.week.includes(i),new Intl.DateTimeFormat(lang,{weekday:'long',timeZone:'UTC'}).format(new Date(2026,1,1+i,12)))).join('')}</div>
- <div class="fields">${zones(c.zone)}${tm('bed',c.bed)}${tm('from',c.from)}${tm('to',c.to)}</div></form>`}
+ <div class="fields">${zones(c.zone)}${select('deviceType',c.deviceType||'tablet','deviceType',['phone','tablet','desktop'].map(k=>[k,t(k)]))}${tm('bed',c.bed)}${tm('from',c.from)}${tm('to',c.to)}</div><div class="row">${box('nap',!!c.nap,t('nap'))}${tm('napStart',c.napStart??840)}${tm('napEnd',c.napEnd??870)}</div><p id="zonePreview">${t('zonePreview')} · ${hm(local(Date.now(),c.zone).minute)}</p></form>`}
  ${rowList(editing())}<div class="row spaced">${btn('add','+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>`)
+}
+export function applyNap(c){
+ for(const k of ['school','holiday']){
+  c[k]=c[k].filter(r=>r.id!=='auto-nap')
+  if(!c.nap)continue
+  const lunch=c[k].find(r=>r.id==='lunch')
+  if(lunch&&lunch.start<c.napStart&&lunch.end===c.napEnd)lunch.end=c.napStart
+  c[k].push(item('auto-nap',c.napStart,c.napEnd,'moon','قيلولة','Nap'))
+  c[k].sort((a,b)=>a.start-b.start)
+ }
 }
 export function readTimings(){
  const el=document.querySelector('#timings')
  if(!el)return
  const d=Object.fromEntries(new FormData(el))
- Object.assign(edit.config,{zone:d.zone,week:Array.from({length:7},(_,i)=>i).filter(i=>d['weekday'+i]),bed:minutes(d.bed),from:minutes(d.from),to:minutes(d.to)})
+ Object.assign(edit.config,{zone:d.zone,deviceType:d.deviceType,nap:!!d.nap,napStart:minutes(d.napStart),napEnd:minutes(d.napEnd),week:Array.from({length:7},(_,i)=>i).filter(i=>d['weekday'+i]),bed:minutes(d.bed),from:minutes(d.from),to:minutes(d.to)})
 }
 const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.map((g,i)=>`<div class="line">${star()}<b>${txt(g)}</b>${g.active?stars(1):'—'}${btn('goalEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
  <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(r.icon)}<b>${txt(r)}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
@@ -71,6 +81,7 @@ function people(s){
  const f=s.data
  return `<div class="cols">${pane('member',form('member',field('name',s.me.name)+box('clock24',s.me.clock24,t('clock'))))}
  ${pane('settings',form('settings',field('name',f.name,'text','family')+field('child',f.child))+btn('profile',t('profile'),'soft'))}
+ ${s.owner&&!s.demo?pane('privateArt',s.hasArt?t('artOn'):form('enableArt',`<label>${t('artFile')}<input type="file" name="key" accept=".key" required></label>`,'enableArt')):''}
  ${s.demo?pane('demo',t('demoInfo')):pane('members',s.members.map(m=>`<div class="line"><b>${esc(m.name)}</b>${s.owner&&m.uid!==s.actor?btn('secure:transfer:'+m.uid,t('transfer'),'outline')+btn('secure:remove:'+m.uid,t('remove'),'danger'):''}</div>`).join('')+(s.owner?`<div class="row">${s.members.length<2?btn('secure:invite',t('invite'),'primary'):''}${s.invites.map(i=>btn('secure:revoke:'+i.id,t('revoke'),'danger')).join('')}${btn('secure:export',t('export'),'outline')}${btn('secure:delete',t('delete'),'danger')}</div>`:''))+pane('devices',s.devices.map(d=>`<div class="line"><b>${d.uid?esc(s.members.find(m=>m.uid===d.uid)?.name):esc(f.child)}</b>${stamp(d.created,f.config.zone)}${!d.uid||d.uid===s.actor&&d.id!==s.session?btn('device:'+d.id,t('device'),'danger'):''}</div>`).join(''))}</div>`
 }
 export function adultPage(s,page,now){
@@ -89,12 +100,12 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
- ${f.feeling?`<p>${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
- ${pane('requests',requests||t('none'))}${pane('observe',rows.filter(x=>x.goal&&x.start<=minute&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
+ ${f.feeling?`<p>${emotion(['happy','sad','tired'].indexOf(f.feeling.value))}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
+ ${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>day).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
  return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1>${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div>
- ${tabs([['dashboard','home'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
+ ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
  ${({dashboard,schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
 }

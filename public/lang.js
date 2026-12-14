@@ -1,6 +1,19 @@
 const catalog=`
+deviceType|جهاز الطفل|Child device
+phone|هاتف|Phone
+tablet|جهاز لوحي|Tablet
+desktop|حاسوب|Computer
+nap|قيلولة|Nap
+napStart|بداية القيلولة|Nap start
+napEnd|نهاية القيلولة|Nap end
+notice|راجع مواعيد اليوم قبل النشر|Review today’s times before publishing
 edit|تعديل|Edit
 reviewSchedule|مراجعة الجدول|Review schedule
+privateArt|صور الأسرة الخاصة|Private family illustrations
+enableArt|تفعيل الصور الخاصة|Enable family illustrations
+artOn|صور الأسرة مفعّلة|Family illustrations enabled
+artFile|ملف التفعيل (.key)|Activation file (.key)
+KEY|ملف التفعيل غير صالح|Invalid activation file
 brand|يوم حمود|Hamood’s Day
 home|الحين|Now
 day|يومي|My day
@@ -88,6 +101,11 @@ child|اسم الطفل|Child’s name
 zone|المنطقة الزمنية|Time zone
 dashboard|ملخص اليوم|Overview
 schedule|الجدول|Schedule
+order|مكافأة|Reward
+saveDraft|حفظ المسودة على الجهاز|Save draft on device
+memberName|اسم ولي الأمر|Parent’s name
+zonePreview|الوقت الآن|Local time now
+familyIntro|جهّز جدولك وانشره، ثم اربط جهاز الطفل من الملخص.|Review and publish your schedule, then link a child device from Overview.
 training|الأهداف والمكافآت|Goals & rewards
 people|الأسرة والأجهزة|Family & devices
 week|الأسبوع|Week
