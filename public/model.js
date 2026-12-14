@@ -29,6 +29,13 @@ const valid=(s,n=80)=>typeof s==='string'&&s.trim()&&s.length<=n
 const texts=x=>valid(x.ar)&&valid(x.en)
 const time=n=>Number.isInteger(n)&&n>=0&&n<1440
 const unique=rows=>rows.every(x=>valid(x.id,50)&&/^[\w-]+$/.test(x.id))&&new Set(rows.map(x=>x.id)).size===rows.length
+export const morningSteps=[
+ {id:'dress',ar:'ألبس ملابسي',en:'Get dressed',emoji:'👕'},
+ {id:'wash',ar:'أغسل ويهي',en:'Wash my face',emoji:'💧'},
+ {id:'brush',ar:'أفرّش أسناني',en:'Brush my teeth',emoji:'🪥'},
+ {id:'greet',ar:'أقول صباح الخير',en:'Say good morning',emoji:'👋'}
+]
+export const opportunities=rows=>rows.flatMap(x=>x.steps||[x])
 export function checkRows(rows,c){
  assert(Array.isArray(rows)&&rows.length<=40&&unique(rows))
  let end=0
@@ -40,6 +47,7 @@ export function checkRows(rows,c){
   assert(Array.isArray(x.options)&&x.options.length<=3&&x.options.every(o=>Object.hasOwn(choices,o)))
   assert(!x.goal||c.goals.some(g=>g.id===x.goal))
   if(['screen','moon','food','machboos','bag'].includes(x.icon))assert(!x.group&&!x.options.length&&x.mode==='fixed')
+  if(x.morning)assert(x.morning===true&&x.id==='ready'&&!x.goal&&!x.options.length&&!x.group&&x.mode==='fixed')
   if(x.group)assert(x.group==='pair')
  }
  const pair=rows.filter(x=>x.group)
@@ -55,7 +63,7 @@ export function validate(c){
 }
 function occurrence(row,config,date){
  const goal=config.goals.find(g=>g.active&&g.id===row.goal)
- return {id:row.id,key:date+'_'+row.id,ar:row.ar,en:row.en,icon:row.icon,start:row.start,end:row.end,options:row.options,group:row.group,mode:row.mode,duration:row.mode==='duration'?row.duration:null,remind:row.remind,goal:goal?{ar:goal.ar,en:goal.en,id:goal.id}:null,state:'open',elapsed:0}
+ return {id:row.id,morning:!!row.morning,key:date+'_'+row.id,ar:row.ar,en:row.en,icon:row.icon,start:row.start,end:row.end,options:row.options,group:row.group,mode:row.mode,duration:row.mode==='duration'?row.duration:null,remind:row.remind,goal:goal?{ar:goal.ar,en:goal.en,id:goal.id}:null,state:'open',elapsed:0}
 }
 export function prepare(f,now){
  const c=f.config,{date,minute,weekday}=local(now,c.zone)
@@ -65,11 +73,16 @@ export function prepare(f,now){
  for(const days of [f.days,f.exceptions])for(const d of Object.keys(days))if(d<cutoff)delete days[d]
  f.help=f.help.filter(h=>!h.closed||h.at>now-90*86400000)
  const rows=f.days[date]||[]
+ for(const x of rows)if(x.morning){
+  if(!x.steps)x.steps=morningSteps.map(goal=>({key:x.key+'.'+goal.id,goal,state:'open'}))
+  for(const step of x.steps)step.start=x.start
+  x.state=x.steps.every(s=>s.state==='approved'||s.state==='pending')?'done':'open'
+ }
  return {date,minute,rows,current:rows.find(x=>x.start<=minute&&minute<x.end),next:rows.find(x=>x.start>minute)}
 }
 export function asSchedule(rows){
- return rows.map(({id,start,end,icon,ar,en,options,group,mode,duration,remind,goal})=>
-  item(id,start,end,icon,ar,en,{options,group,mode,duration,remind,goal:goal?.id||''}))
+ return rows.map(({id,start,end,icon,ar,en,options,group,mode,duration,remind,goal,morning})=>
+  item(id,start,end,icon,ar,en,{options,group,mode,duration,remind,morning:!!morning,goal:goal?.id||''}))
 }
 // A template can also retime upcoming activities, but only with explicit confirmation.
 export function todayTimes(f,config,now){
@@ -131,7 +144,8 @@ export function apply(f,a,role,actor,now,request){
     if(x.started){x.elapsed+=now-x.started;delete x.started}else x.started=now
     break}
    case 'done':{
-    const x=active();assert(!x.options.length||x.choice,'CHOOSE')
+    const x=current?.steps?current.steps.find(s=>s.key===a.key):active()
+    assert(x,'EXPIRED');assert(!x.options?.length||x.choice,'CHOOSE')
     if(['open','needs_help','withdrawn'].includes(x.state)){x.state=x.goal?'pending':'done';x.request=request;x.sent=now}
     break}
    case 'help':case 'break':
@@ -175,7 +189,7 @@ export function apply(f,a,role,actor,now,request){
     }
     f.exceptions[a.date]=a.rows;f.version++;break}
    case 'review':{
-    const x=Object.values(f.days).flat().find(x=>x.key===a.key)
+    const x=opportunities(Object.values(f.days).flat()).find(x=>x.key===a.key)
     assert(x?.goal&&(x.key.slice(0,10)<date||x.start<=minute),'EXPIRED')
     assert(x.state!=='approved'&&(a.direct?x.state!=='pending':x.state==='pending'&&a.request===x.request),'ALREADY_REVIEWED')
     assert(['approved','needs_help','withdrawn'].includes(a.value))
@@ -208,7 +222,11 @@ export function apply(f,a,role,actor,now,request){
  if(adult)f.audit=[{actor,op:a.op,at:now,object:a.key||a.id||'',value:a.value&&['order','review'].includes(a.op)?a.value:''},...f.audit].slice(0,250)
  return entry
 }
+function forChild({by,request,reviewed,assisted,steps,...x}){
+ if(steps)x.steps=steps.map(forChild)
+ return x
+}
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
- return {child:f.child,profile:f.profile,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(({by,request,reviewed,assisted,...x})=>x)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }

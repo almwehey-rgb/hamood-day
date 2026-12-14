@@ -1,4 +1,4 @@
-import {apply,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
+import {apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon} from './icons.js'
@@ -269,6 +269,7 @@ async function click(action){
  case 'swap':await act({op:'swap',date,key:v});break
  case 'choices':pop('choose',`<p>${t('same')}</p><div class="options">${x.options.map(k=>btn('choice:'+k,art(k)+choices[k][lang==='ar'?0:1],x.choice===k?'selected':'')).join('')}</div>`);break
  case 'choice':await act({op,key:x.key,value:v});break
+ case 'step':await act({op:'done',key:v},'pending');break
  case 'done':if(x?.options.length&&!x.choice)return click('choices');await act({op,key:x.key},x.goal?'pending':'finished');break
  case 'help':case 'break':await act({op,date},'sent');break
  case 'target':await changeProfile({target:v});break
@@ -277,7 +278,7 @@ async function click(action){
  case 'pairDevice':await api({op:'link',confirm:true});close();app.replaceChildren();state=null;put('switch',crypto.randomUUID());await sync();break
  case 'close':await act({op,id:v});break
  case 'review':{
-  const a=Object.values(f().days).flat().find(r=>r.key===v)
+  const a=opportunities(Object.values(f().days).flat()).find(r=>r.key===v)
   await act({op,key:v,value:w,direct:a.state!=='pending',request:a.request});break}
  case 'order':{
   const o=f().orders.find(a=>a.id===v)
@@ -287,6 +288,7 @@ async function click(action){
  case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
  case 'device':await api({op,id:v});await sync();break
  case 'secure':pop(v,form(action,(v==='invite'?field('email','', 'email'):'')+(v==='delete'?`<p>${t('deleteInfo')}</p>`+field('confirm','','text','family'):'')+field('password','','password'),'confirm'));break
+ case 'idea':pop('training',trainForm(false,edit.config.rewards.length,+v));break
  case 'rewardEdit':case 'goalEdit':pop('training',trainForm(op==='goalEdit',+v));break
  case 'type':readTimings();edit.type=v;render();break
  case 'edit':case 'add':readTimings();pop('schedule',rowForm(op==='edit'?+v:editing().length));break
@@ -353,7 +355,12 @@ async function submit(el){
  case 'goalEdit':case 'rewardEdit':{
   const list=edit.config[op==='goalEdit'?'goals':'rewards']
   list[+v]={...d,id:list[+v]?.id||crypto.randomUUID(),active:!!d.active,...(d.cost?{cost:+d.cost}:{})}
-  dirty=true;close();render();break}
+  dirty=true;close();render()
+  if(op==='rewardEdit'){
+   app.querySelector('[data-do="reviewSchedule"]')?.scrollIntoView({block:'center'})
+   flash(t('draftReward'))
+  }
+  break}
  }
 }
 async function run(fn){

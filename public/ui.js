@@ -33,13 +33,33 @@ export function timer(x,now,zone){
  ${x.mode==='duration'&&s?btn('timer',icon(x.started?'pause':'play')+t(x.started?'stop':x.elapsed?'resume':'start'),'soft'):!s?t('ended'):''}`
 }
 const score=(cost,n)=>`<span class="stars">${cost<=8?Array.from({length:cost},(_,i)=>star(n>i)).join(''):star()+n+' / '+cost}</span>`
+export const stepIcon=g=>g.id==='brush'?`<svg width="29" height="29" viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(39 18 18)">
+ <path fill="#087588" d="M18 3a2 2 0 0 1 4 0v12c0 3 2 4 2 8v9a4 4 0 0 1-8 0v-9c0-4 2-5 2-8Z"/>
+ <rect fill="#3ac2c4" x="17" y="20" width="5" height="14" rx="2.5"/>
+ <path stroke="#c8f6f4" stroke-width="2" stroke-linecap="round" d="M19 23v7"/>
+ <rect x="10" y="2" width="9" height="12" rx="2" fill="#fff" stroke="#418cbd"/>
+ <path stroke="#54b0ee" stroke-width="2" d="M10 5h9m-9 3h9m-9 3h9"/>
+ </g></svg>`:esc(g.emoji)
+function stepsPanel(x,active){
+ if(!x?.steps)return ''
+ const count=x.steps.filter(s=>s.state==='approved').length
+ return `<section class="morning"><div class="row spaced"><strong>${t('morningSteps')}</strong>
+ <span class="step-count">${star()}<bdi>${count} / ${x.steps.length}</bdi></span></div>
+ <div class="step-list">${x.steps.map(s=>{
+  const approved=s.state==='approved',pending=s.state==='pending'
+  const label=approved?'earnedStep':pending?'waitingStep':s.state==='open'?'done':'againStep'
+  const body=`<span aria-hidden="true">${stepIcon(s.goal)}</span><span>${txt(s.goal)}<small>${active||pending||approved?t(label):''}</small></span>${approved?star():pending?icon('clock',21):active?icon('check',21):''}`
+  if(active&&!pending&&!approved)return btn('step:'+s.key,body,'step')
+  return `<div class="step ${approved?'earned':pending?'waiting':''}">${body}</div>`
+ }).join('')}</div></section>`
+}
 export function childPage(s,page,now){
  const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
  const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
  const order=f.orders.find(o=>o.state==='scheduled'||o.state==='requested'||o.state==='delivered'&&o.date===date)
  const pic=x?.choice||x?.icon
- const hint=x?.goal?txt(x.goal):x?.options.length?t('same'):''
+ const hint=x?.steps?t('morningHint'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
  const main=`<div class="grid">
  <section class="maincard">
@@ -51,8 +71,8 @@ export function childPage(s,page,now){
  ${x?.options.length&&!cant?btn('choices',t('choose')+icon('arrow',18),'white'):''}</div>
  <div class="picture">${pic==='ball'||!pic?`<img src="${s.hasArt&&!s.demo?'/api/day?image=kick':'/football.png'}" alt="">`:art(pic)}</div>
  </div>
- <div class="actions">${note?`<div class="status">${note}</div>`:''}
- <div class="two">${x?btn('done',icon('check',30)+t('done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
+ <div class="actions">${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
+ <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t('done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
  ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
  <aside><section class="side nextcard"><div><span class="tag">${icon('next',21)}${t('next')}</span>
  <h3>${next?title(next):t(f.published?'endDay':'empty')}</h3>${next?`<div class="time">${icon('clock',20)}<bdi>${clock(next.start)}</bdi></div>`:''}</div>
@@ -63,11 +83,11 @@ export function childPage(s,page,now){
  </div><div class="smallpic">${art(prize?.icon||'gift')}</div></button></aside></div>
  ${order?btn('page:rewards',art(order.reward.icon)+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
  <div class="extras">${btn('feel',icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
- const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>`).join(''):t('empty')}</section>`
+ const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
  const rewards=()=>`<section class="panel"><h2>${t('rewards')}</h2>
  ${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
  <p>${t('scheduled')} · <bdi>${slot(f,now)}</bdi> · ${clock(c.from)} – ${clock(c.to)}</p>
- <div class="options">${c.rewards.filter(r=>r.active).map(r=>`<div class="reward ${r.id===p.target?'selected':''}">${art(r.icon)}<h3>${txt(r)}</h3>${score(r.cost,f.balance)}<p>${stars(r.cost)}</p>
+ <div class="options">${c.rewards.filter(r=>r.active).map(r=>`<div class="reward ${r.id===p.target?'selected':''}">${art(r.icon)}<h3>${txt(r)}</h3>${r.id==='car'&&r.ar==='سباق السيارات'?`<p>${t('carGame')}</p>`:''}${score(r.cost,f.balance)}<p>${stars(r.cost)}</p>
  ${p.target!==r.id?btn('target:'+r.id,t('target'),'outline'):''}${f.balance>=r.cost?btn('request:'+r.id,t('ask'),'primary',f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)?'disabled':''):stars(r.cost-f.balance,true)}</div>`).join('')||t('noRewards')}</div></section>`
  return header(page,true)+`<main class="wrap child"><div class="welcome">
  ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}

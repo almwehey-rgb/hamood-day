@@ -1,7 +1,7 @@
-import {asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
+import {opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
+import {stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -37,12 +37,14 @@ export function rowForm(i){
  ${field('duration',r.duration||r.end-r.start,'number','mins','min="1"')}${field('remind',r.remind,'number','remind','min="0"')}
  ${select('goal',r.goal,'task',[['',t('noneGoal')],...c.goals.map(x=>[x.id,txt(x)])])}</div>
  <p>${t('options')}</p><div class="row">${Object.entries(choices).map(([k,v])=>box(k,r.options.includes(k),v[lang==='ar'?0:1])).join('')}</div>
- ${box('pair',r.group,t('pair'))}`,'reviewChanges')
+ ${box('pair',r.group,t('pair'))}
+ ${r.id==='ready'?box('morning',!!r.morning,t('morningSteps'))+`<p>${t('morningStars')}</p>`:''}`,'reviewChanges')
 }
 export function saveRow(i,d){
  const rows=editing()
  rows[i]=item(rows[i]?.id||crypto.randomUUID(),minutes(d.start),minutes(d.end),d.icon,d.ar,d.en,{duration:+d.duration,mode:d.mode,goal:d.goal,remind:+d.remind,group:d.pair?'pair':'',options:Object.keys(choices).filter(k=>d[k])})
  const saved=rows[i]
+ if(saved.id==='ready')saved.morning=!!d.morning
  if(saved.id==='auto-nap'&&edit.type!=='exception'){
   edit.config.napStart=saved.start;edit.config.napEnd=saved.end
  }
@@ -76,11 +78,26 @@ export function readTimings(){
  const d=Object.fromEntries(new FormData(el))
  Object.assign(edit.config,{zone:d.zone,deviceType:d.deviceType,nap:!!d.nap,napStart:minutes(d.napStart),napEnd:minutes(d.napEnd),week:Array.from({length:7},(_,i)=>i).filter(i=>d['weekday'+i]),bed:minutes(d.bed),from:minutes(d.from),to:minutes(d.to)})
 }
+export const ideas=[
+ {ar:'تحدّي بلنتيات مع بابا',en:'Penalty kicks with Dad',cost:2,icon:'ball'},
+ {ar:'أختار لعبة نلعبها مع بعض',en:'Pick a family game',cost:2,icon:'toys'},
+ {ar:'نسوي خيمة بالمخدات',en:'Build a pillow fort',cost:3,icon:'moon'},
+ {ar:'ندور على كنز بالبيت',en:'Treasure hunt at home',cost:4,icon:'gift'},
+ {ar:'أختار فيلم العائلة',en:'Pick the family movie',cost:5,icon:'screen'},
+ {ar:'نطلع الحديقة ونلعب',en:'Play at the park',cost:6,icon:'sun'}
+]
+const ideasPanel=()=>{
+ const rewards=edit.config.rewards
+ if(rewards.length>=12)return ''
+ const cards=ideas.map((r,i)=>rewards.some(x=>x.ar.trim()===r.ar||x.en.trim()===r.en)?'':btn('idea:'+i,art(r.icon)+`<span>${txt(r)}<small>${stars(r.cost)}</small></span>`+icon('edit'),'idea')).join('')
+ return cards?`<h3>${t('ideas')}</h3><p>${t('ideaHint')}</p><div class="ideas">${cards}</div>`:''
+}
 const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.map((g,i)=>`<div class="line">${star()}<b>${txt(g)}</b>${g.active?stars(1):'—'}${btn('goalEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
- <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(r.icon)}<b>${txt(r)}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
- <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>`)
-export function trainForm(isGoal,i){
- const x=(isGoal?edit.config.goals:edit.config.rewards)[i]||{ar:'',en:'',cost:2,icon:'gift',active:true}
+ ${['school','holiday'].some(k=>edit.config[k].some(x=>x.morning))?`<h3>${t('morningSteps')}</h3><p>${t('morningStars')}</p>${morningSteps.map(s=>`<div class="line">${stepIcon(s)}<b>${txt(s)}</b>${star()}</div>`).join('')}`:''}
+ <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(r.icon)}<b>${txt(r)}${r.id==='car'&&r.ar==='سباق السيارات'?`<small class="car-info">${t('carGame')}</small>`:''}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
+ <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>${ideasPanel()}`)
+export function trainForm(isGoal,i,idea){
+ const x=(isGoal?edit.config.goals:edit.config.rewards)[i]||(ideas[idea]?{...ideas[idea],active:true}:null)||{ar:'',en:'',cost:2,icon:'gift',active:true}
  return form((isGoal?'goalEdit':'rewardEdit')+':'+i,pair(x.ar,x.en)+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):pic(x.icon)+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
 }
 const pictureButton=f=>btn('picture',player(f.profile)+`<span><bdi>${esc(f.child)}</bdi><small>${t('pickImage')}</small></span>`+icon('edit',18),'picture-button')
@@ -99,11 +116,11 @@ export function adultPage(s,page,now){
  if(!edit.config||edit.version!==f.version)startEdit(f,date)
  const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
  const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
- const reviews=x=>row(txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
- const requests=f.help.filter(h=>!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+Object.values(f.days).flat().filter(x=>x.state==='pending').map(reviews).join('')+
+ const reviews=x=>row((x.goal.emoji?stepIcon(x.goal)+' ':'')+txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
+ const requests=f.help.filter(h=>!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
  f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
-  const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>day.filter(x=>x.goal))
+  const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day).filter(x=>x.goal))
   return pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
    const g=group.filter(x=>x.goal.id===id)
    return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
@@ -111,7 +128,7 @@ export function adultPage(s,page,now){
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
  ${f.feeling?`<p>${emotion(['happy','sad','tired'].indexOf(f.feeling.value))}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
- ${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>day).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
+ ${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
  return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1>${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div>

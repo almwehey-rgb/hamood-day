@@ -14,6 +14,29 @@ svg{flex:none}img{display:block;max-width:100%}.wrap{width:min(1136px,92%);margi
 .picture .tile.machboos{max-height:100%;mask-image:none}
 dialog>button[data-do="publish"],dialog>button[data-do="publish:today"],dialog>button[data-do="exception"],dialog>button[data-do="closeModal"]{display:flex;justify-content:center}
 .prize .smallpic:has(.machboos){mix-blend-mode:normal}
+.morning{margin-block:0 18px;text-align:start}
+.morning strong{font-size:19px}
+.step-count,.idea,.step{display:flex;align-items:center;gap:10px}
+.step-count{color:var(--green);font-weight:650}
+.step-count .star,.step .star{width:25px;height:25px}
+.step-list,.ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block-start:10px}
+.step,.idea{background:#fff;border:1.5px solid var(--border);border-radius:16px;text-align:start;padding:12px;min-height:80px;font-weight:600}
+.step>span:first-child{font-size:29px}
+.step>span:nth-child(2),.idea>span:nth-child(2){flex:1}
+.step small,.idea small,.car-info{display:block;color:var(--muted);font-size:14px;font-weight:450}
+.car-info{flex-basis:100%}
+button.step{border-color:#a9d9c6;color:var(--green);background:#f2fbf6}
+button.step small{color:var(--green)}
+.step.earned{background:#fff8d9;border-color:#efd587}
+.step.waiting{background:#eef6ff;color:var(--blue);border-color:#ccdff3}
+.step>.ico,.idea>.ico{flex:none}
+.idea .tile{width:58px;flex:none}
+.idea .emoji{font-size:32px;width:58px;text-align:center}
+.idea small{margin-block-start:4px;color:var(--green)}
+.idea:hover{background:var(--soft)}
+.panel>.morning{margin-block:14px 20px}
+@media(max-width:620px){.ideas{grid-template-columns:1fr}.step-list{gap:8px}.step{padding:9px 6px;gap:6px;font-size:15px}.step>span:first-child{font-size:23px}.step>.ico,.step .star{width:17px}.step small{font-size:12px}}
+@media(max-width:370px){.step-list{grid-template-columns:1fr}.step{min-height:56px;padding-inline:12px}}
 .icon-picker{display:flex;align-items:end;gap:10px;min-width:0}.icon-picker label{flex:1;min-width:0}
 .ps5-shortcut{padding:4px 10px;border:2px solid var(--border);font-size:16px;direction:ltr}
 .ps5-shortcut .console{width:38px}.ps5-shortcut[aria-pressed=true]{background:var(--soft);border-color:var(--green);color:var(--green)}

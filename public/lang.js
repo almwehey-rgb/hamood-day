@@ -26,6 +26,16 @@ KEY|ملف التفعيل غير صالح|Invalid activation file
 machboos|مجبوس دجاج|Chicken machboos
 brand|يوم حمود|Hamood’s Day
 home|الحين|Now
+morningSteps|خطوات الصباح|Morning routine
+morningStars|نجمة لكل خطوة بعد اعتماد الأهل|One star per step after parent approval
+morningHint|اضغط على كل خطوة تخلّصها|Tap each step when you finish
+waitingStep|بانتظار الأهل|Waiting for review
+earnedStep|كسبت نجمة|Star earned
+againStep|أحاول مرة ثانية|Try again
+ideas|أفكار مكافآت|Reward ideas
+ideaHint|اختر فكرة وعدّلها قبل النشر. عدد النجوم المقترح قابل للتغيير.|Pick an idea and edit it before publishing. You can change the star cost.
+carGame|نحط خط بداية ونهاية على الأرض ونتسابق بسيارات الألعاب.|Set a start and finish line on the floor and race toy cars together.
+draftReward|اضغط «مراجعة ونشر» لاعتماد المكافأة|Select Review and publish to confirm the reward
 day|يومي|My day
 rewards|مكافآتي|Rewards
 parent|للأهل|Parents
