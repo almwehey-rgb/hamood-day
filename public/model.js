@@ -1,7 +1,9 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
+import {isBadge} from './badges.js'
+export const rewardIcons=['paintkit','bricks','penalty','treasure']
 export const bonusIcons=['tent','cinema','slide','robot','wheel','racers']
 export const moods=['happy','sad','tired','excited','angry','bored','worried','proud','sleepy']
-export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons]
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons]
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -60,7 +62,7 @@ export function validate(c){
  assert(['tablet','phone','desktop'].includes(c.deviceType||'tablet')&&(!c.nap||(time(c.napStart)&&time(c.napEnd)&&c.napStart<c.napEnd)))
  assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
  assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
- assert(c.rewards.length<=12&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&icons.includes(x.icon)&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
+ assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||isBadge(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
  checkRows(c.school,c);checkRows(c.holiday,c)
 }
 function occurrence(row,config,date){

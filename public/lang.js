@@ -48,6 +48,32 @@ goal|مكافأتي|My reward
 done|خلصت|I’m done
 help|أبي مساعدة|I need help
 break|أبي استراحة|I need a break
+autoDesign|✨ رمز تلقائي عند الحفظ|✨ Auto design on save
+generated|رمز خاص|Custom badge
+generateIcon|توليد رمز|Generate badge
+designWait|جاري تصميم الرمز…|Designing a badge…
+designReady|رمز من تصميم الذكاء الاصطناعي|AI-designed badge
+designLocal|اخترنا رمزًا محليًا لتعذّر التوليد المجاني|Free generation unavailable. Using a local icon
+iconNotice|للتوليد نرسل اسم المكافأة فقط لنموذج مجاني. تقدر تختار صورة يدويًا.|Only the reward title goes to a free model. You can select an icon manually.
+extrasTitle|مهام إضافية|Extra tasks
+voiceNew|مهمة صوتية جديدة|New voice task
+voiceName|اسم المهمة|Task name
+voiceLabel|مهمة صوتية|Voice task
+voiceHint|سجّل إلى ٢٠ ثانية، واسمع التسجيل قبل الإرسال. ينحذف الصوت عند اعتماد المهمة أو حذفها.|Record up to 20 seconds and listen before sending. Audio is deleted on approval or removal.
+voiceEmpty|سجّل مهمة بصوتك وحدّد نجومها. بعد ما يخلّصها الطفل، اعتمدها عشان يحصل على النجوم.|Record a task and set its stars. Approve it after your child finishes to award the stars.
+voiceReview|اعتماد|Approve
+voiceRetry|حاول مرة ثانية|Try again
+voiceSend|إرسال المهمة|Send task
+voiceRemove|حذف المهمة وتسجيلها؟|Delete the task and its recording?
+voiceApproved|تم اعتماد المهمة|Task approved
+voiceDone|أنجزتها|I finished
+record|ابدأ التسجيل|Record
+stopRecord|إيقاف التسجيل|Stop recording
+reRecord|تسجيل من جديد|Record again
+voiceListen|اسمع المهمة|Listen to task
+VOICE|تعذّر قراءة الصوت. جرّب تسجيل مقطع جديد.|Unable to read audio. Try recording again.
+NO_MIC|اسمح للمتصفح باستخدام الميكروفون وجرّب من متصفح يدعم التسجيل.|Allow microphone access and use a browser that supports recording.
+VOICE_FULL|عندك ١٠ مهام مفتوحة. اعتمد أو احذف مهمة أولًا.|You have 10 open tasks. Approve or remove one first.
 mood|شلونك اليوم؟|How do you feel?
 consoleSoon|قرب يخلص وقت السوني، احفظ لعبتك|PS5 time is almost up. Save your game.
 consoleEnd|خلص وقت السوني، طفه وسلّم اليد|PS5 time is up. Turn it off and hand back the controller.

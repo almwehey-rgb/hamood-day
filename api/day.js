@@ -1,3 +1,4 @@
+import {designReward} from '../lib/reward-design.js'
 import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
 import {createHash,randomBytes} from 'node:crypto'
 import {apply,assert,prepare,family,childView,local} from '../public/model.js'
@@ -5,7 +6,7 @@ import {apply,assert,prepare,family,childView,local} from '../public/model.js'
 const hash=(v,encoding='hex')=>createHash('sha256').update(v).digest(encoding)
 const secret=()=>randomBytes(32).toString('hex')
 const url=process.env.SUPABASE_URL, apiKey=process.env.SUPABASE_PUBLISHABLE_KEY, gateway=process.env.HAMOOD_SERVER_KEY
-const codes='INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE KEY PHOTO'.split(' ')
+const codes='INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE KEY PHOTO VOICE_FULL VOICE'.split(' ')
 async function post(path,body,headers={},method='POST'){
  const r=await fetch(url+path,{method,headers:{apikey:apiKey,'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)})
  const data=await r.json().catch(()=>null)
@@ -30,13 +31,14 @@ export default async function handler(req,res){
   const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo'].includes(image)
   assert(imageRequest||req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')
   const b=imageRequest?{op:'image'}:req.body
-  assert(b&&typeof b==='object'&&JSON.stringify(b).length<64000)
+  assert(b&&typeof b==='object'&&JSON.stringify(b).length<(b.op==='voice'&&b.action==='create'?860000:64000))
   const {op}=b
   if(!url||!apiKey||!gateway)return send({error:'OFFLINE',configured:false},503)
   const getCookie=n=>(req.headers.cookie||'').split(/; */).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||''
   const setCookie=(v,age,name=cookieName)=>res.setHeader('Set-Cookie',name+'='+v+'; Path=/; Max-Age='+age+'; HttpOnly; SameSite=Lax'+(process.env.VERCEL?'; Secure':''))
   const token=hash(getCookie(cookieName))
   const rpc=(op,args={})=>post('/rest/v1/rpc/hamood_api',{p:{...args,token,op}},{'x-hamood-key':gateway})
+  const voiceRpc=args=>post('/rest/v1/rpc/hamood_voice',{p:{...args,token}},{'x-hamood-key':gateway})
   if(op==='health')return send(await rpc('ping'))
   if(op==='signup'||op==='recover'){
    assert(typeof b.email==='string'&&b.email.length<=254)
@@ -66,8 +68,33 @@ export default async function handler(req,res){
    setCookie('',0);return send({ok:true})
   }
   assert(getCookie(cookieName),'AUTH_REQUIRED')
+  if(op==='rewardDesign'){
+   const s=await rpc('read')
+   assert(s.role==='adult'&&s.session===b.session,'FORBIDDEN')
+   assert(typeof b.name==='string'&&b.name.trim()&&b.name.length<=80)
+   return send({icon:await designReward(b.name.trim())})
+  }
+  if(op==='voice'){
+   const {id,session,action,revision}=b
+   assert(typeof id==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
+   assert(['listen','create','submit','remove','retry','approve'].includes(action)&&typeof session==='string')
+   const args={op:action,session,id,revision}
+   if(action==='create'){
+    const s=await rpc('read')
+    assert(s.role==='adult'&&session===s.session,'FORBIDDEN')
+    assert(typeof b.label==='string'&&b.label.trim()&&b.label.length<=60&&Number.isInteger(b.points)&&b.points>=1&&b.points<=5)
+    assert(typeof b.pcm==='string'&&b.pcm.length<=853336,'VOICE')
+    const pcm=Buffer.from(b.pcm,'base64')
+    assert(pcm.length>=8000&&pcm.length<=640000&&pcm.length%2===0,'VOICE')
+    args.clip=sealPicture(pcm,gateway,s.me.fid,'voice-'+id)
+    args.label=b.label.trim();args.points=b.points
+   }
+   const result=await voiceRpc(args)
+   if(action==='listen')return send({pcm:openPicture(result.clip,gateway,'voice-'+id).toString('base64')})
+   return send(result)
+  }
   for(let round=0;round<5;round++)try{
-   const state=await rpc('read')
+   const state=op==='read'?await voiceRpc({op:'read'}):await rpc('read')
    const {data,role,rev,actor}=state,now=Date.now()
    if(op==='image'){
     assert(imageRequest&&['adult','child'].includes(role),'FORBIDDEN')
@@ -120,7 +147,7 @@ export default async function handler(req,res){
     prepare(data,now)
     if(JSON.stringify(data)!==before){await rpc('prepare',{rev,data});state.rev++}
     const hasArt=!!data.artKey,hasPhoto=!!data.photo;delete data.artKey;delete data.photo
-    if(role==='child')return send({role,now,hasArt,hasPhoto,session:state.session,rev:state.rev,data:childView(data,now)})
+    if(role==='child')return send({role,now,hasArt,hasPhoto,voices:state.voices,session:state.session,rev:state.rev,data:childView(data,now)})
     delete state.email
     return send({...state,hasArt,hasPhoto,now})
    }

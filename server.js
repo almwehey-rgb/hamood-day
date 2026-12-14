@@ -8,7 +8,7 @@ http.createServer(async(req,res)=>{
  if(path==='/api/day'){
   let body=''
   req.setEncoding('utf8')
-  for await(const chunk of req){body+=chunk;if(body.length>65536)throw Error()}
+  for await(const chunk of req){body+=chunk;if(body.length>860000)throw Error()}
   req.body=JSON.parse(body||'{}')
   return await handler(req,res)
  }

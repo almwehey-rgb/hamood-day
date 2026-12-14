@@ -1,3 +1,5 @@
+import {fallbackIcon,isBadge} from './badges.js'
+import {clearVoice,record,samples,playVoice} from './voice.js'
 import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
@@ -19,8 +21,9 @@ function flash(msg){
  if(modal.open)modal.append(message);else document.body.append(message)
  notice=setTimeout(()=>message.textContent='',4400)
 }
-function close(){document.body.append(message);modal.close();modal.innerHTML=''}
+function close(){clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
 function pop(label,body){
+ clearVoice()
  if(modal.contains(message))document.body.append(message)
  modal.innerHTML=`<div class="row spaced"><h2 id="modalTitle">${t(label)}</h2>${symbol('closeModal','close','closeModal')}</div>${body}`
  modal.setAttribute('aria-labelledby','modalTitle')
@@ -66,7 +69,10 @@ function load(s,refresh=false){
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute)render()
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
  if(changed&&s.role==='child'&&!f().profile.ready)wizard()
- if(refresh&&s.role==='child'&&s.data.balance>before?.data?.balance)flash('⭐ '+t('approved'))
+ if(refresh&&s.role==='child'&&s.data.balance>before?.data?.balance){
+  const earned=s.data.balance-before.data.balance
+  flash('⭐ '+(earned===1?t('approved'):'+'+stars(earned)))
+ }
 }
 function startDemo(role='child'){
  let s=get('demo')
@@ -221,6 +227,30 @@ function reviewSchedule(focus){
 function selectPage(k){
  close();dirty=false;edit.config=null;page=k;render();window.scrollTo(0,0)
 }
+async function generateIcon(el){
+ const picker=el.elements.icon
+ const name=el.elements.ar.value.trim()||el.elements.en.value.trim()
+ if(!name){el.elements.ar.reportValidity();return null}
+ const note=el.querySelector('#designStatus')
+ note.textContent=t('designWait')
+ const controls=[...el.elements].filter(x=>!x.disabled)
+ controls.forEach(x=>x.disabled=true)
+ let key
+ try{
+  if(!state.demo&&!offline){
+   try{key=(await api({op:'rewardDesign',session:state.session,name})).icon}
+   catch(e){if(e.message!=='OFFLINE')throw e}
+  }
+  const generated=isBadge(key)
+  if(!generated)key=fallbackIcon(name)
+  if(!el.isConnected)return null
+  if(generated)picker.add(new Option(t('generated'),key))
+  picker.value=key
+  el.querySelector('#previewArt').innerHTML=art(key)
+  note.textContent=t(generated?'designReady':'designLocal')
+  return key
+ }finally{controls.forEach(x=>x.disabled=false)}
+}
 async function click(action){
  const [op,v,w]=action.split(':')
  if(op==='language'){
@@ -244,6 +274,26 @@ async function click(action){
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
  case 'page':selectPage(v);break
+ case 'addTask':
+  pop('voiceNew',form('voiceTask',`<p>${t('voiceHint')}</p>
+   <label>${t('voiceName')}<input name="label" maxlength="60" dir="auto" placeholder="${t('voiceLabel')}"></label>
+   <label>${t('cost')}<select name="points">${[1,2,3,4,5].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}</select></label>
+   ${btn('record',icon('mic')+t('record'),'blue')}<audio controls hidden></audio>`,'voiceSend'))
+  modal.querySelector('form').dataset.id=crypto.randomUUID()
+  modal.querySelector('[type=submit]').disabled=true
+  break
+ case 'record':await record(modal.querySelector('form'),t,flash);break
+ case 'listenTask':{
+  const item=state.voices.find(x=>x.id===v)
+  pop('voiceListen',`<h3>${esc(item.label)}</h3><audio hidden controls></audio>`)
+  const player=modal.querySelector('audio')
+  const result=await api({op:'voice',action:'listen',id:v,session:state.session})
+  playVoice(player,result.pcm);break}
+ case 'removeTask':confirmBox('voiceRemove',esc(state.voices.find(x=>x.id===v).label),'dropTask:'+v+':'+w);break
+ case 'dropTask':case 'approveTask':case 'redoTask':case 'sendTask':{
+  const action={dropTask:'remove',approveTask:'approve',redoTask:'retry',sendTask:'submit'}[op]
+  await api({op:'voice',action,id:v,revision:+w,session:state.session})
+  close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}`);else{mode='login';render()}break
  case 'voice':if(!p.sound)await changeProfile({sound:true});speak(document.querySelector('main').innerText);break
  case 'read':speak(modal.innerText);break
@@ -293,6 +343,7 @@ async function click(action){
  case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
  case 'device':await api({op,id:v});await sync();break
  case 'secure':pop(v,form(action,(v==='invite'?field('email','', 'email'):'')+(v==='delete'?`<p>${t('deleteInfo')}</p>`+field('confirm','','text','family'):'')+field('password','','password'),'confirm'));break
+ case 'designReward':await generateIcon(modal.querySelector('form'));break
  case 'idea':pop('training',trainForm(false,edit.config.rewards.length,+v));break
  case 'rewardEdit':case 'goalEdit':pop('training',trainForm(op==='goalEdit',+v));break
  case 'type':readTimings();edit.type=v;render();break
@@ -328,6 +379,9 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'voiceTask':{
+  await api({op:'voice',action:'create',session:state.session,id:el.dataset.id,label:d.label.trim()||t('voiceLabel'),points:+d.points,pcm:samples()})
+  close();await sync();flash(t('sent'));break}
  case 'photo':await updatePhoto(el.querySelector('canvas'));break
  case 'enableArt':{
   if(!(d.key instanceof File)||d.key.size>100)throw Error('KEY')
@@ -358,6 +412,10 @@ async function submit(el){
   try{reviewSchedule(saved)}catch(e){flash(t(e.message)+' · '+t('draftOnly'))}
   break}
  case 'goalEdit':case 'rewardEdit':{
+  if(op==='rewardEdit'&&d.icon==='auto'){
+   d.icon=await generateIcon(el)
+   if(!d.icon)return
+  }
   const list=edit.config[op==='goalEdit'?'goals':'rewards']
   list[+v]={...d,id:list[+v]?.id||crypto.randomUUID(),active:!!d.active,...(d.cost?{cost:+d.cost}:{})}
   dirty=true;close();render()
@@ -377,8 +435,15 @@ async function run(fn){
   else flash(t(e.message==='UNCONFIGURED'?'OFFLINE':e.message))
  }finally{busy=false}
 }
+modal.addEventListener('cancel',()=>close())
+window.addEventListener('pagehide',clearVoice)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.querySelector('[data-form="voiceTask"]'))close()})
 modal.addEventListener('change',e=>{
  if(e.target.name==='photo')previewPhoto(e.target)
+ if(e.target.name==='icon'&&modal.querySelector('#previewArt')){
+  modal.querySelector('#previewArt').innerHTML=art(e.target.value==='auto'?'gift':e.target.value)
+  modal.querySelector('#designStatus').textContent=t('iconNotice')
+ }
  if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
 })
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(()=>click(b.dataset.do))})

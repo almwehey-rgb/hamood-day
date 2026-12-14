@@ -1,4 +1,5 @@
-import {bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {badgeArt,isBadge} from './badges.js'
+import {rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -6,6 +7,9 @@ export const txt=x=>esc(x?.[lang])
 export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(isBadge(k))return badgeArt(k)
+ const i=rewardIcons.indexOf(k)
+ if(i>=0)return `<span class="tile reward-map" aria-hidden="true" style="background-position:${i%2*100}% ${Math.floor(i/2)*100}%"></span>`
  const b=bonusIcons.indexOf(k)
  if(b>=0)return `<span class="tile bonus-art" aria-hidden="true" style="background-position:${b%3*50}% ${Math.floor(b/3)*100}%"></span>`
  if(k==='machboos')return `<img class="tile machboos" src="/machboos.png" alt="${t('machboos')}">`
@@ -59,6 +63,20 @@ function stepsPanel(x,active){
   return `<div class="step ${approved?'earned':pending?'waiting':''}">${body}</div>`
  }).join('')}</div></section>`
 }
+export function voiceTasks(s,adult=false){
+ const items=s.voices||[]
+ if(s.demo||(!adult&&!items.length))return ''
+ const controls=x=>{
+  const id=x.id+':'+x.revision
+  const play=btn('listenTask:'+id,icon('sound')+t('voiceListen'),'blue')
+  if(x.status==='approved')return `<span class="voice-state">${icon('check')}${t('voiceApproved')}</span>`
+  const pending=x.status==='pending'
+  if(!adult)return play+(pending?t('waitingStep'):btn('sendTask:'+id,t(x.status==='retry'?'voiceRetry':'voiceDone'),'primary'))
+  return play+(pending?btn('approveTask:'+id,t('voiceReview')+' · '+stars(x.points),'primary')+btn('redoTask:'+id,t('voiceRetry'),'soft'):x.status==='retry'?t('voiceRetry'):'')+btn('removeTask:'+id,t('removeRow'),'danger')
+ }
+ return `<section class="panel voice-tasks"><div class="row spaced"><h2>${icon('mic')}${t('extrasTitle')}</h2>${adult?btn('addTask','+ '+t('voiceNew'),'soft'):''}</div>
+ ${items.map(x=>`<div class="voice-item"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||`<p>${t('voiceEmpty')}</p>`}</section>`
+}
 export function childPage(s,page,now){
  const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
  const cue=consoleCue(rows,minute)
@@ -97,7 +115,7 @@ export function childPage(s,page,now){
   const goal=selected?`<span class="goal-mark">${icon('check',21)}${t('myGoal')}</span>`:btn('target:'+r.id,t('target'),'pick-goal',`aria-label="${t('target')} · ${txt(r)}"`)
   const action=waiting?`<span class="reward-wait">${icon('clock',18)}${t('requested')}</span>`:
    available?btn('request:'+r.id,t('requestPrize'),'primary',`aria-label="${t('requestPrize')} · ${txt(r)}"`):`<span>${stars(r.cost-f.balance,true)}</span>`
-  const title=r.id==='car'&&r.ar==='سباق السيارات'?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
+  const title=r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
   return `<article class="reward${selected?' selected':''}">
    <div class="reward-main"><div class="reward-art" aria-hidden="true">${art(r.icon)}</div>
    <div class="reward-copy"><h3>${title}</h3><div class="reward-cost">${score(r.cost,f.balance)}<span>${stars(r.cost)}</span></div></div></div>
@@ -114,5 +132,6 @@ export function childPage(s,page,now){
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
  ${page==='day'?day():page==='rewards'?rewards():main}
+ ${page!=='rewards'?voiceTasks(s):''}
  ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}</main>`
 }
