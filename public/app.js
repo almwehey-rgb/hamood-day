@@ -327,8 +327,8 @@ async function sync(refresh=false,probe=false){
   else {mode='login';render();flash(t('OFFLINE'))}
  }finally{updating=false}
 }
-async function act(action,msg='saved'){
- const rid=crypto.randomUUID(),body={op:'act',action,rid,session:state.session}
+async function act(action,msg='saved',rid=crypto.randomUUID()){
+ const body={op:'act',action,rid,session:state.session}
  if(state.demo){
   const next=structuredClone(state)
   runDemo(next,action,now(),rid);next.now=now();close();dirty=false;load(next)
@@ -529,6 +529,21 @@ async function click(action){
  case 'saveStart':{
   const el=modal.querySelector('.now-form')
   if(el.reportValidity())await act({...el.nowAction(),...el.sideAction(),startNow:true},'sideStarted')
+  break}
+ case 'giveStars':{
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  if(dirty){flash(t('flexDraft'));break}
+  pop('giveStars',form('bonus',`<div class="bonus-stars">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="amount" value="${n}" ${n===1?'checked':''}>${star()}${n}</label>`).join('')}</div>
+   <label>${t('bonusReason')}<input name="reason" maxlength="120" dir="auto" placeholder="${t('bonusExample')}"></label>
+   <small>${t('bonusHint')}</small><strong role="status"></strong>`,'confirm'))
+  const el=modal.querySelector('form')
+  el.dataset.rid=crypto.randomUUID()
+  el.oninput=()=>{
+   const count=+el.elements.amount.value
+   el.querySelector('[role=status]').textContent=t('bonusBalance')+' · '+stars(f().balance+count)
+   el.querySelector('[type=submit]').textContent=t('confirm')+' · +'+count+' ⭐'
+  }
+  el.oninput()
   break}
  case 'storeWritten':{
   const el=modal.querySelector('.now-form')
@@ -757,6 +772,7 @@ async function submit(el){
   const id=movieId(d.url)
   if(!id)throw Error('movieInvalid')
   await act({op:'movieSet',id,name:d.name.trim(),revision:f().movieRevision||0});break}
+ case 'bonus':await act({op,amount:+d.amount,reason:d.reason.trim()},'bonusAdded',el.dataset.rid);break
  case 'saveSide':await changeSide(el.sideAction());break
  case 'startNow':await act(el.nowAction(),'nowSaved');break
  case 'flex':await act(el.flexAction(),'flexSaved');break

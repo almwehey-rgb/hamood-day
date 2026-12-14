@@ -448,6 +448,10 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      o.state='delivered'
     }
     o.updated=now;break}
+   case 'bonus':{
+    assert(Number.isInteger(a.amount)&&a.amount>=1&&a.amount<=5&&typeof a.reason==='string'&&a.reason.length<=120)
+    money('bonus',a.amount,'bonus-'+request,a.reason.trim())
+    break}
    case 'correction':assert([1,-1].includes(a.amount)&&valid(a.id));money('correction',a.amount,a.id,reason());break
    default:throw Error('FORBIDDEN')
   }

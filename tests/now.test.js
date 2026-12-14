@@ -285,3 +285,23 @@ test('quick checks use the session cookie and only a changed revision returns a 
   assert.equal((await read({knownRev:8,session:'other'})).role,'child')
  }finally{global.fetch=savedFetch;process.env=env}
 })
+
+test('parent star bonuses are recorded separately from activity approvals',()=>{
+ const {f,act,rows}=fixture()
+ const bonus={op:'bonus',amount:4,reason:'  ساعدني  '}
+ const before=structuredClone(rows)
+ assert.throws(()=>act(bonus,'child'),/FORBIDDEN/)
+ for(const amount of [-1,0,1.5,6,'5'])assert.throws(()=>act({...bonus,amount}),/INVALID/)
+ assert.equal(f.balance,0)
+ const id=crypto.randomUUID()
+ const entry=act(bonus,'adult',id)
+ assert.equal(entry.type,'bonus')
+ assert.equal(entry.actor,'actor')
+ assert.equal(entry.reason,'ساعدني')
+ assert.equal(entry.source,'bonus-'+id)
+ assert.equal(f.balance,4)
+ assert.deepEqual(rows,before)
+ assert.ok(!JSON.stringify(childView(f,now)).includes('ساعدني'))
+ act({...bonus,amount:1,reason:''},'adult',crypto.randomUUID())
+ assert.equal(f.balance,5)
+})

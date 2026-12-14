@@ -463,6 +463,13 @@ deliver|تسليم|Deliver
 reason|اذكر السبب العملي|Give a practical reason
 note|ملاحظات خاصة بالأهل|Private parent notes
 ledger|سجل النجوم|Star history
+bonus|نجوم من الأهل|Parent bonus
+giveStars|أعطه نجوم|Give stars
+bonusReason|السبب (اختياري)|Reason (optional)
+bonusExample|مثلاً، ساعدني من نفسه|For example, helped without being asked
+bonusHint|تنضاف لرصيده مباشرة، وتظهر في سجل النجوم باسمك.|Added directly to the balance, with your name in the star history.
+bonusBalance|رصيده بعد الإضافة|New balance
+bonusAdded|انضافت النجوم لرصيده|Stars added
 earn|إنجاز|Earned
 redeem|استبدال|Redeemed
 refund|رد الرصيد|Refund
