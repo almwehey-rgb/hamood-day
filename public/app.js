@@ -1,6 +1,6 @@
 import {fallbackIcon,isBadge} from './badges.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
-import {narration,playNarration,stopNarration} from './narrator.js'
+import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
 import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
@@ -108,6 +108,43 @@ function render(values){
   if(!state.demo&&queued().length)app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
  }
  oldMinute=today().minute
+ voiceStatus()
+}
+let jobKey='',pendingUntil=0,voiceState=''
+function voiceStatus(){
+ const el=document.querySelector('#autoVoice')
+ if(el)el.textContent=t(voiceState||'autoSpeech')
+}
+function syncVoices(s){
+ const enabled=!s.demo&&s.hasArt
+ const rows=Object.values(s.data.days||{}).flat()
+ const labels=enabled&&s.role==='child'?[...rows,...rows.map(r=>r.goal),...s.data.config.rewards,...s.data.orders.map(o=>o.reward)].map(r=>r?.ar):[]
+ useFamilyVoices(enabled?s.session:'',labels,title=>api({op:'narration',action:'listen',title,session:s.session}))
+ if(!enabled||s.role!=='adult'){jobKey='';voiceState='';return}
+ if(s.data.pauseSpeech){jobKey='';voiceState='speechOff';return}
+ const current=s.session+'-'+s.data.version
+ if(offline||(current===jobKey&&Date.now()<pendingUntil))return
+ jobKey=current;pendingUntil=Infinity
+ const request=(action,title)=>api({op:'narration',action,title,session:s.session})
+ const update=(key,delay=Infinity)=>{
+  if(current!==jobKey)return
+  voiceState=key;pendingUntil=Date.now()+delay;voiceStatus()
+ }
+ async function prepareAudio(){
+  const result=await request('pending')
+  if(result.paused)return update('speechPaused',3600000)
+  let waiting=false
+  for(const title of result.pending){
+   if(jobKey!==current||mode||offline)return update('speechLater',60000)
+   update('speechWorking')
+   const answer=await request('create',title)
+   if(answer.limited||answer.paused)return update('speechPaused',3600000)
+   if(!answer.ready)waiting=true
+  }
+  if(waiting)return update('speechLater',120000)
+  update('autoSpeech')
+ }
+ prepareAudio().catch(()=>update('speechLater',120000))
 }
 function load(s,refresh=false){
  const before=state
@@ -117,6 +154,7 @@ function load(s,refresh=false){
  if(mode){render();return}
  base=s.now-performance.now()
  language(s.role==='child'?s.data.profile.locale:s.me.locale)
+ syncVoices(s)
  if(!s.demo)put('cache',s.role==='child'?s:null)
  if(s.demo)put('demo',{...s,saved:Date.now()})
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute)render()
@@ -136,7 +174,7 @@ function startDemo(role='child'){
 async function api(body){
  let result
  try{
- const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(16000)})
+ const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(body.op==='narration'?35000:16000)})
  result=await r.json()
  }catch{throw Error('OFFLINE')}
  if(result.configured===false)throw Error('UNCONFIGURED')
@@ -144,6 +182,7 @@ async function api(body){
  return result
 }
 function expired(){
+ jobKey='';useFamilyVoices('',[])
  close();put('queue',null);put('cache',null);put('signed',null);state=null;mode='login';render();flash(t('AUTH_REQUIRED'))
 }
 async function sync(refresh=false){
@@ -331,6 +370,9 @@ async function click(action){
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
  case 'page':selectPage(v);break
+ case 'speechSetting':
+  await api({op:'speechSetting',session:state.session,enabled:!!f().pauseSpeech})
+  await sync();flash(t('saved'));break
  case 'addTask':
   if(state.role!=='adult'||state.demo)throw Error('FORBIDDEN')
   pop('voiceNew',form('voiceTask',`<p>${t('voiceHint')}</p>

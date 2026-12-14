@@ -1,4 +1,5 @@
 import {designReward} from '../lib/reward-design.js'
+import {handleNarration,speechKey} from '../lib/narration.js'
 import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
 import {createHash,randomBytes} from 'node:crypto'
 import {apply,assert,prepare,family,childView,local} from '../public/model.js'
@@ -96,6 +97,17 @@ export default async function handler(req,res){
   for(let round=0;round<5;round++)try{
    const state=op==='read'?await voiceRpc({op:'read'}):await rpc('read')
    const {data,role,rev,actor}=state,now=Date.now()
+   if(op==='speechSetting'){
+    assert(role==='adult'&&state.owner&&state.session===b.session&&typeof b.enabled==='boolean','FORBIDDEN')
+    data.pauseSpeech=!b.enabled
+    await rpc('prepare',{rev,data})
+    return send({ok:true})
+   }
+   if(op==='narration'){
+    const narrate=args=>post('/rest/v1/rpc/hamood_narrate',{p:{...args,token}},{'x-hamood-key':gateway})
+    return send(await handleNarration({state,body:b,gateway,rpc:narrate,now,
+     key:role==='adult'&&!data?.pauseSpeech?speechKey(data,gateway,process.env.HAMOOD_SPEECH_BOX):null}))
+   }
    if(op==='image'){
     assert(imageRequest&&['adult','child'].includes(role),'FORBIDDEN')
     const photo=image==='photo'

@@ -40,6 +40,15 @@ day|يومي|My day
 rewards|مكافآتي|Rewards
 parent|للأهل|Parents
 sound|اسمع|Listen
+autoSpeech|نرسل العناوين العربية المنشورة إلى OpenAI لتسجيلها مرة واحدة ونحفظ الصوت لأسرتكم.|Published Arabic titles are voiced once by OpenAI and saved for your family.
+speechSection|تسجيل العبارات الجديدة|Automatic narration
+speechOff|التوليد متوقف. التسجيلات المحفوظة متاحة.|Generation is off. Saved clips are available.
+speechStop|إيقاف التوليد|Pause generation
+speechStart|تفعيل التوليد|Enable generation
+speechBudget|أوقف التوليد قبل إضافة رصيد API مدفوع أو تفعيل الشحن التلقائي. بعد نفاد منحة الاشتراك قد يُستخدم أي رصيد مشتَرى.|Pause generation before buying API credits or enabling auto-recharge. Purchased credits may be used after your subscription grant runs out.
+speechWorking|جاري تسجيل العبارات الجديدة بصوت OpenAI وحفظها لأسرتكم…|Recording new phrases with OpenAI for your family…
+speechLater|بعض الأصوات قيد التجهيز. بنكمل تلقائيًا عند اتصال جهاز الأهل.|Some clips are pending. We’ll resume when a parent device is online.
+speechPaused|توقّف تسجيل العبارات الجديدة مؤقتًا. التسجيلات المحفوظة تشتغل عادي.|New recordings are paused. Existing clips still play.
 voiceNote|صوت المساعد مولّد بالذكاء الاصطناعي من OpenAI|The guide uses an AI-generated voice from OpenAI
 mute|كتم الصوت|Mute
 hi|هلا|Hi

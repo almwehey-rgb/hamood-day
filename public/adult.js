@@ -110,6 +110,7 @@ function people(s){
  return `<div class="cols">${pane('member',form('member',field('name',s.me.name)+box('clock24',s.me.clock24,t('clock'))))}
  ${pane('settings',pictureButton(f)+form('settings',field('name',f.name,'text','family')+field('child',f.child))+btn('profile',t('profile'),'soft'))}
  ${s.owner&&!s.demo?pane('privateArt',s.hasArt?t('artOn'):activation(s)):''}
+ ${s.owner&&s.hasArt&&!s.demo?pane('speechSection',`<p>${t('speechBudget')}</p>`+btn('speechSetting',t(f.pauseSpeech?'speechStart':'speechStop'),'soft')):''}
  ${s.demo?pane('demo',t('demoInfo')):pane('members',s.members.map(m=>`<div class="line"><b>${esc(m.name)}</b>${s.owner&&m.uid!==s.actor?btn('secure:transfer:'+m.uid,t('transfer'),'outline')+btn('secure:remove:'+m.uid,t('remove'),'danger'):''}</div>`).join('')+(s.owner?`<div class="row">${s.members.length<2?btn('secure:invite',t('invite'),'primary'):''}${s.invites.map(i=>btn('secure:revoke:'+i.id,t('revoke'),'danger')).join('')}${btn('secure:export',t('export'),'outline')}${btn('secure:delete',t('delete'),'danger')}</div>`:''))+pane('devices',s.devices.map(d=>`<div class="line"><b>${d.uid?esc(s.members.find(m=>m.uid===d.uid)?.name):esc(f.child)}</b>${stamp(d.created,f.config.zone)}${!d.uid||d.uid===s.actor&&d.id!==s.session?btn('device:'+d.id,t('device'),'danger'):''}</div>`).join(''))}</div>`
 }
 export function adultPage(s,page,now){
@@ -135,5 +136,6 @@ export function adultPage(s,page,now){
  return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1>${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div>
  ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['extrasTitle','mic'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
+ ${s.hasArt&&!s.demo?'<p class="muted" role="status" id="autoVoice"></p>':''}
  ${({dashboard,extrasTitle:()=>voiceTasks(s,true),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
 }

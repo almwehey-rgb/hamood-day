@@ -28,8 +28,36 @@ export function clipFor(text){
  return index.get(key)||['consoleSoon','consoleEnd','ended','noRewards'].find(k=>key===clean(t(k)))
 }
 function count(n){return clips['n'+n]?'n'+n:null}
+let custom=new Map(),voiceSession=''
+export function useFamilyVoices(session,labels,listen){
+ if(voiceSession!==session){stopNarration();custom.clear();voiceSession=session}
+ const next=new Map()
+ for(const label of labels){
+  const text=label?.trim().normalize('NFC').replace(/\s+/g,' ')
+  if(!text||clipFor(text)||!/[\u0621-\u064a]/.test(text))continue
+  const entry=custom.get(text)||{load:()=>{
+   if(!entry.pending)entry.pending=listen(text).then(({wav})=>{
+    if(!wav)throw Error('pending')
+    return Uint8Array.from(atob(wav),ch=>ch.charCodeAt(0)).buffer
+   }).catch(error=>{entry.pending=null;throw error})
+   return entry.pending
+  }}
+  next.set(text,entry)
+ }
+ custom=next
+}
 export function narration(text){
  if(!text)return []
+ text=text.trim().normalize('NFC').replace(/\s+/g,' ')
+ // Match an entire title first. Periods in a title do not split it into prompts.
+ for(const name of [...custom.keys()].sort((a,b)=>b.length-a.length)){
+  for(const prefix of ['','الحين. ','بعدين. ']){
+   if(text===prefix+name||text.startsWith(prefix+name+'.')){
+    const tail=text.slice((prefix+name).length+1).trim()
+    return [...(prefix?[prefix==='الحين. '?'now':'next']:[]),custom.get(name),...narration(tail)]
+   }
+  }
+ }
  const exact=clipFor(text)
  if(exact)return [exact]
  if(text.includes('ما عندك مهام الحين'))return ['emptyVoice']
@@ -64,11 +92,16 @@ export function stopNarration(){
 }
 export function playNarration(ids,fallback){
  const id=turn
- if(!ids.length||ids.some(k=>!k||!Object.hasOwn(clips,k)))return fallback()
+ if(!ids.length||ids.some(k=>!k||(!k.load&&!Object.hasOwn(clips,k))))return fallback()
  try{
   ctx??=new (window.AudioContext||window.webkitAudioContext)()
   const resume=ctx.resume()
   const parts=ids.map(async k=>{
+   if(k.load){
+    const bytes=await k.load()
+    if(id===turn)return ctx.decodeAudioData(bytes.slice(0))
+    return
+   }
    const [file,start,end]=clips[k]
    const bytes=await pack(file)
    if(id===turn)return ctx.decodeAudioData(bytes.slice(start,end))
