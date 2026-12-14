@@ -59,9 +59,13 @@ export function saveRow(i,d){
 export function rowList(rows,readOnly=false){
  return rows.map((x,i)=>`<div class="line">${art(x.icon)}<b>${txt(x)}</b><bdi dir="ltr">${hm(x.start)} – ${hm(x.end)}</bdi>${readOnly?'':`<div class="row">${btn('edit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}${btn('move:'+i+':-1','↑','','aria-label="'+t('up')+'"')}${btn('move:'+i+':1','↓','','aria-label="'+t('down')+'"')}${btn('drop:'+i,'×','danger','aria-label="'+t('removeRow')+'"')}</div>`}</div>`).join('')
 }
-export function routine(f){
+function bedtimeControl(f,date,h24){
+ if(!f.published)return ''
+ return btn('flex:@bed',art('moon')+'<span>'+t('flexBed')+'</span><bdi>'+clock(dayTiming(f,date).bed,h24)+'</bdi>'+icon('edit',18),'bed-control')
+}
+export function routine(f,date=edit.date,h24=false){
  const c=edit.config
- return pane('schedule',`${f.published?btn('flex',t('flex'),'primary'):''}<p>${t('publishInfo')}</p>
+ return pane('schedule',`${bedtimeControl(f,date,h24)}${f.published?btn('flex',t('flex'),'primary'):''}<p>${t('publishInfo')}</p>
  <div class="row">${['school','holiday','exception'].map(k=>btn('type:'+k,t(k),k===edit.type?'primary':'soft')).join('')}</div>
  ${edit.type==='exception'?field('date',edit.date,'date','exception')+t('specific'):`<form id="timings"><h3>${t('weekdays')}</h3><div class="row">${Array.from({length:7},(_,i)=>box('weekday'+i,c.week.includes(i),new Intl.DateTimeFormat(lang,{weekday:'long',timeZone:'UTC'}).format(new Date(2026,1,1+i,12)))).join('')}</div>
  <div class="fields">${zones(c.zone)}${select('deviceType',c.deviceType||'tablet','deviceType',['phone','tablet','desktop'].map(k=>[k,t(k)]))}${tm('bed',c.bed)}${tm('from',c.from)}${tm('to',c.to)}</div><div class="row">${box('nap',!!c.nap,t('nap'))}${tm('napStart',c.napStart??840)}${tm('napEnd',c.napEnd??870)}</div><p id="zonePreview">${t('zonePreview')} · ${hm(local(Date.now(),c.zone).minute)}</p></form>`}
@@ -134,9 +138,14 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
- ${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${rows.length?btn('flex',t('flex'),'primary'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
+ ${bedtimeControl(f,date,s.me.clock24)}${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${rows.length?btn('flex',t('flex'),'primary'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
  ${moviePanel(f,true)}${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
- <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
+ <div>${pane('day',rows.map(x=>{
+  const status=x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)
+  const change=x.end>minute?btn('flex:'+x.id,icon('edit',18),'soft','aria-label="'+t('edit')+' '+title(x)+'"'):''
+  return `<div class="today-row ${x===current?'now':''}">${art(x.icon)}<div><b>${title(x)}</b> <small>${status}</small>
+   <div><bdi dir="ltr"><bdi dir="ltr">${clock(x.start,s.me.clock24)}</bdi> – <bdi dir="ltr">${clock(x.end,s.me.clock24)}</bdi></bdi></div></div>${change}</div>`
+ }).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${familyBox(f,date,rows)}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
  return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1><div class="row family-actions">${installButton()}${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div></div>
@@ -144,5 +153,5 @@ export function adultPage(s,page,now){
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
  ${s.hasArt&&!s.demo?'<p class="muted" role="status" id="autoVoice"></p>':''}
  ${page==='dashboard'||page==='people'?deviceSummary(s):''}
- ${({dashboard,extrasTitle:()=>moviePanel(f,true)+guestPanel(s,now,true)+voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
+ ${({dashboard,extrasTitle:()=>moviePanel(f,true)+guestPanel(s,now,true)+voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f,date,s.me.clock24),training,people:()=>people(s),week})[page]()}</main>`
 }

@@ -137,3 +137,56 @@ test('Reward pictures are encrypted and unpublished previews cannot be requested
   assert.equal((await call(null,icon)).statusCode,403)
  }finally{global.fetch=save;process.env=env}
 })
+
+test('Tonight can move independently of a finished dinner and the normal school schedule',()=>{
+ const {f,act,date,action,rows}=fixture()
+ const evening=Date.parse('2026-12-14T14:50:00Z')
+ const dinner=rows.at(-2),sleep=rows.at(-1)
+ dinner.state='done'
+ const before=structuredClone(f.config)
+ const bed={...action,bedOnly:true,key:'',bed:1185}
+ const plan=flexPlan(f,bed,evening)
+ assert.deepEqual(plan.updated.at(-2),dinner)
+ assert.equal(plan.updated.at(-1).start,1125)
+ assert.equal(plan.updated.at(-1).end,1185)
+ act(bed,'adult','later',evening)
+ assert.equal(dayTiming(childView(f,evening),date).bed,1185)
+ assert.equal(dayTiming(f,'2026-12-15').bed,1170)
+ act({...bed,version:1,bed:1170},'adult','reset',evening)
+ assert.equal(f.days[date].at(-1).end,1170)
+ assert.equal(sleep.end,1170)
+ assert.deepEqual(f.config,before)
+ assert.equal(f.balance,0)
+ assert.throws(()=>act({...bed,version:2,bed:1050},'adult','past',evening),/flexTime/)
+ assert.throws(()=>act({...bed,version:2},'child','bad',evening),/FORBIDDEN/)
+})
+test('Choose future activities directly and only trim an overlapping neighbour when enabled',()=>{
+ const {f,action,rows,act}=fixture()
+ const dinner=rows.at(-2)
+ const future={...action,key:dinner.key,start:1030,end:1090}
+ assert.throws(()=>flexPlan(f,{...future,fit:false},now),/flexOverlap/)
+ assert.throws(()=>flexPlan(f,{...future,start:1001},now),/flexOverlap/)
+ const plan=flexPlan(f,future,now)
+ assert.deepEqual(plan.updated.slice(0,-3),rows.slice(0,-3))
+ assert.equal(plan.updated.at(-3).end,1030)
+ assert.equal(plan.timing.to,1030)
+ assert.equal(plan.updated.at(-2).start,1030)
+ assert.equal(plan.updated.at(-1).end,1170)
+ rows.at(-3).state='pending'
+ assert.throws(()=>act(future),/flexOverlap/)
+})
+test('Bedtime is a marker, not a task, and follows the end of getting ready',async()=>{
+ const {childPage,clock}=await import('../public/ui.js')
+ const {f,rows}=fixture()
+ const count=rows.length
+ const s={data:f,role:'child',demo:true}
+ const before=Date.parse('2026-12-14T16:29:00Z')
+ const day=childPage(s,'day',before)
+ assert.ok(day.includes(clock(1110))&&day.includes(clock(1170)))
+ assert.match(day,/sleep-mark/)
+ const home=childPage(s,'home',before)
+ assert.match(home,/أستعد للنوم/)
+ assert.ok(home.includes(clock(1170)))
+ assert.match(childPage(s,'home',before+60000),/<h2>وقت النوم<\/h2>/)
+ assert.equal(rows.length,count)
+})

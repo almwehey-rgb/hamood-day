@@ -107,12 +107,15 @@ export function childPage(s,page,now){
  const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
  const order=f.orders.find(o=>o.state==='scheduled'||o.state==='requested'||o.state==='delivered'&&o.date===date)
- const pic=x?.choice||x?.icon
+ const bed=dayTiming(f,date).bed??rows.at(-1)?.end??1440
+ const bedtime=f.published&&minute>=bed
+ const upcoming=next||(!bedtime&&f.published&&rows.length?{start:bed,icon:'moon',[lang]:t('flexSleep')}:null)
+ const pic=x?.choice||x?.icon||(bedtime?'moon':null)
  const reaction=x?.state==='approved'||x?.steps?.every(step=>step.state==='approved')?'proud':
   x?.state==='done'||x?.state==='pending'||x?.steps?.some(step=>step.state==='approved')?'excited':null
  const hint=x?.steps?t('morningHint'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
- const activity=x?title(x):t(!f.published?'empty':minute>=(dayTiming(f,date).bed||rows.at(-1)?.end||1440)?'rest':'free')
+ const activity=x?title(x):t(!f.published?'empty':bedtime?'flexSleep':'free')
  const main=`<div class="grid">
  <section class="maincard">
  <div class="scene" data-say="${t('home')}. ${activity}. ${hint}">
@@ -126,9 +129,9 @@ export function childPage(s,page,now){
  <div class="actions">${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
  <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
  ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
- <aside><section class="side nextcard" data-say="${t('next')}. ${next?title(next):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
- <h3>${next?title(next):t(f.published?'endDay':'empty')}</h3>${next?`<div class="time">${icon('clock',20)}<bdi>${clock(next.start)}</bdi></div>`:''}</div>
- <div class="smallpic">${art(next?.icon||'moon')}</div></section>
+ <aside><section class="side nextcard" data-say="${t('next')}. ${upcoming?title(upcoming):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
+ <h3>${upcoming?title(upcoming):t(f.published?'endDay':'empty')}</h3>${upcoming?`<div class="time">${icon('clock',20)}<bdi>${clock(upcoming.start)}</bdi></div>`:''}</div>
+ <div class="smallpic">${art(upcoming?.icon||'moon')}</div></section>
  <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
  <h3>${prize?txt(prize):t('noRewards')}</h3>
  ${prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
@@ -136,7 +139,7 @@ export function childPage(s,page,now){
  ${order?btn('page:rewards',art(rewardIcon(order.reward))+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
  ${dailyBox(f,rows)}
  <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
- const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
+ const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)

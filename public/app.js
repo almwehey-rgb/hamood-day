@@ -504,7 +504,7 @@ async function click(action){
  switch(op){
  case 'flex':
   if(dirty){flash(t('flexDraft'));break}
-  openFlex(f(),now,pop);break
+  openFlex(f(),now,pop,v,state.me.clock24);break
  case 'page':selectPage(v);break
  case 'movieEdit':pop('movieSet',movieEditor());break
  case 'movieRemove':confirmBox('movieRemove',esc(f().movie.name),'movieDelete');break
@@ -672,7 +672,7 @@ async function click(action){
   readTimings()
   const row=op==='edit'&&editing()[+v]
   if(row&&edit.type==='exception'&&edit.date===date&&row.start<=today().minute&&!dirty){
-   openFlex(f(),now,pop,row.id)
+   openFlex(f(),now,pop,row.id,state.me.clock24)
   }else pop('schedule',rowForm(row?+v:editing().length))
   break}
  case 'move':{

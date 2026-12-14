@@ -112,7 +112,7 @@ export function todayTimes(f,config,now){
   return {...x,start:next.start,end:next.end}
  }).sort((a,b)=>a.start-b.start)
  if(!changes.length)return null
- checkRows(asSchedule(updated),config)
+ checkRows(asSchedule(updated),{...config,bed:Math.min(config.bed,f.flex?.date===date?f.flex.bed:config.bed)})
  return {date,changes,updated}
 }
 export const isConsole=x=>x?.icon==='ps5'&&x.mode==='fixed'&&x.goal?.id==='return'
@@ -406,13 +406,38 @@ export const movable=x=>x&&x.state==='open'&&!x.started&&!x.elapsed&&!x.choice&&
 export function flexPlan(f,a,now){
  const {date,minute}=local(now,f.config.zone)
  assert(f.published&&date===a.date,'EXPIRED')
- const rows=f.days[date]||[],index=rows.findIndex(x=>x.key===a.key)
+ const rows=f.days[date]||[],bed=a.bed
+ assert(time(bed)&&bed>minute,'flexTime')
+ if(a.bedOnly===true){
+  const last=rows.at(-1),first=rows.findIndex(r=>r.end>minute)
+  if(!last||first===-1||last.id!=='sleep'&&last.end<=bed){
+   return checkedFlex(f,date,rows,structuredClone(rows),rows.length,bed,false)
+  }
+  // Keep the bedtime routine next to lights out without stretching the whole day.
+  if(last.id==='sleep'&&bed>last.start){
+   const start=last.start>minute&&movable(last)?Math.max(last.start,bed-(last.end-last.start)):last.start
+   return flexPlan(f,{...a,bedOnly:false,key:last.key,start,end:bed},now)
+  }
+  assert(a.fit===true,'flexFit')
+  const row=rows[first],start=row.start
+  const latest=bed-rows.slice(first+1).reduce((n,r)=>n+Math.min(5,r.end-r.start),0)
+  const end=Math.min(row.end,latest)
+  assert(end>Math.max(start,minute),'flexShort')
+  const plan=flexPlan(f,{...a,bedOnly:false,key:row.key,start,end},now)
+  return {...plan,fit:true}
+ }
+ const index=rows.findIndex(x=>x.key===a.key)
  assert(index>=0,'EXPIRED')
- const {start,end,bed}=a
+ const {start,end}=a
  assert(time(start)&&time(end)&&time(bed)&&end>start&&bed>=end,'flexTime')
  const first=rows[index],tail=rows.slice(index+1)
- assert(first.start<=minute||index===rows.findIndex(x=>x.end>minute),'EXPIRED')
- assert(start>=(rows[index-1]?.end||0),'flexOverlap')
+ const previous=rows[index-1]
+ const trimPrevious=previous&&start<previous.end
+ if(trimPrevious){
+  assert(a.fit===true&&start>=minute&&start>previous.start&&previous.end>minute&&
+   (movable(previous)||previous.state==='done'&&!previous.steps),'flexOverlap')
+ }
+ if(first.start>minute)assert(start>=minute,'flexTime')
  assert(end>minute&&end>start,'flexTime')
  // A completed or reviewed occurrence can never be restarted by moving its times.
  assert(movable(first)||first.end>minute&&start===first.start,'flexLocked')
@@ -436,12 +461,23 @@ export function flexPlan(f,a,now){
   }
  }
  const updated=structuredClone(rows)
+ if(trimPrevious)updated[index-1].end=start
  let cursor=end
  for(let i=index;i<updated.length;i++){
   const row=updated[i],j=i-index-1
   row.start=i===index?start:cursor+gap[j]
   row.end=i===index?end:row.start+lengths[j]
   cursor=row.end
+ }
+ const last=updated.at(-1)
+ if(index<updated.length-1&&last.id==='sleep'&&last.end<bed){
+  last.start+=bed-last.end
+  last.end=bed
+ }
+ return checkedFlex(f,date,rows,updated,trimPrevious?index-1:index,bed,fit||!!trimPrevious)
+}
+function checkedFlex(f,date,rows,updated,index,bed,fit){
+ for(const row of updated.slice(index)){
   row.remind=Math.min(row.remind,row.end-row.start)
   if(row.mode==='duration')row.duration=Math.min(row.duration,row.end-row.start)
   for(const step of row.steps||[])step.start=row.start

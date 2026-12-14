@@ -28,14 +28,23 @@ movieCost|المشاهدة تنحسب مع أول تشغيل حتى لو سكّ�
 movieUsed|عدد المشاهدات|Plays used
 moviePending|التشغيل ينتظر تفعيل وسم الأطفال عند Google.|Playback is pending child-directed designation with Google.
 flex|وقت مرن لليوم|Flexible time today
-flexIntro|عدّل النشاط الحالي أو اختَر نشاط فات حمود وهو نايم. التغيير لليوم بس، وباجر يرجع الجدول المعتاد.|Adjust the current activity or resume one missed during a nap. The usual routine returns tomorrow.
-flexPick|نكمّل من|Resume from
+flexIntro|غيّر موعد النوم أو وقت أي نشاط باقي. باجر يرجع الجدول المعتاد.|Change bedtime or a remaining activity. The normal schedule returns tomorrow.
+flexPick|شنو تبي تعدّل؟|What would you like to change?
+flexBedOnly|موعد النوم فقط|Bedtime only
+flexEarlier|قدّم ١٥ دقيقة|15 min earlier
+flexLater|أخّر ١٥ دقيقة|15 min later
+flexLess|قصّر ١٥ دقيقة|Shorten 15 min
+flexRestore|تراجع|Reset changes
+flexSleep|وقت النوم|Bedtime
+flexGap|لعب حر|Free play
+flexDoneHint|بداية النشاط محفوظة، تقدر تعدّل نهايته.|The start is recorded. You can still change the end.
 flexNow|ابدأ الحين|Start now
 flexFree|نص ساعة لعب حر أول|30 min free play first
+minus30|قصّر ٣٠ دقيقة|Shorten 30 min
 plus15|زيد ١٥ دقيقة|Add 15 min
 plus30|زيد ٣٠ دقيقة|Add 30 min
 flexBed|موعد النوم اليوم|Bedtime today
-flexAuto|إذا ضاق الوقت، قصّر الأنشطة التالية عشان نلحق النوم|Shorten later activities if needed to fit bedtime
+flexAuto|رتّب الأوقات تلقائيًا إذا صار تداخل أو ضاق الوقت|Adjust times automatically to prevent overlap or fit bedtime
 flexSaved|تم تعديل اليوم بس، وباجر يرجع الجدول المعتاد|Saved for today only. The regular routine resumes tomorrow.
 flexSave|اعتمد لليوم بس|Apply for today only
 flexLocked|في نشاط انبدأ أو تسجّل. تقدر تعدّل نهايته إذا كان مستمر.|An activity has started or been recorded. You can change its end while it is current.
@@ -45,7 +54,7 @@ flexTime|خلّ النهاية بعد البداية والوقت الحالي،
 flexOverlap|البداية تتداخل مع النشاط السابق. اختَر النشاط السابق من القائمة أو أخّر البداية.|Start overlaps the previous activity. Choose that activity or a later start.
 flexEmpty|خلّصتوا أنشطة اليوم. ما فيه نشاط مؤجّل نرجع له.|No remaining activities to resume today.
 flexPreview|باقي اليوم بعد التعديل|Today's updated times
-flexReduced|قصّرنا بعض الأوقات في المعاينة عشان نلحق النوم. راجعها قبل الاعتماد.|Some times in the preview are shorter to fit bedtime. Review before applying.
+flexReduced|قصّرنا بعض الأنشطة عشان تتناسب المواعيد. راجعها قبل الاعتماد.|Some activities are shorter to fit the schedule. Review before applying.
 flexDraft|عندك تغييرات ما انحفظت. احفظها أول عشان ما تضيع.|Save your edits first to keep them.
 devicePanel|الجهاز والتنبيهات|Device and alerts
 alertsOn|فعّل الإشعارات|Enable notifications

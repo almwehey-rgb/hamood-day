@@ -224,3 +224,40 @@ form[data-form^="rewardEdit:"]{grid-template-columns:minmax(0,1fr)}
 dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .movie-frame{background:#112a39;border-radius:12px;margin-block:12px;overflow:hidden}
 .movie-frame iframe{display:block;border:0;width:100%;aspect-ratio:16/9;min-height:200px}
+
+.bed-control{width:100%;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;background:#eff1fc;color:#263a70;padding:12px 14px;border-radius:16px;margin-block:14px;font-size:16px}
+.bed-control .tile{width:38px;height:38px;flex:none}
+.bed-control bdi{margin-inline-start:auto;font-size:18px;white-space:nowrap}
+.bed-control .ico{flex:none}
+@media(max-width:410px){.bed-control{padding:10px 8px;gap:6px;font-size:14px}.bed-control .tile{width:30px;height:30px}.bed-control bdi{font-size:16px}}
+.today-row{display:flex;gap:12px;align-items:center;padding:11px 6px;border-bottom:1px solid #e3ece7}
+.today-row.now{background:var(--soft);border-radius:14px}
+.today-row .tile{flex:none;width:48px;height:48px}
+.today-row .emoji{font-size:30px}
+.today-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.today-row small,.today-row bdi{color:var(--muted);font-size:14px}
+.today-row button{padding:10px;min-width:42px}
+.bed-time{padding:12px;background:#f1f3fd;color:#24386a;border-radius:16px}
+.bed-time label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.bed-time input{width:48%;font-variant-numeric:tabular-nums}
+.bed-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.bed-presets button{background:white;color:inherit;font-size:14px;padding:7px 3px;line-height:1.5}
+.bed-presets button[aria-pressed=true]{background:#354f93;color:white}
+.flex-activity[hidden],.flex-lock[hidden]{display:none}
+.flex-form .quick-times{margin-top:8px}
+.flex-form .flex-lock:not([hidden]){display:block;margin-top:6px}
+.flex-form .checkline input{flex-shrink:0}
+.flex-form .flex-selected{font-weight:600;color:var(--green)}
+.flex-preview .free-gap{color:var(--muted)}
+.sleep-mark{border-top:1px solid #d5e0dd;padding-top:8px;color:#344f90;font-weight:600}
+.flex-save{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;position:sticky;bottom:-1px;background:white;padding-block:8px}
+.night .flex-save{background:#1c3933}
+.night .bed-control,.night .bed-time,.night .flex-preview{background:#243f42;color:var(--ink)}
+.night .bed-presets button{background:#355155;color:var(--ink)}
+.night .bed-presets button[aria-pressed=true]{background:#a7cdfa;color:#132f4c}
+.night .flex-preview p{color:#ffdaa8}
+.night .sleep-mark{color:#bedaff}
+.night .today-row,.night .sleep-mark{border-color:var(--border)}
+.night .today-row.now{background:var(--soft)}
+.flex-save button{font-size:15px;padding:10px 5px}
+@media(max-width:500px){dialog:has(.flex-form){padding:16px}.flex-form .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-form input{font-size:16px;padding:6px}.flex-form .bed-presets button{font-size:13px}.today-row{gap:7px}.today-row .tile{width:38px;height:38px}}
