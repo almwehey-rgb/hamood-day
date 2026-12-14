@@ -58,3 +58,25 @@ test('The service worker skips API, private media and cross-origin requests',asy
  assert.equal(await request('/?tasks=voice'),'shell')
  assert.equal(await request('/'),'shell')
 })
+
+test('an activity push has no private title and opens Now with or without a running window',async()=>{
+ const handlers={},alerts=[],opens=[],sent=[]
+ let windows=[],pending
+ const self={addEventListener:(k,fn)=>handlers[k]=fn,registration:{
+  showNotification:async(title,options)=>alerts.push({title,...options})
+ },clients:{matchAll:async()=>windows,openWindow:async path=>opens.push(path)}}
+ runInNewContext(worker,{self})
+ const waitUntil=p=>{pending=p}
+ handlers.push({waitUntil,data:{json:()=>({kind:'activity',label:'private title'})}})
+ await pending
+ assert.equal(alerts.length,1)
+ assert.match(alerts[0].body,/شغلة جديدة/)
+ assert.equal(alerts[0].tag,'current-activity')
+ assert.ok(!JSON.stringify(alerts).includes('private title'))
+ const click=()=>handlers.notificationclick({waitUntil,notification:{...alerts[0],close(){}}})
+ click();await pending
+ assert.deepEqual(opens,['/'])
+ windows=[{focus:async()=>sent.push('focus'),postMessage:k=>sent.push(k)}]
+ click();await pending
+ assert.deepEqual(sent,['focus','openActivity'])
+})

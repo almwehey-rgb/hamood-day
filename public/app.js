@@ -331,8 +331,11 @@ async function act(action,msg='saved'){
   const next=structuredClone(state)
   runDemo(next,action,now(),rid);next.now=now();close();dirty=false;load(next)
  }else{
-  try{await api(body)}
-  catch(e){
+  try{
+   const result=await api(body)
+   if(result.activityPush==='unsubscribed')msg='activityNoPush'
+   if(result.activityPush==='failed')msg='activityPushFailed'
+  }catch(e){
    if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','handoff','profile','feel'].includes(action.op))throw e
    if(['choice','done','handoff','feel'].includes(action.op))apply(f(),action,'child',state.session,now(),rid)
    put('queue',[...queued(),body]);offline=true
@@ -891,7 +894,12 @@ if('serviceWorker'in navigator){
   location.reload()
  }
  sw.addEventListener('controllerchange',()=>{if(existing){updateReady=true;update()}})
- sw.addEventListener('message',e=>{if(e.data==='sync')refresh()})
+ sw.addEventListener('message',e=>{
+  if(e.data==='openActivity'&&state?.role==='child'&&!state.demo&&!mode&&!busy&&!modal.open){
+   selectPage('home')
+   refresh()
+  }else if(e.data==='sync')refresh()
+ })
  sw.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
   setInterval(()=>{if(!document.hidden)reg.update().catch(()=>{})},3600000)
   setInterval(update,15000)

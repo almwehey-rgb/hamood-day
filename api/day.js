@@ -1,4 +1,4 @@
-import {pushKeys,subscription,notify,pinDigest,alertFor} from '../lib/push.js'
+import {pushKeys,subscription,notify,pinDigest,alertFor,startsActivity} from '../lib/push.js'
 import {isPicture} from '../public/badges.js'
 import {designReward} from '../lib/reward-design.js'
 import {handleNarration,speechKey} from '../lib/narration.js'
@@ -43,7 +43,7 @@ export default async function handler(req,res){
   const rpc=(op,args={})=>post('/rest/v1/rpc/hamood_api',{p:{...args,token,op}},{'x-hamood-key':gateway})
   const voiceRpc=args=>post('/rest/v1/rpc/hamood_voice',{p:{...args,token}},{'x-hamood-key':gateway})
   const companion=args=>post('/rest/v1/rpc/hamood_companion',{p:{...args,token}},{'x-hamood-key':gateway})
-  const alert=(session,kind)=>notify(args=>companion({...args,session}),gateway,kind)
+  const alert=(session,kind,ttl)=>notify(args=>companion({...args,session}),gateway,kind,ttl)
   if(op==='health')return send(await rpc('ping'))
   if(op==='read'&&Number.isSafeInteger(b.knownRev)&&typeof b.session==='string'){
    const same=await post('/rest/v1/rpc/hamood_child_current',
@@ -257,6 +257,13 @@ export default async function handler(req,res){
     if(action.op==='correction')assert(state.ledger.some(x=>x.source===action.id&&x.kind!=='correction'),'INVALID')
     const entry=apply(data,{...action,queued:b.deferred===true},role,actor,now,rid,action.op==='surprise'?randomBytes(4).readUInt32BE():undefined)
     const result=await rpc('commit',{...key,entry,data,rev})
+    if(!result.duplicate&&role==='adult'&&startsActivity(action)){
+     const {current,minute}=prepare(data,now)
+     // Don't queue a reminder past the end of a short task.
+     const ttl=Math.max(0,Math.min(300,(current.end-minute)*60-Math.floor(now%60000/1000)))
+     const sent=await alert(state.session,'activity',ttl)
+     return send({...result,activityPush:sent?'accepted':sent===null?'unsubscribed':'failed'})
+    }
     if(!result.duplicate&&role==='child')await alert(state.session,alertFor(action,rid,data))
     return send(result)
    }

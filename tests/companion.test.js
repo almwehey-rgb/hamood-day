@@ -70,3 +70,63 @@ test('Delayed reports can only submit a due goal for adult approval and cannot a
  assert.equal(alertFor({op:'done'},'id',f),'done')
  assert.throws(()=>submit(rows.at(-1)),/EXPIRED/)
 })
+
+test('notify child subscriptions only after committing a new activity, never for drafts or retries',async()=>{
+ const env={...process.env},savedFetch=globalThis.fetch,clock=Date.now
+ const {root,sub}=keys()
+ try{
+  const {now,data}=demo()
+  Date.now=()=>now
+  process.env.SUPABASE_URL='https://example.invalid'
+  process.env.SUPABASE_PUBLISHABLE_KEY='test'
+  process.env.HAMOOD_SERVER_KEY=root
+  delete process.env.VERCEL
+  const handler=(await import('../api/day.js?activity-push')).default
+  const {date,current,rows}=prepare(data,now)
+  const sid='child-device',box=sealPicture(Buffer.from(JSON.stringify(sub)),root,sid,'webpush')
+  let status=201,targets=[{sid,box}],duplicate=false
+  const trace=[],packets=[],lookups=[]
+  globalThis.fetch=async(url,opts)=>{
+   if(url===sub.endpoint){
+    trace.push('push')
+    packets.push(opts)
+    return {ok:status===201,status}
+   }
+   const {p}=JSON.parse(opts.body)
+   trace.push(p.op)
+   if(p.op==='targets')lookups.push(p)
+   const result=p.op==='read'?{role:'adult',session:'parent',data:structuredClone(data),actor:'user',rev:1}:
+    p.op==='check'?{duplicate}:p.op==='targets'?{targets}:{ok:true}
+   return {ok:true,json:async()=>result}
+  }
+  const run=async action=>{
+   const headers={host:'test',origin:'http://test','x-day':'1','content-type':'application/json',cookie:'hamood=demo'}
+   const res={setHeader(){},end(body){this.body=JSON.parse(body)}}
+   await handler({headers,method:'POST',url:'/api/day',body:{op:'act',session:'parent',rid:crypto.randomUUID(),action}},res)
+   return res.body
+  }
+  const action={op:'startNow',preset:'shower',points:3,version:data.version,date,
+   current:current.key,cut:false,keys:rows.map(r=>r.key),length:2}
+  assert.equal((await run(action)).activityPush,'accepted')
+  assert.deepEqual(trace,['read','check','commit','targets','push'])
+  assert.equal(lookups[0].kind,'activity')
+  assert.equal(lookups[0].session,'parent')
+  assert.equal(packets[0].headers.Urgency,'high')
+  assert.equal(packets[0].headers.TTL,'120')
+  const save={...action,op:'saveSide',icon:'bag',label:'private title',mins:5}
+  assert.equal((await run(save)).activityPush,undefined)
+  assert.equal((await run({...save,startNow:true})).activityPush,'accepted')
+  assert.equal(packets.length,2)
+  duplicate=true
+  assert.ok((await run(action)).duplicate)
+  duplicate=false
+  assert.equal((await run({...action,length:-1})).error,'flexShort')
+  assert.equal(packets.length,2)
+  status=503
+  const failed=await run(action)
+  assert.equal(failed.activityPush,'failed')
+  assert.equal(failed.ok,true)
+  targets=[]
+  assert.equal((await run(action)).activityPush,'unsubscribed')
+ }finally{globalThis.fetch=savedFetch;Date.now=clock;process.env=env}
+})
