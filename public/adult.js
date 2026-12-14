@@ -124,7 +124,7 @@ export function adultPage(s,page,now){
  const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
  const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
  const reviews=x=>row((x.goal.emoji?stepIcon(x.goal)+' ':'')+txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
- const requests=f.help.filter(h=>h.type!=='guest'&&!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
+ const requests=f.help.filter(h=>!['guest','movieRequest'].includes(h.type)&&!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
  f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
   const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day).filter(x=>x.goal))

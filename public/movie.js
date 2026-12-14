@@ -1,3 +1,4 @@
+import {movieRequest} from './model.js'
 import {t} from './lang.js'
 import {btn,esc,art} from './ui.js'
 import {star,icon} from './icons.js'
@@ -20,14 +21,23 @@ export function movieId(text){
 }
 export function moviePanel(f,adult=false){
  const m=f.movie
+ const request=movieRequest(f),status=request?.state||m?.requestState
+ const pending=status==='pending',declined=status==='declined'
+ const review=adult&&m?.views===1&&(request||m.replayApproved)?`<div class="pad soft">
+ <b>${t(m.replayApproved?'movieAllowed':pending?'movieReview':'movieDeclined')}</b>
+ ${request?`<div class="row">${btn('movieApprove:'+request.request+':'+status,t('movieApprove'),'primary')}${pending?btn('movieDecline:'+request.request+':'+status,t('movieDeclined'),'outline'):''}</div>`:''}</div>`:''
  if(adult)return `<section class="panel movie-card"><h2>${t('movieSet')}</h2>
   ${m?`<div class="row">${art('cinema')}<b>${esc(m.name)}</b><span>${t('movieUsed')} · ${m.views}/2</span></div>`:''}
-  <p>${t('movieHint')}</p>${!movieEnabled?`<p>${t('moviePending')}</p>`:''}
+  ${review}<p>${t('movieHint')}</p>${!movieEnabled?`<p>${t('moviePending')}</p>`:''}
   <div class="row">${btn('movieEdit',t(m?'movieChange':'movieAdd'),'primary')}${m?btn('movieRemove',t('movieRemove'),'danger'):''}</div></section>`
  if(!m||!movieEnabled)return ''
  const done=m.views>=2,again=m.views===1,short=again&&f.balance<2
- return `<section class="panel movie-card child-movie">${art('cinema')}<div><h3>${esc(m.name)}</h3><b>${t(done?'movieClosed':short?'movieNeed':again?'movieAgain':'movieFirst')}</b></div>
- ${done?icon('check'):btn('movieOpen',icon('play')+t('movieWatch')+(again?star()+star():''),'primary',short?'disabled':'')}</section>`
+ const ask=again&&!m.replayApproved
+ const message=done?'movieClosed':!again?'movieFirst':pending?'movieWaiting':declined?'movieDeclined':short?'movieNeed':ask?'movieAgain':'movieReady'
+ const control=done?icon('check'):pending?icon('clock'):declined?icon('lock'):
+  btn(ask?'movieAsk':'movieOpen',icon(ask?'heart':'play')+t(ask?'movieAsk':'movieWatch')+(again?star()+star():''),'primary',short?'disabled':'')
+ return `<section class="panel movie-card child-movie">${art('cinema')}<div><h3>${esc(m.name)}</h3><b>${t(message)}</b></div>
+ ${control}</section>`
 }
 export function movieEditor(){
  return `<form data-form="movieEdit">

@@ -29,3 +29,45 @@ test('Only parents edit the one video. Replacing or removing it does not restore
  assert.notEqual(view.movie.revision,revision)
  assert.equal(view.movieHistory,undefined)
 })
+
+test('Paid replay requires a matching adult decision and neither asking nor approval spends stars',()=>{
+ const {data:f,now}=demo()
+ f.balance=3
+ const act=(action,role='adult',rid=crypto.randomUUID())=>apply(f,action,role,'actor',now,rid)
+ act({op:'movieSet',revision:0,id,name:'Clip'})
+ const revision=f.movie.revision
+ const ask={op:'movieRequest',revision}
+ assert.throws(()=>act(ask,'child'),/EXPIRED/)
+ f.movie.views=1
+ f.movieHistory={[id]:1}
+ const child=()=>childView(f,now)
+ assert.match(moviePanel(child()),/data-do="movieAsk"/)
+ f.balance=1
+ assert.throws(()=>act(ask,'child'),/INSUFFICIENT_STARS/)
+ f.balance=3
+ const before=structuredClone(f)
+ act({...ask,replayApproved:true},'child','req')
+ assert.deepEqual({...f,help:before.help},before)
+ assert.equal(child().movie.requestState,'pending')
+ assert.doesNotMatch(moviePanel(child()),/movieOpen|movieApprove|movieAsk/)
+ assert.match(moviePanel(f,true),/movieApprove:req:pending/)
+ assert.throws(()=>act(ask,'child'),/PENDING/)
+ const approval={op:'movieDecision',request:'req',value:'approve',state:'pending'}
+ assert.throws(()=>act(approval,'child'),/FORBIDDEN/)
+ assert.throws(()=>act({...approval,request:'old'}),/ALREADY_REVIEWED/)
+ act({...approval,value:'decline'})
+ assert.equal(child().movie.requestState,'declined')
+ assert.doesNotMatch(moviePanel(child()),/movieOpen/)
+ assert.throws(()=>act(approval),/ALREADY_REVIEWED/)
+ assert.equal(act({...approval,state:'declined'}),null)
+ assert.equal(child().movie.replayApproved,true)
+ assert.match(moviePanel(child()),/movieOpen/)
+ assert.equal(f.balance,3)
+ assert.throws(()=>act(approval),/ALREADY_REVIEWED/)
+ act({op:'movieSet',revision:1,id:null})
+ act({op:'movieSet',revision:2,id,name:'Same clip'})
+ assert.equal(f.movie.views,1)
+ assert.equal(f.movie.replayApproved,undefined)
+ assert.throws(()=>act(ask,'child'),/EXPIRED/)
+ assert.match(moviePanel(child()),/movieAsk/)
+})

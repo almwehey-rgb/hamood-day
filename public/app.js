@@ -138,6 +138,7 @@ function describeTap(el){
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
  if(op==='emotion')return speak(moodSpeech(v,t,lang))
+ if(op==='movieAsk')return speak(t('movieAsk'))
  if(op==='movieOpen'&&f().movie?.views===1)return speak(t('movieConfirm'))
  if(op==='guestListen'||op==='page'&&v==='extrasTitle'&&!state.voices?.length)return speak(txt(guestTask))
  if(lang==='ar'){
@@ -429,6 +430,7 @@ function watchMovie(confirmed){
  const m=f().movie
  if(!movieEnabled||!m||state.role!=='child'||m.views>=2)throw Error('EXPIRED')
  if(!navigator.onLine||offline)throw Error('OFFLINE')
+ if(m.views===1&&m.replayApproved!==true)throw Error('movieWaiting')
  if(m.views===1&&f().balance<2)throw Error('INSUFFICIENT_STARS')
  if(m.views===1&&!confirmed){
   pop('movieConfirm',`<p>${esc(m.name)}</p><p>${t('movieCost')}</p>`+btn('movieReplay',star()+star()+t('movieAgain'),'primary')+btn('closeModal',t('cancel'),'soft'))
@@ -449,6 +451,7 @@ function watchMovie(confirmed){
   const result=state.demo?{views:m.views+1,balance:f().balance-(m.views?2:0)}:await api(payload)
   if(scope!==state.session||m.revision!==f().movie?.revision)return
   f().movie.views=result.views
+  delete f().movie.replayApproved
   f().balance=result.balance
   if(state.demo){
    f().movieHistory={...f().movieHistory,[m.id]:result.views}
@@ -506,6 +509,10 @@ async function click(action){
  case 'movieEdit':pop('movieSet',movieEditor());break
  case 'movieRemove':confirmBox('movieRemove',esc(f().movie.name),'movieDelete');break
  case 'movieDelete':await act({op:'movieSet',id:null,revision:f().movieRevision||0});break
+ case 'movieAsk':await act({op:'movieRequest',revision:f().movie.revision},'movieWaiting');break
+ case 'movieApprove':case 'movieDecline':
+  await act({op:'movieDecision',request:v,state:w,value:op==='movieApprove'?'approve':'decline'},op==='movieApprove'?'movieAllowed':'movieDeclined')
+  break
  case 'movieOpen':watchMovie(false);break
  case 'movieReplay':watchMovie(true);break
  case 'guestListen':break

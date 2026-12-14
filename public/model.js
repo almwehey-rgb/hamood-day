@@ -35,7 +35,8 @@ const time=n=>Number.isInteger(n)&&n>=0&&n<1440
 const unique=rows=>rows.every(x=>valid(x.id,50)&&/^[\w-]+$/.test(x.id))&&new Set(rows.map(x=>x.id)).size===rows.length
 // Guest reports share the child request inbox. The ledger is still adult-only.
 export const guestReport=(f,date)=>f.help.find(h=>h.type==='guest'&&h.date===date)
-export const movieCues=['شغّل المقطع','تبي تستخدم نجمتين عشان تشوفه مرة ثانية؟','أشوفه مرة ثانية بنجمتين']
+export const movieRequest=f=>f.help?.find(h=>h.type==='movieRequest'&&h.revision===f.movie?.revision)
+export const movieCues=['شغّل المقطع','أطلب من أهلي','ناطر موافقة أهلي','تبي تستخدم نجمتين عشان تشوفه مرة ثانية؟','أشوفه مرة ثانية بنجمتين']
 export const guestTask={ar:'أسلّم على الرياييل',en:'Greet our guests'}
 export const morningSteps=[
  {id:'dress',ar:'ألبس ملابسي',en:'Get dressed',emoji:'👕'},
@@ -239,6 +240,12 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(x,'EXPIRED');assert(!x.options?.length||x.choice,'CHOOSE')
     if(['open','needs_help','withdrawn'].includes(x.state)){x.state=x.goal?'pending':'done';x.request=request;x.sent=now}
     break}
+   case 'movieRequest':{
+    assert(f.movie?.views===1&&a.revision===f.movie.revision,'EXPIRED')
+    assert(!f.movie.replayApproved&&!movieRequest(f),'PENDING')
+    assert(f.balance>=2,'INSUFFICIENT_STARS')
+    f.help.push({type:'movieRequest',revision:a.revision,request,at:now,state:'pending'})
+    break}
    case 'guestDone':{
     assert(a.date===date,'EXPIRED')
     const old=guestReport(f,date)
@@ -296,6 +303,18 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      f.days[date]=past.concat(future.map(x=>occurrence(x,c,date)))
     }
     f.exceptions[a.date]=a.rows;f.version++;break}
+   case 'movieDecision':{
+    const pending=movieRequest(f)
+    assert(f.movie?.views===1&&pending&&pending.request===a.request&&pending.state===a.state,'ALREADY_REVIEWED')
+    assert(a.value==='approve'||a.value==='decline'&&pending.state==='pending')
+    if(a.value==='approve'){
+     f.movie.replayApproved=true
+     f.help.splice(f.help.indexOf(pending),1)
+    }else{
+     pending.state='declined'
+     pending.closed=true
+    }
+    break}
    case 'movieSet':{
     assert((f.movieRevision||0)===a.revision,'STALE_VERSION')
     if(a.id===null)delete f.movie
@@ -304,6 +323,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      const views=Object.hasOwn(f.movieHistory||{},a.id)?f.movieHistory[a.id]:0
      f.movie={id:a.id,name:a.name.trim(),views,revision:request}
     }
+    f.help=f.help.filter(h=>h.type!=='movieRequest')
     delete f.lastMovieStart
     f.movieRevision=(f.movieRevision||0)+1
     break}
@@ -325,7 +345,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(a.value==='approved')money('earn',1,x.key)
     if(a.value==='needs_help')x.assisted=true
     x.state=a.value;x.by=actor;x.reviewed=now;break}
-   case 'close':{const h=f.help.find(x=>x.type!=='guest'&&x.id===a.id);assert(h);h.closed=true;break}
+   case 'close':{const h=f.help.find(x=>!['guest','movieRequest'].includes(x.type)&&x.id===a.id);assert(h);h.closed=true;break}
    case 'boxPlan':{
     assert(a.date===date,'EXPIRED')
     assert(a.revision===(f.boxRevision||0),'STALE_VERSION')
@@ -366,7 +386,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
    default:throw Error('FORBIDDEN')
   }
  }
- if(adult)f.audit=[{actor,op:a.op,at:now,object:a.key||a.id||'',value:a.value&&['order','review'].includes(a.op)?a.value:''},...f.audit].slice(0,250)
+ if(adult)f.audit=[{actor,op:a.op,at:now,object:a.key||a.id||'',value:a.value&&['order','review','movieDecision'].includes(a.op)?a.value:''},...f.audit].slice(0,250)
  return entry
 }
 function forChild({by,request,reviewed,assisted,steps,...x}){
@@ -376,7 +396,7 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,feeling,movie:f.movie,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

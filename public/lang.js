@@ -3,7 +3,16 @@ movieSet|مقطع حمود|Family video
 movieAdd|إضافة مقطع|Add a video
 movieChange|تبديل المقطع|Change video
 movieRemove|إزالة المقطع|Remove video
-movieHint|اختَر مقطع يوتيوب واحد مناسب لحمود. أول مشاهدة مجانًا، والثانية بنجمتين، بعدها يتقفل. رجوع نفس المقطع ما يصفّر المشاهدات.|Choose one suitable YouTube video. First play is free, second costs two stars, then it locks. Adding it back retains the play count.
+movieHint|اختَر مقطع يوتيوب واحد مناسب لحمود. أول مشاهدة مجانًا، والثانية بنجمتين بعد موافقتكم، بعدها يتقفل. رجوع نفس المقطع ما يصفّر المشاهدات.|Choose one suitable YouTube video. First play is free, second costs two stars with parental approval, then it locks. Adding it back retains the play count.
+movieRequest|طلب إعادة المقطع|Replay request
+movieDecision|قرار إعادة المقطع|Replay decision
+movieAsk|أطلب من أهلي|Ask my parents
+movieWaiting|ناطر موافقة أهلي|Waiting for a parent
+movieDeclined|مو الحين|Not now
+movieApprove|أوافق على استخدام نجمتين|Approve two stars
+movieReview|حمود يبي يشوف المقطع مرة ثانية. تنخصم نجمتين بس لما يبدأ التشغيل.|Replay requested. Two stars will be spent only when playback starts.
+movieAllowed|تمت الموافقة. تنخصم نجمتين عند التشغيل.|Approved. Two stars will be spent when playback starts.
+movieReady|وافقوا أهلي! أقدر أعيده بنجمتين|Approved! Replay for two stars
 movieURL|رابط يوتيوب|YouTube link
 movieName|اسم المقطع|Video title
 movieInvalid|حط رابط يوتيوب لمقطع واحد، مو قناة أو قائمة تشغيل.|Use a YouTube video link, not a channel or playlist.
