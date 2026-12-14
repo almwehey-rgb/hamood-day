@@ -75,6 +75,7 @@ dialog audio{width:100%;margin-block:14px}
 .console-cue{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff2cf;border:1px solid #eed28c;border-radius:18px;margin-bottom:18px;padding:15px;color:#654208}
 .console-cue b{flex:1 1 165px}
 .options.mood-picker{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.voice-note{display:block;text-align:center;color:var(--muted);font-size:13px;margin-top:16px}
 .mood-picker button{padding:9px 3px;gap:4px;font-size:16px}
 .mood-picker .expression,.mood-advice .expression{display:inline-grid;place-items:center;width:72px;max-width:100%;aspect-ratio:1;font-size:46px;line-height:1}
 .child [data-say],.mood-advice{cursor:pointer}

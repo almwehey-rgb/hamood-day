@@ -40,6 +40,7 @@ day|يومي|My day
 rewards|مكافآتي|Rewards
 parent|للأهل|Parents
 sound|اسمع|Listen
+voiceNote|صوت المساعد مولّد بالذكاء الاصطناعي من OpenAI|The guide uses an AI-generated voice from OpenAI
 mute|كتم الصوت|Mute
 hi|هلا|Hi
 myStars|نجومي|My stars

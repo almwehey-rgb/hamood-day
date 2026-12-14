@@ -1,5 +1,6 @@
 import {fallbackIcon,isBadge} from './badges.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
+import {narration,playNarration,stopNarration} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
 import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
@@ -32,13 +33,17 @@ function pop(label,body){
  modal.scrollTop=0
 }
 function confirmBox(key,info,action){pop(key,`<p>${info}</p>${btn(action,t('confirm'),'primary')}`)}
-function hush(){window.speechSynthesis?.cancel()}
-function speak(text,locale=lang){
+function hush(){stopNarration();window.speechSynthesis?.cancel()}
+function speak(text,locale=lang,ids){
  if(!text||modal.querySelector('audio'))return
+ hush()
+ if(locale==='ar')return playNarration(ids||narration(text),()=>deviceSpeech(text,locale))
+ deviceSpeech(text,locale)
+}
+function deviceSpeech(text,locale){
  try{
   const synth=window.speechSynthesis
   if(!synth||!window.SpeechSynthesisUtterance)return
-  hush()
   const u=new SpeechSynthesisUtterance(spokenText(text,locale))
   u.lang=locale==='ar'?'ar-KW':'en-US';u.rate=locale==='ar'?.84:.9
   const v=deviceVoice(synth.getVoices(),locale)
@@ -58,6 +63,19 @@ function describeTap(el){
  if(op==='emotion')return speak(moodSpeech(v,t,lang))
  if(op==='page'&&v==='extrasTitle'&&!state.voices?.length)return speak(t(v)+'. '+t('voiceChildEmpty'))
  if(lang==='ar'){
+  const say=(...ids)=>speak(label||t('sound'),lang,ids)
+  if(el.matches('.child h1,.logo'))return say('welcome')
+  if(el.matches('.step-count'))return say('stars')
+  if(el.matches('.voice-item'))return say('voiceTask')
+  if(el.matches('.voice-tasks p'))return say(state.demo?'practice':'emptyVoice')
+  if(op==='pick'&&v==='avatar')return say(['one','two','three','four','five'][avatarList().indexOf(+w)])
+  if(op==='pick'&&v==='color')return say(['green','blue','red','purple'][+w])
+  if(op==='wizard')return say(['avatar','color','number','language','voice','goal'][+v])
+  if(op==='choice')return say(v)
+  if(op==='target'||op==='request')return say(op==='target'?'choosePrize':'request',...narration(f().config.rewards.find(r=>r.id===v)?.ar||''))
+  if(op==='done'&&today().current?.options.length&&!today().current.choice)return say('choices')
+  if(op==='voiceLogin'||op==='auth'||op==='demoParent')return say('voiceLogin')
+  if(op==='page'&&v==='home')return speak(app.querySelector('.scene')?.dataset.say||[t('home'),today().current?.ar].filter(Boolean).join('. '))
   if(el.classList.contains('balance'))return speak(f().balance?'عِنْدَك '+stars(f().balance):'يَلّا نِجْمَع نُجوم!')
   if(op==='step')return speak(label.split('.')[0]+'. خَلّ ماما أو بابا يشوفونها.')
   if(op==='done'&&isConsole(today().current))return speak(kuwaitiTap('handoff'))
@@ -335,8 +353,11 @@ async function click(action){
   await api({op:'voice',action,id:v,revision:+w,session:state.session})
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}`);else{mode='login';render()}break
- case 'voice':speak(document.querySelector('main').innerText);if(!p.sound)await changeProfile({sound:true});break
- case 'read':speak(modal.querySelector('.mood-advice')?.dataset.say||modal.innerText);break
+ case 'voice':{
+  const summary=app.querySelector('.scene')?.dataset.say||kuwaitiTap('page:'+page)||t('home')
+  speak(lang==='ar'?summary:document.querySelector('main').innerText)
+  if(!p.sound)await changeProfile({sound:true});break}
+ case 'read':speak(modal.querySelector('.mood-advice')?.dataset.say||(lang==='ar'?modal.querySelector('h2').innerText:modal.innerText));break
  case 'picture':choosePicture();break
  case 'avatar':await changeProfile({avatar:+v});break
  case 'removePhoto':confirmBox('removePhoto',t('photoNotice'),'confirmRemovePhoto');break
@@ -510,7 +531,7 @@ setInterval(()=>{
   const ms=remaining(current,now(),f().config.zone)
   if(!el.contains(document.activeElement))el.innerHTML=timer(current,now(),f().config.zone)
   if(!isConsole(current)&&f().profile.sound&&current.remind&&ms<=current.remind*60000&&reminder!==current.key+!!ms){
-   reminder=current.key+!!ms;speak(ms?el.innerText:t('ended'))
+   reminder=current.key+!!ms;speak(ms?el.innerText:t('ended'),lang,ms?['remaining']:['ended'])
   }
  }
 },1000)

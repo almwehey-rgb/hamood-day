@@ -136,5 +136,6 @@ export function childPage(s,page,now){
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
  ${page==='extrasTitle'?voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
  ${(page==='home'||page==='day')&&s.voices?.length&&!s.demo?voiceTasks(s):''}
- ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}</main>`
+ ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}
+ <small class="voice-note">${t('voiceNote')}</small></main>`
 }
