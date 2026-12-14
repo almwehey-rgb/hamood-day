@@ -1,3 +1,4 @@
+import {moviePanel} from './movie.js'
 import {designerPanel} from './designer.js'
 import {isBadge,isPicture,rewardIcon} from './badges.js'
 import {familyBox} from './box.js'
@@ -134,7 +135,7 @@ export function adultPage(s,page,now){
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
  ${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${rows.length?btn('flex',t('flex'),'primary'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
- ${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
+ ${moviePanel(f,true)}${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${familyBox(f,date,rows)}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
@@ -143,5 +144,5 @@ export function adultPage(s,page,now){
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
  ${s.hasArt&&!s.demo?'<p class="muted" role="status" id="autoVoice"></p>':''}
  ${page==='dashboard'||page==='people'?deviceSummary(s):''}
- ${({dashboard,extrasTitle:()=>guestPanel(s,now,true)+voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
+ ${({dashboard,extrasTitle:()=>moviePanel(f,true)+guestPanel(s,now,true)+voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
 }

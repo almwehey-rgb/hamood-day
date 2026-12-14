@@ -216,3 +216,11 @@ form[data-form^="rewardEdit:"]{grid-template-columns:minmax(0,1fr)}
 .guest-task h3{margin:0}
 .guest-task .row span{display:flex;align-items:center;gap:5px}
 .guest-task .row{flex-wrap:wrap}
+
+.movie-card .row,.child-movie{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.movie-card .tile{flex:none;width:70px;height:70px}
+.movie-card h3{margin:0}
+.child-movie>div{flex:1;min-width:150px}
+dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
+.movie-frame{background:#112a39;border-radius:12px;margin-block:12px;overflow:hidden}
+.movie-frame iframe{display:block;border:0;width:100%;aspect-ratio:16/9;min-height:200px}

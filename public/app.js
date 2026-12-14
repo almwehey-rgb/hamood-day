@@ -2,15 +2,16 @@ import {setupDesigner} from './designer.js'
 import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {boxSettings,album,lockedBox,reveal} from './box.js'
+import {attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
 import {openFlex} from './flex.js'
-import {guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
+import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
 import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
-import {icon} from './icons.js'
+import {icon,star} from './icons.js'
 import {childPage,btn,esc,txt,art,emotion,player,timer,symbol,title,installButton} from './ui.js'
 import {adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
@@ -88,8 +89,16 @@ function flash(msg){
  if(modal.open)modal.append(message);else document.body.append(message)
  notice=setTimeout(()=>message.textContent='',4400)
 }
-function close(){clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
+let activeMovie
+function stopMovie(){
+ if(!activeMovie)return
+ activeMovie.dispose()
+ clearInterval(activeMovie.poll)
+ activeMovie=null
+}
+function close(){stopMovie();clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
 function pop(label,body){
+ stopMovie()
  clearVoice()
  message.textContent=''
  if(modal.contains(message))document.body.append(message)
@@ -129,6 +138,7 @@ function describeTap(el){
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
  if(op==='emotion')return speak(moodSpeech(v,t,lang))
+ if(op==='movieOpen'&&f().movie?.views===1)return speak(t('movieConfirm'))
  if(op==='guestListen'||op==='page'&&v==='extrasTitle'&&!state.voices?.length)return speak(txt(guestTask))
  if(lang==='ar'){
   const say=(...ids)=>speak(label||t('sound'),lang,ids)
@@ -192,10 +202,11 @@ function syncVoices(s){
  const enabled=!s.demo&&s.hasArt
  const rows=Object.values(s.data.days||{}).flat()
  const labels=enabled&&s.role==='child'?[guestTask,...rows,...rows.map(r=>r.goal),...s.data.config.rewards,...s.data.orders.map(o=>o.reward)].map(r=>r?.ar):[]
+ if(enabled&&s.role==='child'&&s.data.movie)labels.push(...movieCues)
  useFamilyVoices(enabled?s.session:'',labels,title=>api({op:'narration',action:'listen',title,session:s.session}))
  if(!enabled||s.role!=='adult'){jobKey='';voiceState='';return}
  if(s.data.pauseSpeech){jobKey='';voiceState='speechOff';return}
- const current=s.session+'-'+s.data.version
+ const current=s.session+'-'+s.data.version+'-'+(s.data.movieRevision||0)
  if(offline||(current===jobKey&&Date.now()<pendingUntil))return
  jobKey=current;pendingUntil=Infinity
  const request=(action,title)=>api({op:'narration',action,title,session:s.session})
@@ -414,6 +425,46 @@ function selectPage(k){
  if(k==='extrasTitle'||page==='extrasTitle')history.replaceState(null,'',k==='extrasTitle'?'/?tasks=voice':'/')
  close();dirty=false;edit.config=null;page=k;render();window.scrollTo(0,0)
 }
+function watchMovie(confirmed){
+ const m=f().movie
+ if(!movieEnabled||!m||state.role!=='child'||m.views>=2)throw Error('EXPIRED')
+ if(!navigator.onLine||offline)throw Error('OFFLINE')
+ if(m.views===1&&f().balance<2)throw Error('INSUFFICIENT_STARS')
+ if(m.views===1&&!confirmed){
+  pop('movieConfirm',`<p>${esc(m.name)}</p><p>${t('movieCost')}</p>`+btn('movieReplay',star()+star()+t('movieAgain'),'primary')+btn('closeModal',t('cancel'),'soft'))
+  return
+ }
+ pop('movieSet',`<h3>${esc(m.name)}</h3><div class="movie-frame"></div><small>${t('movieCost')}</small>`)
+ const scope=state.session,playback=crypto.randomUUID()
+ const finish=reason=>{
+  if(activeMovie?.playback!==playback)return
+  close()
+  if(reason)flash(t(reason))
+  if(!state.demo)refresh()
+ }
+ const begin=async()=>{
+  if(scope!==state.session||m.revision!==f().movie?.revision)throw Error('EXPIRED')
+  hush()
+  const payload={op:'movieStart',session:scope,id:m.id,revision:m.revision,views:m.views,confirmed,playback}
+  const result=state.demo?{views:m.views+1,balance:f().balance-(m.views?2:0)}:await api(payload)
+  if(scope!==state.session||m.revision!==f().movie?.revision)return
+  f().movie.views=result.views
+  f().balance=result.balance
+  if(state.demo){
+   f().movieHistory={...f().movieHistory,[m.id]:result.views}
+   put('demo',{...state,saved:Date.now()})
+  }
+  render()
+ }
+ const dispose=attachMovie(modal.querySelector('.movie-frame'),m.id,begin,finish)
+ const poll=state.demo?null:setInterval(async()=>{
+  try{
+   const result=await api({op:'movieStatus',session:scope})
+   if(result.revision!==m.revision)finish('EXPIRED')
+  }catch{finish('OFFLINE')}
+ },12000)
+ activeMovie={dispose,poll,playback}
+}
 async function click(action){
  const [op,v,w]=action.split(':')
  if(op==='installApp')return installApp()
@@ -452,6 +503,11 @@ async function click(action){
   if(dirty){flash(t('flexDraft'));break}
   openFlex(f(),now,pop);break
  case 'page':selectPage(v);break
+ case 'movieEdit':pop('movieSet',movieEditor());break
+ case 'movieRemove':confirmBox('movieRemove',esc(f().movie.name),'movieDelete');break
+ case 'movieDelete':await act({op:'movieSet',id:null,revision:f().movieRevision||0});break
+ case 'movieOpen':watchMovie(false);break
+ case 'movieReplay':watchMovie(true);break
  case 'guestListen':break
  case 'guestDone':await act({op,date:v},'waitingStep');break
  case 'guestReview':confirmBox('guestConfirm',t('guestHint'),'guestApprove:'+v);break
@@ -643,6 +699,10 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'movieEdit':{
+  const id=movieId(d.url)
+  if(!id)throw Error('movieInvalid')
+  await act({op:'movieSet',id,name:d.name.trim(),revision:f().movieRevision||0});break}
  case 'flex':await act(el.flexAction(),'flexSaved');break
  case 'boxPlan':
   await act({op,date:d.todayDate,revision:+d.revision,goal:+d.goal,today:+(d.today??-1),tomorrow:+d.tomorrow,
@@ -717,7 +777,7 @@ async function run(fn){
  }finally{busy=false}
 }
 modal.addEventListener('cancel',()=>close())
-window.addEventListener('pagehide',()=>{hush();clearVoice()})
+window.addEventListener('pagehide',()=>{stopMovie();hush();clearVoice()})
 document.addEventListener('play',e=>{if(e.target.matches('audio'))hush()},true)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&modal.querySelector('[data-form="voiceTask"],[data-form="greet"],.device-panel,[data-form="unlock"]'))close()

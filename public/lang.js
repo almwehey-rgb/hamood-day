@@ -1,4 +1,23 @@
 const catalog=`
+movieSet|مقطع حمود|Family video
+movieAdd|إضافة مقطع|Add a video
+movieChange|تبديل المقطع|Change video
+movieRemove|إزالة المقطع|Remove video
+movieHint|اختَر مقطع يوتيوب واحد مناسب لحمود. أول مشاهدة مجانًا، والثانية بنجمتين، بعدها يتقفل. رجوع نفس المقطع ما يصفّر المشاهدات.|Choose one suitable YouTube video. First play is free, second costs two stars, then it locks. Adding it back retains the play count.
+movieURL|رابط يوتيوب|YouTube link
+movieName|اسم المقطع|Video title
+movieInvalid|حط رابط يوتيوب لمقطع واحد، مو قناة أو قائمة تشغيل.|Use a YouTube video link, not a channel or playlist.
+movieError|ما قدرنا نشغّل هالمقطع داخل الموقع. تأكد من الاتصال واختَر فيديو يسمح بالتضمين.|Playback unavailable. Check your connection and choose a video that allows embedding.
+moviePrivacy|المشغّل من YouTube وقد يعرض إعلانات وروابط. جرّب المقطع قبل ما تضيفه.|YouTube may show ads and links. Preview the video before adding it.
+movieFirst|أشوف المقطع مجانًا|Watch for free
+movieAgain|أشوفه مرة ثانية بنجمتين|Watch again for two stars
+movieConfirm|تبي تستخدم نجمتين عشان تشوفه مرة ثانية؟|Spend two stars to watch again?
+movieWatch|شغّل المقطع|Play video
+movieClosed|خلصت المشاهدتين|Both plays used
+movieNeed|الإعادة تحتاج نجمتين|Replay needs two stars
+movieCost|المشاهدة تنحسب مع أول تشغيل حتى لو سكّرت قبل النهاية.|A play counts when playback starts, even if you close it early.
+movieUsed|عدد المشاهدات|Plays used
+moviePending|التشغيل ينتظر تفعيل وسم الأطفال عند Google.|Playback is pending child-directed designation with Google.
 flex|وقت مرن لليوم|Flexible time today
 flexIntro|عدّل النشاط الحالي أو اختَر نشاط فات حمود وهو نايم. التغيير لليوم بس، وباجر يرجع الجدول المعتاد.|Adjust the current activity or resume one missed during a nap. The usual routine returns tomorrow.
 flexPick|نكمّل من|Resume from

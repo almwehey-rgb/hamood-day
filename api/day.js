@@ -109,6 +109,18 @@ export default async function handler(req,res){
    return send(result)
   }
   const picture=(session,args)=>post('/rest/v1/rpc/hamood_reward_picture',{p:{...args,token,session}},{'x-hamood-key':gateway})
+  if(op==='movieStatus'){
+   const s=await rpc('read')
+   assert(s.role==='child'&&b.session===s.session,'FORBIDDEN')
+   return send({revision:s.data.movie?.revision||null})
+  }
+  if(op==='movieStart'){
+   const {id,session,revision,playback,views,confirmed}=b
+   assert(typeof id==='string'&&/^[a-zA-Z0-9_-]{11}$/.test(id))
+   assert(typeof session==='string'&&typeof revision==='string'&&[0,1].includes(views))
+   assert(typeof playback==='string'&&/^[0-9a-f-]{36}$/.test(playback))
+   return send(await post('/rest/v1/rpc/hamood_movie_start',{p:{token,id,session,revision,playback,views,confirmed:confirmed===true}},{'x-hamood-key':gateway}))
+  }
   if(op==='rewardPicture'){
    const s=await rpc('read')
    assert(s.role==='adult'&&b.session===s.session,'FORBIDDEN')
@@ -226,7 +238,7 @@ export default async function handler(req,res){
     const before=JSON.stringify(data)
     prepare(data,now)
     if(JSON.stringify(data)!==before){await rpc('prepare',{rev,data});state.rev++}
-    const hasArt=!!data.artKey,hasPhoto=!!data.photo;delete data.artKey;delete data.photo
+    const hasArt=!!data.artKey,hasPhoto=!!data.photo;delete data.artKey;delete data.photo;delete data.lastMovieStart;delete data.movieHistory
     if(role==='child')return send({...features,role,now,hasArt,hasPhoto,voices:state.voices,session:state.session,rev:state.rev,data:childView(data,now)})
     delete state.email
     return send({...state,...features,hasArt,hasPhoto,now})
@@ -256,7 +268,7 @@ export default async function handler(req,res){
    const check=await login(state.email,b.password)
    assert(check.user.id===actor,'FORBIDDEN')
    await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:apiKey,Authorization:'Bearer '+check.access_token}})
-   if(op==='export')return send({data:{...data,artKey:undefined,photo:undefined},ledger:state.ledger,members:state.members,history:state.history})
+   if(op==='export')return send({data:{...data,artKey:undefined,photo:undefined,lastMovieStart:undefined},ledger:state.ledger,members:state.members,history:state.history})
    if(op==='invite')assert(typeof b.email==='string'&&/^\S+@\S+\.\S+$/.test(b.email)&&b.email.length<=254)
    await rpc(op,{id:b.id,confirm:b.confirm,reauth:actor,invite:newToken,emailHash:op==='invite'?hash(b.email.trim().toLowerCase()):null})
    if(['delete','transfer'].includes(op))setCookie('',0)

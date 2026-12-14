@@ -35,6 +35,7 @@ const time=n=>Number.isInteger(n)&&n>=0&&n<1440
 const unique=rows=>rows.every(x=>valid(x.id,50)&&/^[\w-]+$/.test(x.id))&&new Set(rows.map(x=>x.id)).size===rows.length
 // Guest reports share the child request inbox. The ledger is still adult-only.
 export const guestReport=(f,date)=>f.help.find(h=>h.type==='guest'&&h.date===date)
+export const movieCues=['شغّل المقطع','تبي تستخدم نجمتين عشان تشوفه مرة ثانية؟','أشوفه مرة ثانية بنجمتين']
 export const guestTask={ar:'أسلّم على الرياييل',en:'Greet our guests'}
 export const morningSteps=[
  {id:'dress',ar:'ألبس ملابسي',en:'Get dressed',emoji:'👕'},
@@ -295,6 +296,17 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      f.days[date]=past.concat(future.map(x=>occurrence(x,c,date)))
     }
     f.exceptions[a.date]=a.rows;f.version++;break}
+   case 'movieSet':{
+    assert((f.movieRevision||0)===a.revision,'STALE_VERSION')
+    if(a.id===null)delete f.movie
+    else{
+     assert(typeof a.id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(a.id)&&valid(a.name))
+     const views=Object.hasOwn(f.movieHistory||{},a.id)?f.movieHistory[a.id]:0
+     f.movie={id:a.id,name:a.name.trim(),views,revision:request}
+    }
+    delete f.lastMovieStart
+    f.movieRevision=(f.movieRevision||0)+1
+    break}
    case 'guestReview':{
     assert(a.date===date||/^\d{4}-\d\d-\d\d$/.test(a.date)&&a.date<date,'EXPIRED')
     const old=guestReport(f,a.date)
@@ -364,7 +376,7 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,feeling,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,feeling,movie:f.movie,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

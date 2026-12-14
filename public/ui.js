@@ -1,4 +1,5 @@
 import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
+import {moviePanel} from './movie.js'
 import {greetingPanel} from './companion.js'
 import {dailyBox} from './box.js'
 import {guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
@@ -160,6 +161,7 @@ export function childPage(s,page,now){
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
  ${page==='home'||page==='extrasTitle'?greetingPanel(s):''}
  ${page==='extrasTitle'?guestPanel(s,now)+voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
+ ${page==='home'||page==='extrasTitle'?moviePanel(f):''}
  ${(page==='home'||page==='day')&&s.voices?.length&&!s.demo?voiceTasks(s):''}
  ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}
  <small class="voice-note">${t('voiceNote')}</small></main>`
