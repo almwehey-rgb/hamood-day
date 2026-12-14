@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {validate,defaults} from '../public/model.js'
-import {applyNap} from '../public/adult.js'
+import {applyNap,startEdit,trainForm,rowForm,adultPage} from '../public/adult.js'
 import {demo} from '../public/demo.js'
 import {childPage} from '../public/ui.js'
 import {language} from '../public/lang.js'
@@ -27,6 +27,15 @@ test('Both directions and the child screens render without an invalid label',()=
   }
  }
  }finally{language('ar');delete global.document}
+})
+test('PS5 is available in the editor and validated for existing rewards',()=>{
+ const s=demo();s.data.config.rewards[0].icon='ps5'
+ validate(s.data.config)
+ startEdit(s.data,'2026-12-14')
+ assert.match(trainForm(false,0),/value="ps5" selected/)
+ assert.match(rowForm(0),/data-do="ps5"/)
+ assert.match(childPage(s,'home',s.now),/ps5.png/)
+ assert.match(adultPage(s,'dashboard',s.now),/data-do="picture"/)
 })
 test('Optional nap appears in both schedules without duplicating a slot',()=>{
  const c=defaults();Object.assign(c,{nap:true,napStart:840,napEnd:870})

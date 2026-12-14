@@ -3,7 +3,7 @@ import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon} from './icons.js'
 import {childPage,btn,esc,txt,art,emotion,player,timer,symbol,title} from './ui.js'
-import {adultPage,authView,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
+import {adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
 const query=new URLSearchParams(location.search),code=query.get('code')
 if(code)history.replaceState(null,'','/')
@@ -37,9 +37,11 @@ function speak(text){
  speechSynthesis.speak(u)
 }
 function render(values){
+ document.documentElement.style.removeProperty('--profile-photo')
  if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);return}
  const child=state.role==='child'
  document.documentElement.classList.toggle('personal',!!state.hasArt&&!state.demo&&!offline)
+ if(state.hasPhoto&&!state.demo&&!offline)document.documentElement.style.setProperty('--profile-photo','url("/api/day?image=photo&rev='+state.rev+'")')
  app.innerHTML=(offline?`<div class="offline">${t('offline')} ${btn('reload',t('reload'))}</div>`:'')+
  (child?childPage(state,page,now()):adultPage(state,page,now()))+
  (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>`:'')
@@ -129,12 +131,52 @@ async function act(action,msg='saved'){
  }
  if(msg)flash(t(msg))
 }
+const avatarList=()=>state.hasPhoto&&!state.demo?[4,0,1,2,3]:[0,1,2,3]
+function choosePicture(){
+ const p=f().profile
+ const avatars=avatarList().map((n,i)=>btn('avatar:'+n,player({...p,avatar:n}),n===p.avatar?'selected':'',`aria-label="${t('profileImage')} ${i+1}" aria-pressed="${p.avatar===n}"`)).join('')
+ const gallery=`<form data-form="photo">
+ <label>${t('gallery')}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+ <canvas class="photo-preview" width="256" height="256" hidden aria-label="${t('photoPreview')}"></canvas>
+ <span class="muted">${t('privateHint')}</span>
+ <button type="submit" class="primary" disabled>${t('save')}</button></form>
+ ${state.hasPhoto?btn('removePhoto',t('removePhoto'),'danger'):''}${activation(state)}`
+ pop('profileImage',`<div class="options avatar-options">${avatars}</div>${state.demo?`<p>${t('demoImage')}</p>${btn('auth:login',t('login'),'primary')}`:gallery}`)
+}
+async function previewPhoto(input){
+ const form=input.form,canvas=form.querySelector('canvas'),save=form.querySelector('[type=submit]')
+ const file=input.files[0]
+ save.disabled=true;canvas.hidden=true
+ if(!file)return
+ try{
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)throw Error()
+  const image=await createImageBitmap(file)
+  try{
+   if(input.files[0]!==file)return
+   const side=Math.min(image.width,image.height),ctx=canvas.getContext('2d')
+   ctx.fillStyle='white';ctx.fillRect(0,0,256,256)
+   ctx.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,256,256)
+   canvas.hidden=false;save.disabled=false
+  }finally{image.close()}
+ }catch{flash(t('PHOTO'))}
+}
+async function updatePhoto(canvas){
+ const body={op:'photo',session:state.session,version:f().version}
+ if(canvas){
+  if(canvas.hidden)throw Error('PHOTO')
+  for(const q of [.9,.8,.65,.5]){
+   body.jpeg=canvas.toDataURL('image/jpeg',q).split(',')[1]
+   if(body.jpeg.length<=49000)break
+  }
+ }else body.remove=true
+ await api(body);close();dirty=false;await sync();flash(t('saved'))
+}
 function wizard(i=0){
  if(i===0&&!profileDraft)profileDraft=structuredClone(f().profile)
  step=i
  const p=profileDraft,r=f().config.rewards.filter(x=>x.active)
  const list=[
- ['avatar','avatar',[0,1,2,3].map(n=>[n,player({...p,avatar:n})])],
+ ['avatar','avatar',avatarList().map(n=>[n,player({...p,avatar:n})])],
  ['color','color',colors.map((c,n)=>[n,`<span class="shirt" style="--shirt:${c}">${p.number||''}</span>${t(['green','blue','red','purple'][n])}`])],
  ['number','number',[[0,t('skip')],[7,'7'],[9,'9'],[10,'10']]],
  ['locale','language',[['ar','العربية'],['en','English']]],
@@ -173,6 +215,18 @@ async function click(action){
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}`);else{mode='login';render()}break
  case 'voice':if(!p.sound)await changeProfile({sound:true});speak(document.querySelector('main').innerText);break
  case 'read':speak(modal.innerText);break
+ case 'picture':choosePicture();break
+ case 'avatar':await changeProfile({avatar:+v});break
+ case 'removePhoto':confirmBox('removePhoto',t('photoNotice'),'confirmRemovePhoto');break
+ case 'confirmRemovePhoto':await updatePhoto();break
+ case 'ps5':{
+  const sel=modal.querySelector('select[name=icon]')
+  sel.value='ps5';sel.dispatchEvent(new Event('change',{bubbles:true}))
+  const el=sel.form
+  if(el.dataset.form.startsWith('rewardEdit:')&&!el.elements.ar.value.trim()&&!el.elements.en.value.trim()){
+   el.elements.ar.value='وقت البلايستيشن';el.elements.en.value='PS5 time'
+  }
+  break}
  case 'profile':profileDraft=null;wizard();break
  case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
  case 'wizard':wizard(+v);break
@@ -233,10 +287,11 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'photo':await updatePhoto(el.querySelector('canvas'));break
  case 'enableArt':{
   if(!(d.key instanceof File)||d.key.size>100)throw Error('KEY')
   await api({op,session:state.session,key:(await d.key.text()).trim()})
-  dirty=false;await sync();flash(t('artOn'));break}
+  close();dirty=false;await sync();choosePicture();flash(t('artOn'));break}
  case 'secure':{
   const r=await api({op:v,id:w,...d})
   close()
@@ -267,6 +322,10 @@ async function run(fn){
   else flash(t(e.message==='UNCONFIGURED'?'OFFLINE':e.message))
  }finally{busy=false}
 }
+modal.addEventListener('change',e=>{
+ if(e.target.name==='photo')previewPhoto(e.target)
+ if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
+})
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(()=>click(b.dataset.do))})
 document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
 app.addEventListener('input',e=>{if(!mode)dirty=true})

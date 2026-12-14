@@ -1,5 +1,5 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
-export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun']
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5']
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -77,9 +77,9 @@ export function slot(f,now,delay=0){
  while(f.orders.some(o=>o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
  return d
 }
-export function profile(p,c){
+export function profile(p,c,canUsePhoto=false){
  const {locale,avatar,color,number,sound,target,ready}=p
- assert(['ar','en'].includes(locale)&&[0,1,2,3].includes(avatar)&&[0,1,2,3].includes(color)&&[0,7,9,10].includes(number)&&typeof sound==='boolean')
+ assert(['ar','en'].includes(locale)&&([0,1,2,3].includes(avatar)||(avatar===4&&canUsePhoto))&&[0,1,2,3].includes(color)&&[0,7,9,10].includes(number)&&typeof sound==='boolean')
  assert(!target||c.rewards.some(x=>x.active&&x.id===target))
  return {locale,avatar,color,number,sound,target,ready:!!ready}
 }
@@ -96,7 +96,7 @@ export function apply(f,a,role,actor,now,request){
  const active=()=>{assert(current&&a.key===current.key,'EXPIRED');return current}
  if(a.op==='profile'){
   if(adult)same()
-  f.profile=profile(a.profile,c)
+  f.profile=profile(a.profile,c,!!f.photo)
  }else if(child){
   switch(a.op){
    case 'choice':{const x=active();assert(x.options.includes(a.value)&&x.state==='open','FORBIDDEN');x.choice=a.value;break}

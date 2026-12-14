@@ -34,6 +34,8 @@ node --test --test-isolation=none tests/*.test.js
 
 من حساب المالك اختر الأسرة والأجهزة ثم صور الأسرة الخاصة، وحدد ملف private/hamood-family.key من جهازك. لا تنسخ محتواه في محادثة ولا ترفعه للمستودع. سيستعمل الخادم المفتاح لقراءة الرسوم المشفّرة عند طلبها من جلسة أسرتك. لا تُعرض عند تسجيل الخروج أو في التجربة العامة. لمعاينة التصميم محليًا افتح private/preview.html من جهاز الإعداد. يمكن إعادة إنشاء ملف المعاينة محليًا عبر node lib/preview.js إذا توفرت ملفات الرسم الخاصة.
 
+يظهر من ملخص اليوم زر تغيير الصورة. اختر إحدى الشخصيات أو حدّد صورة من الاستديو ثم احفظ المعاينة. يعرض المتصفح قصًا مربعًا بحجم 256 بكسل ويرسل النسخة المصغرة فقط. تتوفر الصورة للجلسات المرتبطة بالأسرة. يمكن للوالدين حذف الصورة المرفوعة من نفس النافذة. لا تحذف إزالة صورة الاستديو الرسوم المشفّرة. تشفير الصور ومفاتيح الرسوم مرتبط بمفتاح الخادم الحالي. قبل تغيير HAMOOD_SERVER_KEY أعد تشفير محتويات artKey وphoto بالمفتاح الجديد في نافذة صيانة محمية. لا تتخلص من المفتاح القديم قبل التحقق من ترحيل الصور.
+
 ## English quick start
 
 Run Node 24 with the commands above. Without the server variables only the isolated demo is available. Select English, Parents, then Parent sign in. Verify the first account, create a family, review both templates and publish. Invite the second verified address from Family & devices. Send the single-use code privately. A child-device link replaces the adult session. See VALIDATION.md for the checks and remaining live verification.

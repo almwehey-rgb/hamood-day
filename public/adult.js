@@ -1,7 +1,7 @@
 import {prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {btn,esc,art,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
+import {btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -27,7 +27,8 @@ export function loadDay(f){
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
-const pic=k=>select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️'][i]]))
+const pic=k=>`<div class="icon-picker">${select('icon',k,'icon',icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5'][i]]))}
+ ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
 export function rowForm(i){
  const c=edit.config,r=editing()[i]||item(crypto.randomUUID(),0,30,'ball','','')
@@ -77,11 +78,15 @@ export function trainForm(isGoal,i){
  const x=(isGoal?edit.config.goals:edit.config.rewards)[i]||{ar:'',en:'',cost:2,icon:'gift',active:true}
  return form((isGoal?'goalEdit':'rewardEdit')+':'+i,pair(x.ar,x.en)+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):pic(x.icon)+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
 }
+const pictureButton=f=>btn('picture',player(f.profile)+`<span><bdi>${esc(f.child)}</bdi><small>${t('pickImage')}</small></span>`+icon('edit',18),'picture-button')
+export function activation(s){
+ return s.owner&&!s.demo&&!s.hasArt?form('enableArt',`<label>${t('artFile')}<input type="file" name="key" required></label>`,'enableArt'):''
+}
 function people(s){
  const f=s.data
  return `<div class="cols">${pane('member',form('member',field('name',s.me.name)+box('clock24',s.me.clock24,t('clock'))))}
- ${pane('settings',form('settings',field('name',f.name,'text','family')+field('child',f.child))+btn('profile',t('profile'),'soft'))}
- ${s.owner&&!s.demo?pane('privateArt',s.hasArt?t('artOn'):form('enableArt',`<label>${t('artFile')}<input type="file" name="key" accept=".key" required></label>`,'enableArt')):''}
+ ${pane('settings',pictureButton(f)+form('settings',field('name',f.name,'text','family')+field('child',f.child))+btn('profile',t('profile'),'soft'))}
+ ${s.owner&&!s.demo?pane('privateArt',s.hasArt?t('artOn'):activation(s)):''}
  ${s.demo?pane('demo',t('demoInfo')):pane('members',s.members.map(m=>`<div class="line"><b>${esc(m.name)}</b>${s.owner&&m.uid!==s.actor?btn('secure:transfer:'+m.uid,t('transfer'),'outline')+btn('secure:remove:'+m.uid,t('remove'),'danger'):''}</div>`).join('')+(s.owner?`<div class="row">${s.members.length<2?btn('secure:invite',t('invite'),'primary'):''}${s.invites.map(i=>btn('secure:revoke:'+i.id,t('revoke'),'danger')).join('')}${btn('secure:export',t('export'),'outline')}${btn('secure:delete',t('delete'),'danger')}</div>`:''))+pane('devices',s.devices.map(d=>`<div class="line"><b>${d.uid?esc(s.members.find(m=>m.uid===d.uid)?.name):esc(f.child)}</b>${stamp(d.created,f.config.zone)}${!d.uid||d.uid===s.actor&&d.id!==s.session?btn('device:'+d.id,t('device'),'danger'):''}</div>`).join(''))}</div>`
 }
 export function adultPage(s,page,now){
@@ -99,7 +104,7 @@ export function adultPage(s,page,now){
    return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
- const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
+ const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
  ${f.feeling?`<p>${emotion(['happy','sad','tired'].indexOf(f.feeling.value))}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
  ${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>day).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}

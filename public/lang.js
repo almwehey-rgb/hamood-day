@@ -9,6 +9,15 @@ napEnd|نهاية القيلولة|Nap end
 notice|راجع مواعيد اليوم قبل النشر|Review today’s times before publishing
 edit|تعديل|Edit
 reviewSchedule|مراجعة الجدول|Review schedule
+profileImage|صورة الطفل|Child’s picture
+pickImage|تغيير الصورة|Change picture
+gallery|اختيار من الاستديو|Choose from gallery
+privateHint|تظهر الصورة لأفراد أسرتك فقط. احفظ المعاينة لاعتمادها.|Only your family can see this picture. Save the preview to use it.
+demoImage|سجّل دخول الأهل لاستخدام صور الأسرة الخاصة.|Sign in as a parent to use private family pictures.
+removePhoto|حذف صورة الاستديو|Delete uploaded photo
+photoNotice|تُحذف الصورة المرفوعة وتبقى الشخصيات متاحة.|This removes the uploaded photo. The illustrated characters stay available.
+photoPreview|معاينة الصورة|Picture preview
+PHOTO|تعذّر فتح الصورة. اختر صورة JPG أو PNG أو WebP حتى 15 ميغابايت.|Choose a JPG, PNG or WebP image up to 15 MB.
 privateArt|صور الأسرة الخاصة|Private family illustrations
 enableArt|تفعيل الصور الخاصة|Enable family illustrations
 artOn|صور الأسرة مفعّلة|Family illustrations enabled

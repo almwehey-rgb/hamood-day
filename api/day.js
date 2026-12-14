@@ -1,11 +1,11 @@
-import {decryptArt} from '../lib/art.js'
+import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
 import {createHash,randomBytes} from 'node:crypto'
 import {apply,assert,prepare,family,childView,local} from '../public/model.js'
 
 const hash=(v,encoding='hex')=>createHash('sha256').update(v).digest(encoding)
 const secret=()=>randomBytes(32).toString('hex')
 const url=process.env.SUPABASE_URL, apiKey=process.env.SUPABASE_PUBLISHABLE_KEY, gateway=process.env.HAMOOD_SERVER_KEY
-const codes='INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE'.split(' ')
+const codes='INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE KEY PHOTO'.split(' ')
 async function post(path,body,headers={},method='POST'){
  const r=await fetch(url+path,{method,headers:{apikey:apiKey,'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)})
  const data=await r.json().catch(()=>null)
@@ -27,7 +27,7 @@ export default async function handler(req,res){
  try{
   const host=req.headers.host,origin=(process.env.VERCEL?'https://':'http://')+host
   const image=new URL(req.url||'/',origin).searchParams.get('image')
-  const imageRequest=req.method==='GET'&&['kick','faces','feelings'].includes(image)
+  const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo'].includes(image)
   assert(imageRequest||req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')
   const b=imageRequest?{op:'image'}:req.body
   assert(b&&typeof b==='object'&&JSON.stringify(b).length<64000)
@@ -70,17 +70,38 @@ export default async function handler(req,res){
    const state=await rpc('read')
    const {data,role,rev,actor}=state,now=Date.now()
    if(op==='image'){
-    assert(imageRequest&&data?.artKey&&['adult','child'].includes(role),'FORBIDDEN')
-    const png=decryptArt(image,data.artKey)
-    res.setHeader('Content-Type','image/png')
+    assert(imageRequest&&['adult','child'].includes(role),'FORBIDDEN')
+    const photo=image==='photo'
+    assert(photo?data?.photo:data?.artKey,'FORBIDDEN')
+    const png=photo?openPicture(data.photo,gateway,'photo'):decryptArt(image,typeof data.artKey==='string'?data.artKey:openPicture(data.artKey,gateway,'portraits').toString('hex'))
+    res.setHeader('Content-Type',photo?'image/jpeg':'image/png')
+    res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     res.end(png);return
+   }
+   if(op==='photo'){
+    assert(role==='adult'&&b.session===state.session,'FORBIDDEN')
+    assert(data.version===b.version,'STALE_VERSION')
+    if(b.remove===true){
+     delete data.photo
+     if(data.profile.avatar===4)data.profile.avatar=0
+    }else{
+     assert(typeof b.jpeg==='string'&&b.jpeg.length<=49000,'PHOTO')
+     const jpeg=Buffer.from(b.jpeg,'base64')
+     assert(jpeg.length>=128&&jpeg.readUInt16BE(0)===0xffd8&&jpeg.readUInt16BE(jpeg.length-2)===0xffd9,'PHOTO')
+     data.photo=sealPicture(jpeg,gateway,state.me.fid,'photo')
+     data.profile.avatar=4
+    }
+    data.version++
+    data.audit=[{actor,at:now,op:'profileImage'},...data.audit].slice(0,250)
+    await rpc('prepare',{rev,data})
+    return send({ok:true})
    }
    if(op==='enableArt'){
     assert(state.owner&&role==='adult'&&b.session===state.session,'FORBIDDEN')
     assert(typeof b.key==='string'&&/^[a-f0-9]{64}$/.test(b.key),'KEY')
     try{decryptArt('faces',b.key)}catch{throw Error('KEY')}
-    data.artKey=b.key
+    data.artKey=sealPicture(Buffer.from(b.key,'hex'),gateway,state.me.fid,'portraits')
     await rpc('prepare',{rev,data})
     return send({ok:true})
    }
@@ -98,10 +119,10 @@ export default async function handler(req,res){
     const before=JSON.stringify(data)
     prepare(data,now)
     if(JSON.stringify(data)!==before){await rpc('prepare',{rev,data});state.rev++}
-    const hasArt=!!data.artKey;delete data.artKey
-    if(role==='child')return send({role,now,hasArt,session:state.session,rev:state.rev,data:childView(data,now)})
+    const hasArt=!!data.artKey,hasPhoto=!!data.photo;delete data.artKey;delete data.photo
+    if(role==='child')return send({role,now,hasArt,hasPhoto,session:state.session,rev:state.rev,data:childView(data,now)})
     delete state.email
-    return send({...state,hasArt,now})
+    return send({...state,hasArt,hasPhoto,now})
    }
    if(op==='act'){
     const {action,rid}=b
@@ -126,7 +147,7 @@ export default async function handler(req,res){
    const check=await login(state.email,b.password)
    assert(check.user.id===actor,'FORBIDDEN')
    await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:apiKey,Authorization:'Bearer '+check.access_token}})
-   if(op==='export')return send({data:{...data,artKey:undefined},ledger:state.ledger,members:state.members,history:state.history})
+   if(op==='export')return send({data:{...data,artKey:undefined,photo:undefined},ledger:state.ledger,members:state.members,history:state.history})
    if(op==='invite')assert(typeof b.email==='string'&&/^\S+@\S+\.\S+$/.test(b.email)&&b.email.length<=254)
    await rpc(op,{id:b.id,confirm:b.confirm,reauth:actor,invite:newToken,emailHash:op==='invite'?hash(b.email.trim().toLowerCase()):null})
    if(['delete','transfer'].includes(op))setCookie('',0)

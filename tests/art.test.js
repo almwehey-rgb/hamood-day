@@ -15,11 +15,11 @@ test('Private artwork requires a session, owner activation and an authentic key'
  global.fetch=async(url,init)=>{
   const {p}=JSON.parse(init.body)
   if(p.op==='prepare')data=p.data
-  return {ok:true,json:async()=>structuredClone({role,owner,session:'s',data,rev:1})}
+  return {ok:true,json:async()=>structuredClone({role,owner,session:'s',me:{fid:'mock-family'},data,rev:1})}
  }
- async function request(body,hasSession=true){
+ async function request(body,hasSession=true,image='kick'){
   const headers={host:'test',cookie:hasSession?'hamood=test':'',origin:'http://test','x-day':'1','content-type':'application/json'}
-  const req={headers,method:body?'POST':'GET',body,url:'/api/day?image=kick'}
+  const req={headers,method:body?'POST':'GET',body,url:'/api/day?image='+image}
   const res={statusCode:200,setHeader(){},end(b){this.body=b}}
   await handler(req,res)
   return res
@@ -31,6 +31,27 @@ test('Private artwork requires a session, owner activation and an authentic key'
   assert.equal((await request(bad)).statusCode,403)
   owner=true
   assert.equal((await request(bad)).statusCode,400)
+  const jpeg=Buffer.concat([Buffer.from('ffd8','hex'),Buffer.alloc(200,1),Buffer.from('ffd9','hex')])
+  const photo={op:'photo',session:'s',version:data.version,jpeg:jpeg.toString('base64')}
+  role='child';owner=false
+  assert.equal((await request(photo)).statusCode,403)
+  assert.equal((await request(null,true,'photo')).statusCode,403)
+  role='adult'
+  assert.equal((await request({...photo,jpeg:'not jpeg'})).statusCode,400)
+  assert.equal((await request(photo)).statusCode,200)
+  assert.equal((await request(photo)).statusCode,400)
+  assert.equal(data.profile.avatar,4)
+  assert.ok(data.photo.box&&!JSON.stringify(data).includes(photo.jpeg))
+  for(role of ['adult','child']){
+   assert.ok((await request(null,true,'photo')).body.equals(jpeg))
+   const view=JSON.parse((await request({op:'read'})).body)
+   assert.equal(view.hasPhoto,true)
+   assert.equal(view.data.photo,undefined)
+  }
+  role='adult';owner=true
+  assert.equal((await request({...photo,version:data.version,remove:true})).statusCode,200)
+  assert.equal(data.profile.avatar,0)
+  assert.equal((await request(null,true,'photo')).statusCode,403)
   if(!existsSync('private/hamood-family.key'))return
   const key=readFileSync('private/hamood-family.key','utf8')
   assert.equal((await request({...bad,key})).statusCode,200)

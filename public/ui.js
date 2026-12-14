@@ -6,11 +6,12 @@ export const txt=x=>esc(x?.[lang])
 export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(k==='ps5')return '<img class="tile console" src="/ps5.png" alt="PS5">'
  if(k==='boy')return portrait(0)
  const n=icons.indexOf(k)
  return n>=9?`<span class="emoji" aria-hidden="true">${['📱','🎨','☀️'][n-9]}</span>`:`<span class="tile" aria-hidden="true" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
 }
-export const portrait=n=>`<span aria-hidden="true" class="tile portrait face${n}"></span>`
+export const portrait=n=>n===4?'<span aria-hidden="true" class="tile portrait photo"></span>':`<span aria-hidden="true" class="tile portrait face${n}"></span>`
 export const emotion=n=>`<span aria-hidden="true" class="expression emotion${n}">${['😊','😔','😴'][n]}</span>`
 export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${portrait(p.avatar)}${p.number||p.color?`<small class="jersey">${p.number||''}</small>`:''}</span>`
 export function clock(n,h24=false){
