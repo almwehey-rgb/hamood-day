@@ -337,6 +337,13 @@ async function act(action,msg='saved'){
   if(f().profile.sound)speak(t('finished'),lang,['congrats'])
  }
  if(msg)flash(t(msg))
+ return rid
+}
+async function changeSide(action){
+ const rid=await act(action,null)
+ if(!state?.data||state.role!=='adult')return
+ openNow(f(),now,pop,state.me.clock24,action.op==='saveSide'?(action.id||'side-'+rid):undefined)
+ flash(t(action.op==='saveSide'?'sideSaved':'saved'))
 }
 const avatarList=()=>state.hasPhoto&&!state.demo?[4,0,1,2,3]:[0,1,2,3]
 function choosePicture(){
@@ -505,6 +512,16 @@ async function click(action){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'storeWritten':{
+  const el=modal.querySelector('.now-form')
+  if(el.reportValidity())await changeSide(el.sideAction())
+  break}
+ case 'askRemoveSide':{
+  const {id,name,version}=modal.querySelector('.now-form').selectedSide()
+  if(!id)return
+  pop('sideRemove',`<p><b>${name}</b></p><p>${t('sideKeep')}</p><div class="row">${btn('removeSide:'+id+':'+version,t('removeRow'),'danger')}${btn('startNow',t('cancel'),'soft')}</div>`)
+  break}
+ case 'removeSide':await changeSide({op,id:v,version:+w});break
  case 'startNow':
   if(dirty){flash(t('flexDraft'));break}
   openNow(f(),now,pop,state.me.clock24);break
@@ -718,6 +735,7 @@ async function submit(el){
   const id=movieId(d.url)
   if(!id)throw Error('movieInvalid')
   await act({op:'movieSet',id,name:d.name.trim(),revision:f().movieRevision||0});break}
+ case 'saveSide':await changeSide(el.sideAction());break
  case 'startNow':await act(el.nowAction(),'nowSaved');break
  case 'flex':await act(el.flexAction(),'flexSaved');break
  case 'boxPlan':

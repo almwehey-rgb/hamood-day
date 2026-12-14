@@ -166,3 +166,65 @@ test('reject malformed awards and disregard attempts to change a routine award',
  assert.equal(prepare(t.f,now).current.goal.points,3)
  assert.ok(!t.f.sideStars)
 })
+
+const customSide={op:'saveSide',label:'أرتّب كتبي',icon:'bag',mins:5,points:4,version:0}
+
+test('a saved activity belongs to the family and is available tomorrow without scheduling or awarding it',()=>{
+ const {f,act}=fixture()
+ const before=structuredClone(f.days)
+ const voiceBefore=titles(f,now)
+ act(customSide,'adult','books')
+ assert.deepEqual(f.days,before)
+ assert.equal(f.balance,0)
+ assert.deepEqual(titles(f,now),voiceBefore)
+ assert.equal(childView(f,now).customSides,undefined)
+ const saved=JSON.parse(JSON.stringify(f))
+ const tomorrow=now+86400000
+ const {date,rows,current}=prepare(saved,tomorrow)
+ assert.equal(saved.customSides[0].id,'side-books')
+ assert.equal(saved.sideStars['side-books'],4)
+ assert.ok(!rows.some(x=>x.ar===customSide.label))
+ const a={op:'startNow',preset:'side-books',current:current.key,cut:false,version:1,date,
+  keys:rows.map(x=>x.key),points:4,length:5}
+ apply(saved,a,'adult','second-parent',tomorrow,'new')
+ const started=prepare(saved,tomorrow).current
+ assert.equal(started.ar,customSide.label)
+ assert.equal(started.goal.points,4)
+ assert.equal(started.end-started.start,5)
+})
+
+test('same icon can have independent preferences and edits never change active tasks',()=>{
+ const {f,act,action}=fixture()
+ f.sideStars={water:2}
+ act({...customSide,icon:'water'},'adult','books')
+ act({...customSide,version:1,label:'أسقي الزرع',icon:'water',points:0},'adult','plant')
+ assert.deepEqual(f.sideStars,{water:2,'side-books':4,'side-plant':0})
+ act({...action,preset:'side-books',points:3,version:2},'adult','task')
+ const started=structuredClone(prepare(f,now).current)
+ act({...customSide,id:'side-books',label:'أجمع كتبي',points:'auto',version:3})
+ assert.equal(f.customSides.find(t=>t.id==='side-books').ar,'أجمع كتبي')
+ assert.deepEqual(f.sideStars,{water:2,'side-plant':0})
+ act({op:'removeSide',id:'side-plant',version:4})
+ act({op:'removeSide',id:'side-books',version:5})
+ assert.deepEqual(f.sideStars,{water:2})
+ assert.deepEqual(f.customSides,[])
+ assert.deepEqual(prepare(f,now).current,started)
+ act({op:'done',key:started.key},'child','completed')
+ assert.equal(act({op:'review',key:started.key,request:'completed',value:'approved'}).amount,3)
+})
+
+test('protect built-ins and reject duplicate, malformed, stale and child edits',()=>{
+ const {f,act}=fixture()
+ assert.throws(()=>act(customSide,'child'),/FORBIDDEN/)
+ assert.throws(()=>act({...customSide,label:'اتسبح'}),/sideDuplicate/)
+ for(const bad of [{label:''},{icon:'unknown'},{points:'1'},{mins:0},{mins:1.5}]){
+  assert.throws(()=>act({...customSide,...bad}),/INVALID/)
+ }
+ act(customSide,'adult','books')
+ assert.throws(()=>act(customSide),/STALE_VERSION/)
+ assert.throws(()=>act({...customSide,label:'ارتب   كتبي',version:1},'adult','two'),/sideDuplicate/)
+ assert.throws(()=>act({op:'removeSide',version:1,id:'water'}),/STALE_VERSION/)
+ assert.throws(()=>act({op:'removeSide',version:1,id:'side-books'},'child'),/FORBIDDEN/)
+ assert.equal(f.customSides.length,1)
+ assert.equal(f.version,1)
+})

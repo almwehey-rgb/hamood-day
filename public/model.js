@@ -15,6 +15,15 @@ export const sideTasks=[
  {icon:'packBag',emoji:'🎒',ar:'أجهّز جنطتي',en:'Pack my bag',mins:5},
  {icon:'helpHome',emoji:'🏠',ar:'أساعد بالبيت',en:'Help at home',mins:10}
 ]
+// Custom presets are household data. A scheduled occurrence is a separate snapshot.
+export const sideKey=task=>task.id||task.icon
+export const sideList=f=>[...(f.customSides||[]),...sideTasks]
+const validPoints=n=>n==='auto'||Number.isInteger(n)&&n>=0&&n<=5
+function rememberPoints(f,key,value){
+ f.sideStars??={}
+ if(value==='auto')delete f.sideStars[key]
+ else f.sideStars[key]=value
+}
 export const sideEstimate=(name,minutes)=>taskEstimate(name,normal(name),{minutes}).cost
 export const sideGoal=x=>x?.id?.startsWith('once-')&&x.goal?.id===x.id
 export const goalPoints=x=>sideGoal(x)?x.goal.points??1:1
@@ -295,16 +304,35 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
    }
+   case 'saveSide':{
+    same()
+    const list=f.customSides||[],id=a.id??'side-'+request
+    const index=list.findIndex(x=>x.id===id)
+    assert(a.id==null?index===-1:index>=0,'STALE_VERSION')
+    assert(valid(a.label,60)&&icons.includes(a.icon)&&time(a.mins)&&a.mins>0&&validPoints(a.points))
+    const name=a.label.trim().replace(/\s+/g,' ')
+    const key=s=>normal(s)||s.trim()
+    assert(!sideList(f).some(x=>sideKey(x)!==id&&[x.ar,x.en].some(s=>key(s)===key(name))),'sideDuplicate')
+    const saved={id,ar:name,en:name,icon:a.icon,mins:a.mins}
+    if(index<0)list.unshift(saved)
+    else list[index]=saved
+    f.customSides=list
+    rememberPoints(f,id,a.points)
+    f.version++
+    break}
+   case 'removeSide':{
+    same()
+    const index=f.customSides?.findIndex(x=>x.id===a.id)
+    assert(index>=0,'STALE_VERSION')
+    f.customSides.splice(index,1)
+    if(f.sideStars)delete f.sideStars[a.id]
+    f.version++
+    break}
    case 'startNow':case 'flex':{
     same()
     const plan=a.op==='startNow'?nowPlan(f,a,now,request):flexPlan(f,a,now)
     if(a.op==='flex')assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
-    if(plan.preference){
-     const {icon,value}=plan.preference
-     f.sideStars??={}
-     if(value==='auto')delete f.sideStars[icon]
-     else f.sideStars[icon]=value
-    }
+    if(plan.preference)rememberPoints(f,plan.preference.key,plan.preference.value)
     f.days[date]=plan.updated
     f.exceptions[date]=plan.schedule
     f.flex=plan.timing
@@ -492,17 +520,17 @@ export function nowPlan(f,a,now,request='preview'){
   first=structuredClone(source)
  }else{
   assert(rows.length<40,'nowFull')
-  const preset=sideTasks.find(r=>r.icon===a.preset)
+  const preset=sideList(f).find(r=>sideKey(r)===a.preset)
   assert(preset||(!a.preset&&valid(a.label,60)&&icons.includes(a.icon)))
   const id='once-'+request
   const {ar,en,icon}=preset||{ar:a.label.trim(),en:a.label.trim(),icon:a.icon}
   first=occurrence(item(id,minute,end,icon,ar,en),f.config,date)
   // Older clients sent only a checkbox. Snapshot the amount before a child sees it.
   const value=a.points===undefined?(a.star===true?1:0):a.points
-  assert(value==='auto'||Number.isInteger(value)&&value>=0&&value<=5)
+  assert(validPoints(value))
   const points=value==='auto'?sideEstimate(ar,a.length):value
   if(points)first.goal={id,ar,en,points}
-  if(preset&&a.points!==undefined)preference={icon,value}
+  if(preset&&a.points!==undefined)preference={key:sideKey(preset),value}
  }
  first.start=minute;first.end=end;first.instant=true
  const past=[],tail=[]

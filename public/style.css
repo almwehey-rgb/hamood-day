@@ -316,3 +316,12 @@ dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .brush-art svg{display:block;width:1em;height:1em}
 .now-form .now-stars b{color:#80530a}
 .night .now-form .now-stars b{color:#ffdc70}
+
+.side-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.side-tools button{padding:7px 12px;min-height:42px;font-size:14px}
+.side-tools [data-manage=create]{flex:1}
+.now-side button{overflow-wrap:anywhere;min-width:0}
+.now-side .tile{width:36px;height:36px;flex:none}
+.now-icons .emoji{font-size:26px}
+.now-form .flex-save:not(:has(button:not([hidden]))){display:none}
+.now-form .flex-save:has([data-do=storeWritten]:not([hidden])){position:static}
