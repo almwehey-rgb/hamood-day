@@ -85,6 +85,29 @@ function pack(file){
  }).catch(e=>{packs.delete(file);throw e}))
  return packs.get(file)
 }
+// Reuse the audio context unlocked by a tap on the child's screen.
+export function enableAudio(){
+ ctx??=new (window.AudioContext||window.webkitAudioContext)()
+ if(ctx.state!=='running')ctx.resume().catch(()=>{})
+ return ctx
+}
+export function bedtimeChime(){
+ const context=enableAudio()
+ if(context.state!=='running')return false
+ const at=context.currentTime
+ for(const [i,hz] of [523.25,659.25,783.99,659.25].entries()){
+  const tone=context.createOscillator(),gain=context.createGain(),start=at+i*.30
+  tone.frequency.value=hz
+  gain.gain.setValueAtTime(0,start)
+  gain.gain.linearRampToValueAtTime(.16,start+.035)
+  gain.gain.exponentialRampToValueAtTime(.0001,start+.92)
+  tone.connect(gain);gain.connect(context.destination)
+  active.add(tone)
+  tone.onended=()=>{active.delete(tone);tone.disconnect();gain.disconnect()}
+  tone.start(start);tone.stop(start+.95)
+ }
+ return true
+}
 export function stopNarration(){
  turn++
  for(const src of active)src.stop()

@@ -327,3 +327,19 @@ dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .now-form .flex-save:has([data-do=storeWritten]:not([hidden])){position:static}
 .now-form .flex-save:has([data-do=saveStart]:not([hidden])){grid-template-columns:1fr 1fr}
 .now-form .flex-save:has([data-do=saveStart]:not([hidden])) button{font-size:14px;line-height:1.5}
+
+.alarm-settings{margin:-4px 0 16px}
+.alarm-settings button{padding:6px 10px;font-size:14px;min-height:42px}
+.alarm-settings small{display:block;margin-top:6px;color:var(--muted);font-size:14px}
+dialog.bedtime-alarm{max-width:min(390px,92vw);padding:30px 22px 22px;text-align:center;color:white;background:linear-gradient(#182950,#324b76);border:1px solid #748ab0;border-radius:30px}
+.bedtime-alarm::backdrop{background:rgba(7,17,41,.78)}
+.alarm-sky{display:flex;align-items:center;justify-content:center;gap:20px;color:#ffdd82;font-size:34px;padding:12px}
+.alarm-sky .tile{width:108px;height:108px;mix-blend-mode:normal;border-radius:50%;background-color:#fff6d6}
+.bedtime-alarm h2{color:white;font-size:32px;margin:12px 0 2px}
+.bedtime-alarm bdi{font-size:23px;font-weight:600;color:#ffe195}
+.bedtime-alarm p{color:#e3eeff;margin:8px 0 20px}
+.bedtime-alarm button{width:100%;font-size:19px}
+.bedtime-alarm .alarm-stop{background:#ffe195;color:#192954}
+.bedtime-alarm .alarm-listen{margin-bottom:10px;color:white;background:transparent;border:1px solid #c5d6f1}
+.bedtime-alarm [hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.alarm-sky span:first-child,.alarm-sky span:last-child{animation:twinkle 2s alternate infinite}.alarm-sky span:last-child{animation-delay:-1s}@keyframes twinkle{from{opacity:.4;transform:scale(.8)}to{opacity:1;transform:scale(1.1)}}}

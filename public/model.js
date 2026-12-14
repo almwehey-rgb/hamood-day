@@ -304,6 +304,12 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
    }
+   case 'bedAlarm':
+    same()
+    assert(typeof a.enabled==='boolean')
+    f.bedAlarm=a.enabled
+    f.version++
+    break
    case 'saveSide':{
     same()
     const list=f.customSides||[],id=a.id??'side-'+request
@@ -456,7 +462,7 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

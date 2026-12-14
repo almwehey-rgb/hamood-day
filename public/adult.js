@@ -63,7 +63,11 @@ export function rowList(rows,readOnly=false){
 const startButton=()=>btn('startNow',icon('clock',20)+t('startNow'),'primary now-launch')
 function bedtimeControl(f,date,h24){
  if(!f.published)return ''
- return btn('flex:@bed',art('moon')+'<span>'+t('flexBed')+'</span><bdi>'+clock(dayTiming(f,date).bed,h24)+'</bdi>'+icon('edit',18),'bed-control')
+ const enabled=f.bedAlarm!==false
+ return btn('flex:@bed',art('moon')+'<span>'+t('flexBed')+'</span><bdi>'+clock(dayTiming(f,date).bed,h24)+'</bdi>'+icon('edit',18),'bed-control')+
+  `<div class="alarm-settings"><div class="row spaced">
+  ${btn('bedAlarm',icon('clock',19)+t(enabled?'alarmOn':'alarmOff'),enabled?'soft':'outline','aria-pressed="'+enabled+'"')}
+  ${btn('tryBedAlarm',icon('sound',18)+t('alarmTry'),'outline')}</div><small>${t('alarmDetail')}</small></div>`
 }
 export function routine(f,date=edit.date,h24=false){
  const c=edit.config

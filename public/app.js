@@ -1,3 +1,5 @@
+import {checkBedtime,showBedtime,stopBedtime} from './bedtime.js'
+import {enableAudio} from './narrator.js'
 import {estimatePanel,setupEstimate} from './estimator.js'
 import {setupDesigner} from './designer.js'
 import {rewardIcon} from './badges.js'
@@ -237,7 +239,7 @@ function syncVoices(s){
 function load(s,refresh=false){
  const before=state
  const changed=!before||s.session!==before.session||s.role!==before.role
- if(changed){profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
+ if(changed){stopBedtime();profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
  const incomingActivity=!changed&&s.role==='child'&&!s.demo&&s.rev!==before.rev&&!modal.open
   &&prepare(s.data,s.now).current
  const showActivity=incomingActivity?.instant&&incomingActivity.key!==prepare(before.data,s.now).current?.key
@@ -558,6 +560,10 @@ async function click(action){
  case 'guestDone':await act({op,date:v},'waitingStep');break
  case 'guestReview':confirmBox('guestConfirm',t('guestHint'),'guestApprove:'+v);break
  case 'guestApprove':case 'guestRetry':await act({op:'guestReview',date:v,value:op==='guestApprove'?'approved':'retry',request:guestReport(f(),v)?.request},op==='guestApprove'?'guestEarned':'saved');break
+ case 'bedAlarm':
+  if(dirty){flash(t('flexDraft'));break}
+  await act({op,version:f().version,enabled:f().bedAlarm===false});break
+ case 'tryBedAlarm':showBedtime(dayTiming(f(),date).bed,true,true);break
  case 'devicePanel':myDevice();break
  case 'night':
   night=({Auto:'On',On:'Off',Off:'Auto'})[night]||'Auto'
@@ -827,9 +833,10 @@ async function run(fn){
  }finally{busy=false}
 }
 modal.addEventListener('cancel',()=>close())
-window.addEventListener('pagehide',()=>{stopMovie();hush();clearVoice()})
+window.addEventListener('pagehide',()=>{stopBedtime();stopMovie();hush();clearVoice()})
 document.addEventListener('play',e=>{if(e.target.matches('audio'))hush()},true)
 document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopBedtime()
  if(document.hidden&&modal.querySelector('[data-form="voiceTask"],[data-form="greet"],.device-panel,[data-form="unlock"]'))close()
  if(!document.hidden){touched=true;if(awake)screenLock(true).catch(()=>flash(t('awakeError')))}
 })
@@ -839,6 +846,9 @@ modal.addEventListener('change',e=>{
  if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
 })
 document.addEventListener('click',e=>{
+ if(state?.role==='child'&&state.data?.profile.sound){
+  try{enableAudio()}catch{}
+ }
  const el=e.target.closest('[data-do],[data-say],.child h1,.child h2,.child p,.child .status,.child .console-cue,.child .morning strong,.child .step-count,.logo,dialog h2,dialog p')
  if(!el||busy)return
  describeTap(el)
@@ -854,6 +864,7 @@ setInterval(()=>{
   return
  }
  const {current,minute,rows}=today()
+ checkBedtime(state,now())
  activityCue()
  const cue=consoleCue(rows,minute)
  if(cue&&f().profile.sound&&lastCue!==cue.row.key+cue.ended){
@@ -890,7 +901,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if('serviceWorker'in navigator){
  const sw=navigator.serviceWorker,existing=!!sw.controller
  const update=()=>{
-  if(!updateReady||busy||dirty||modal.open||mode||queued().length||document.hidden)return
+  if(!updateReady||busy||dirty||document.querySelector('dialog[open]')||mode||queued().length||document.hidden)return
   location.reload()
  }
  sw.addEventListener('controllerchange',()=>{if(existing){updateReady=true;update()}})

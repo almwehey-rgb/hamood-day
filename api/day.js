@@ -30,6 +30,16 @@ export default async function handler(req,res){
  const send=(data,status=200)=>{res.statusCode=status;res.end(JSON.stringify(data))}
  try{
   const host=req.headers.host,origin=(process.env.VERCEL?'https://':'http://')+host
+  // The scheduler has no browser session. A short-lived, single-use ticket
+  // is exchanged for just the still-due child subscriptions.
+  if(req.method==='POST'&&req.body?.op==='bedtimeTick'){
+   const ticket=req.body.ticket
+   assert(typeof ticket==='string'&&/^[0-9a-f]{64}$/.test(ticket),'FORBIDDEN')
+   const result=await post('/rest/v1/rpc/hamood_bedtime_claim',{ticket_hash:hash(ticket)},{'x-hamood-key':gateway})
+   assert(result?.ok,'FORBIDDEN')
+   await notify(async args=>args.op==='targets'?result:{},gateway,'bedtime',90)
+   return send({ok:true})
+  }
   const image=new URL(req.url||'/',origin).searchParams.get('image')
   const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo','reward'].includes(image)
   assert(imageRequest||req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')

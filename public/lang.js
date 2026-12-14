@@ -73,6 +73,14 @@ flexLater|أخّر ١٥ دقيقة|15 min later
 flexLess|قصّر ١٥ دقيقة|Shorten 15 min
 flexRestore|تراجع|Reset changes
 flexSleep|وقت النوم|Bedtime
+bedAlarm|منبّه النوم|Bedtime alarm
+alarmTry|جرّب المنبّه|Try alarm
+alarmStop|إيقاف المنبّه|Stop alarm
+alarmOn|المنبّه شغّال|Alarm on
+alarmOff|المنبّه مطفّي|Alarm off
+alarmDetail|يرنّ بموعد النوم إذا التطبيق مفتوح والصوت شغّال. إذا مسكّر، فعّل الإشعارات على جهاز الطفل.|Rings at bedtime with the app open and sound on. Enable notifications on the child's device for alerts when closed.
+bedHello|تصبح على خير|Sweet dreams
+bedListen|اسمع المنبّه|Play alarm
 flexGap|لعب حر|Free play
 flexDoneHint|بداية النشاط محفوظة، تقدر تعدّل نهايته.|The start is recorded. You can still change the end.
 flexNow|ابدأ الحين|Start now
