@@ -283,3 +283,23 @@ dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .night .estimate-head strong{color:#ffdc70}
 .night .estimate-footer{border-color:#655939}
 .night .estimate-footer button{background:#285249;color:#efffef}
+
+.now-form [hidden]{display:none!important}
+.now-form .quick-times,.now-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.now-side button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 2px;gap:4px;min-height:72px;border-radius:14px;border:1px solid var(--border);font-size:14px;line-height:1.4}
+.now-side .emoji{font-size:29px;line-height:1.25}
+.now-form .quick-times button{padding:6px 3px;font-size:14px;line-height:1.55}
+.now-form .now-select select{max-width:100%}
+.now-form .quick-times{margin-top:0}
+.now-form button[aria-pressed=true]{background:#e1f5eb;color:#075941;box-shadow:inset 0 0 0 2px #0b7456}
+.now-form .flex-save{grid-template-columns:1fr}
+.now-form .flex-preview span{min-width:0;overflow-wrap:anywhere}
+.now-form .now-write{display:grid;gap:10px}
+.now-icons,.now-times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.now-times{grid-template-columns:repeat(4,minmax(0,1fr))}
+.now-icons button,.now-times button{padding:4px;min-height:44px;border-radius:13px}
+.now-icons .tile{width:38px;height:38px}
+.now-form select,.now-form input{min-width:0;font-size:16px}
+.now-form .checkline input{width:auto}
+.now-launch{gap:7px}
+@media(max-width:480px){.now-launch{width:100%}.now-form .flex-preview>div{flex-wrap:wrap}.now-form .flex-preview bdi{margin-inline-start:auto}}

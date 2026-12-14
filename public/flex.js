@@ -1,4 +1,4 @@
-import {dayTiming,flexPlan,prepare,movable,hm,minutes} from './model.js'
+import {sideTasks,dayTiming,nowPlan,flexPlan,prepare,movable,hm,minutes} from './model.js'
 import {t} from './lang.js'
 import {txt,esc,art,clock} from './ui.js'
 
@@ -110,4 +110,84 @@ export function openFlex(f,now,pop,focusId,h24=false){
  }
  form.flexAction=action
  reset()
+}
+
+export function openNow(f,now,pop,h24=false){
+ const {date,minute,current,rows}=prepare(f,now())
+ const bed=dayTiming(f,date).bed
+ if(minute>=bed)return pop('startNow','<p>'+t('nowBed')+'</p>')
+ const choices=rows.filter(r=>r!==current&&movable(r)).sort((a,b)=>(a.end<=minute)-(b.end<=minute))
+ const display=n=>clock(n,h24)
+ const parts=['toys','bag','art','ball','food','boy','blocks','sun','moon','ps5']
+ pop('startNow',`<form data-form="startNow" class="flex-form now-form">
+  <small>${t('nowHint')}</small>
+  <div class="quick-times">${quick('side','nowSide')}${quick('pick','nowPick')}${quick('write','nowWrite')}</div>
+  <div class="now-side">${sideTasks.map(x=>`<button type="button" data-side="${x.icon}">${art(x.icon)}${txt(x)}</button>`).join('')}</div>
+  <label class="now-select">${t('nowWhich')}<select name="source">
+   ${choices.map(r=>`<option value="${esc(r.key)}">${txt(r)} · ⁦${display(r.start)}⁩</option>`).join('')}
+  </select></label>
+  <div class="now-write">
+   <label>${t('nowName')}<input type="text" dir="auto" maxlength="60" name="label" placeholder="${t('nowExample')}" required></label>
+   <div class="now-icons">${parts.map(k=>`<button type="button" data-art="${k}" aria-label="${k}">${art(k)}</button>`).join('')}</div>
+  </div>
+  <label class="checkline"><input type="checkbox" name="star">${t('nowStar')}</label>
+  <label>${t('mins')}<input type="number" dir="ltr" inputmode="numeric" name="mins" min="1" max="${bed-minute}" required></label>
+  <div class="now-times">${[5,10,15,30].map(n=>`<button type="button" class="soft" data-mins="${n}">${n}</button>`).join('')}</div>
+  <div class="flex-preview" role="status"></div>
+  <div class="flex-save"><button class="primary" type="submit">${t('nowSave')}</button></div>
+ </form>`)
+ const form=document.querySelector('dialog .now-form')
+ const {source,label,mins,star}=form.elements
+ const find=s=>form.querySelector(s),preview=find('.flex-preview'),save=find('[type=submit]')
+ let mode,icon=parts[0],preset=sideTasks[0]
+ const action=()=>({op:'startNow',version:f.version,date,cut:!!(current&&!movable(current)),current:current?.key||'',keys:rows.map(r=>r.key),
+  length:+mins.value,...(mode==='pick'?{key:source.value}:mode==='side'?{preset:preset.icon,star:star.checked}:{label:label.value.trim(),icon,star:star.checked})})
+ function update(){
+  for(const b of form.querySelectorAll('[data-mins]'))b.setAttribute('aria-pressed',String(+mins.value===+b.dataset.mins))
+  for(const b of form.querySelectorAll('[data-art]'))b.setAttribute('aria-pressed',String(icon===b.dataset.art))
+  for(const b of form.querySelectorAll('[data-side]'))b.setAttribute('aria-pressed',String(preset.icon===b.dataset.side))
+  save.disabled=true
+  save.textContent=t('nowSave')
+  if(mode==='write'&&!label.value.trim()){preview.textContent=t('nowName');return}
+  try{
+   const ts=now(),plan=nowPlan(f,action(),ts)
+   const remaining=plan.updated.slice(plan.position)
+   let html='<b>'+t('flexPreview')+'</b>'
+   if(current)html+='<p>'+t(movable(current)?'nowResume':'nowCut')+'</p>'
+   if(plan.fit)html+='<p>'+t('flexReduced')+'</p>'
+   for(const [i,r] of remaining.entries()){
+    html+=`<div class="${i?'':'flex-selected'}"><span>${art(r.icon)}${txt(r)}</span><bdi dir="ltr">${display(r.start)} – ${display(r.end)}</bdi></div>`
+   }
+   preview.innerHTML=html+`<div><span>${art('moon')}${t('flexSleep')}</span><bdi>${display(bed)}</bdi></div>`
+   save.textContent=t('nowSave')+' · '+t('nowUntil')+' '+display(remaining[0].end)
+   save.disabled=false
+  }catch(e){preview.textContent=t(e.message)}
+ }
+ function choose(next){
+  mode=next
+  find('.now-select').hidden=source.disabled=mode!=='pick'
+  find('.now-write').hidden=label.disabled=mode!=='write'
+  find('.now-side').hidden=mode!=='side'
+  star.parentElement.hidden=mode==='pick'
+  for(const b of form.querySelectorAll('[data-quick]'))b.setAttribute('aria-pressed',String(mode===b.dataset.quick))
+  const selected=choices.find(r=>r.key===source.value)
+  mins.value=mode==='side'?preset.mins:mode==='write'?10:selected.end-selected.start
+  update()
+ }
+ form.onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b||b.type==='submit')return
+  if(b.dataset.quick)return choose(b.dataset.quick)
+  if(b.dataset.side){preset=sideTasks.find(r=>r.icon===b.dataset.side);return choose('side')}
+  if(b.dataset.art)icon=b.dataset.art
+  if(b.dataset.mins)mins.value=b.dataset.mins
+  update()
+ }
+ form.oninput=e=>e.target===source?choose('pick'):update()
+ form.nowAction=action
+ if(!choices.length){
+  find('[data-quick=pick]').disabled=true
+  find('.quick-times').insertAdjacentHTML('afterend','<small>'+t('nowEmpty')+'</small>')
+ }
+ choose('side')
 }

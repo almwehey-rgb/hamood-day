@@ -27,6 +27,24 @@ movieNeed|الإعادة تحتاج نجمتين|Replay needs two stars
 movieCost|المشاهدة تنحسب مع أول تشغيل حتى لو سكّرت قبل النهاية.|A play counts when playback starts, even if you close it early.
 movieUsed|عدد المشاهدات|Plays used
 moviePending|التشغيل ينتظر تفعيل وسم الأطفال عند Google.|Playback is pending child-directed designation with Google.
+startNow|نشاط الحين|Activity now
+nowSide|شغلات جانبية|Quick activities
+nowPick|من جدول اليوم|From today
+nowWrite|أكتب شغلة|Write my own
+nowWhich|اختَر نشاط ما خلّصه|Choose an unfinished activity
+nowName|شنو تبيه يسوي الحين؟|What should your child do now?
+nowExample|مثلاً، أرتّب غرفتي|For example, tidy my room
+nowStar|نجمة بعد اعتماد الأهل|One star after parent approval
+nowHint|يظهر في «الحين» و«يومي» لليوم بس. موعد النوم ما يتغيّر.|Shown in Now and My day for today only. Bedtime stays the same.
+nowCut|النشاط الحالي راح ينتهي الحين، وتظل إنجازاته محفوظة.|The current activity will end now. Its progress will be kept.
+nowResume|باقي وقت النشاط الحالي ينتقل بعده.|The current activity resumes afterwards.
+nowFull|جدول اليوم فيه ٤٠ نشاط. اختَر نشاط موجود.|Today already has 40 activities. Select an existing one.
+nowEmpty|ما بقى نشاط تقدر تنقله. تقدر تكتب شغلة جديدة.|No activities can be moved. You can write a new activity.
+nowUntil|لغاية|until
+nowWait|تسجّل إنجاز بهالدقيقة. افتح «نشاط الحين» بعد دقيقة عشان نحفظ وقته.|Progress recorded this minute. Reopen Activity now in a minute to keep its time.
+nowSave|ابدأ الحين لليوم بس|Start now for today only
+nowSaved|تم، النشاط صار في «الحين» و«يومي»|Started in Now and My day
+nowBed|وصل وقت النوم. تقدر تعدّله من «وقت مرن لليوم».|Bedtime has arrived. Change it in Flexible time today.
 flex|وقت مرن لليوم|Flexible time today
 flexIntro|غيّر موعد النوم أو وقت أي نشاط باقي. باجر يرجع الجدول المعتاد.|Change bedtime or a remaining activity. The normal schedule returns tomorrow.
 flexPick|شنو تبي تعدّل؟|What would you like to change?

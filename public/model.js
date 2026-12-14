@@ -3,7 +3,18 @@ import {isBadge,isPicture,rememberRewards} from './badges.js'
 export const rewardIcons=['paintkit','bricks','penalty','treasure']
 export const bonusIcons=['tent','cinema','slide','robot','wheel','racers']
 export const moods=['happy','sad','tired','excited','angry','bored','worried','proud','sleepy']
-export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons]
+export const sideTasks=[
+ {icon:'shower',emoji:'🚿',ar:'أتسبّح',en:'Take a shower',mins:15},
+ {icon:'changeClothes',emoji:'👕',ar:'أبدّل ملابسي',en:'Change clothes',mins:5},
+ {icon:'toothbrush',emoji:'🪥',ar:'أفرّش أسناني',en:'Brush my teeth',mins:5},
+ {icon:'washHands',emoji:'🧼',ar:'أغسل إيدي',en:'Wash my hands',mins:2},
+ {icon:'water',emoji:'💧',ar:'أشرب ماي',en:'Drink water',mins:2},
+ {icon:'makeBed',emoji:'🛏️',ar:'أرتّب سريري',en:'Make my bed',mins:5},
+ {icon:'toyBasket',emoji:'🧸',ar:'ألمّ ألعابي',en:'Put my toys away',mins:10},
+ {icon:'packBag',emoji:'🎒',ar:'أجهّز جنطتي',en:'Pack my bag',mins:5},
+ {icon:'helpHome',emoji:'🏠',ar:'أساعد بالبيت',en:'Help at home',mins:10}
+]
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons,...sideTasks.map(r=>r.icon)]
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -280,10 +291,10 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
    }
-   case 'flex':{
+   case 'startNow':case 'flex':{
     same()
-    const plan=flexPlan(f,a,now)
-    assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
+    const plan=a.op==='startNow'?nowPlan(f,a,now,request):flexPlan(f,a,now)
+    if(a.op==='flex')assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
     f.days[date]=plan.updated
     f.exceptions[date]=plan.schedule
     f.flex=plan.timing
@@ -443,11 +454,74 @@ export function flexPlan(f,a,now){
  assert(movable(first)||first.end>minute&&start===first.start,'flexLocked')
  assert(tail.every(movable),'flexLocked')
  const gap=tail.map((x,i)=>x.start-rows[index+i].end)
+ const updated=structuredClone(rows)
+ if(trimPrevious)updated[index-1].end=start
+ updated[index].start=start
+ updated[index].end=end
+ const fit=arrangeTail(updated,index,gap,bed,a.fit)
+ return checkedFlex(f,date,rows,updated,trimPrevious?index-1:index,bed,fit||!!trimPrevious)
+}
+// Put a single activity at the front of today's remaining schedule.
+export function nowPlan(f,a,now,request='preview'){
+ const {date,minute}=local(now,f.config.zone)
+ const rows=f.days[date]||[],bed=dayTiming(f,date).bed
+ assert(f.published&&date===a.date&&a.version===f.version,'STALE_VERSION')
+ const current=rows.find(r=>r.start<=minute&&minute<r.end)
+ assert(a.current===(current?.key||'')&&a.keys?.length===rows.length&&rows.every((r,i)=>r.key===a.keys[i]),'STALE_VERSION')
+ assert(a.cut===!!(current&&!movable(current)),'STALE_VERSION')
+ const end=minute+a.length
+ assert(Number.isInteger(a.length)&&a.length>0&&end<=bed,'flexShort')
+ let first
+ if(a.key){
+  const source=rows.find(r=>r.key===a.key)
+  assert(movable(source)&&source!==current,'flexLocked')
+  first=structuredClone(source)
+ }else{
+  assert(rows.length<40,'nowFull')
+  const preset=sideTasks.find(r=>r.icon===a.preset)
+  assert(preset||(!a.preset&&valid(a.label,60)&&icons.includes(a.icon)))
+  const id='once-'+request
+  const {ar,en,icon}=preset||{ar:a.label.trim(),en:a.label.trim(),icon:a.icon}
+  first=occurrence(item(id,minute,end,icon,ar,en),f.config,date)
+  if(a.star===true)first.goal={id,ar,en}
+ }
+ first.start=minute;first.end=end;first.instant=true
+ const past=[],tail=[]
+ for(const row of rows){
+  if(row.key===a.key)continue
+  const r=structuredClone(row)
+  if(r.end<=minute){past.push(r);continue}
+  if(row===current&&!movable(row)){
+   // Do not move recorded progress into the future.
+   assert(r.start<minute,'nowWait')
+   r.end=minute
+   if(r.started){r.elapsed+=now-r.started;delete r.started}
+   past.push(r)
+  }else{
+   assert(movable(r),'flexLocked')
+   r.start=Math.max(minute,r.start)
+   tail.push(r)
+  }
+ }
+ // Consume available gaps first. Preserve later times whenever possible.
+ let cursor=end
+ const gap=tail.map(r=>{
+  const idle=Math.max(0,r.start-cursor)
+  cursor+=idle+r.end-r.start
+  return idle
+ })
+ const updated=[...past,first,...tail]
+ const trim=current&&!movable(current)
+ const fit=arrangeTail(updated,past.length,gap,bed,true)
+ return {...checkedFlex(f,date,rows,updated,past.length-(trim?1:0),bed,fit),position:past.length}
+}
+function arrangeTail(updated,index,gap,bed,allowFit){
+ const tail=updated.slice(index+1),end=updated[index].end
  const lengths=tail.map(x=>x.end-x.start)
  const total=xs=>xs.reduce((a,b)=>a+b,0)
  const fit=end+total(gap)+total(lengths)>bed
  if(fit&&tail.length){
-  assert(a.fit===true,'flexFit')
+  assert(allowFit===true,'flexFit')
   gap.fill(0)
   // Keep every activity visible, preserving at least five minutes where possible.
   const minimum=lengths.map(n=>Math.min(n,5))
@@ -460,13 +534,11 @@ export function flexPlan(f,a,now){
    left-=share;weight-=room
   }
  }
- const updated=structuredClone(rows)
- if(trimPrevious)updated[index-1].end=start
  let cursor=end
- for(let i=index;i<updated.length;i++){
+ for(let i=index+1;i<updated.length;i++){
   const row=updated[i],j=i-index-1
-  row.start=i===index?start:cursor+gap[j]
-  row.end=i===index?end:row.start+lengths[j]
+  row.start=cursor+gap[j]
+  row.end=row.start+lengths[j]
   cursor=row.end
  }
  const last=updated.at(-1)
@@ -474,7 +546,7 @@ export function flexPlan(f,a,now){
   last.start+=bed-last.end
   last.end=bed
  }
- return checkedFlex(f,date,rows,updated,trimPrevious?index-1:index,bed,fit||!!trimPrevious)
+ return fit
 }
 function checkedFlex(f,date,rows,updated,index,bed,fit){
  for(const row of updated.slice(index)){
@@ -487,7 +559,8 @@ function checkedFlex(f,date,rows,updated,index,bed,fit){
   for(const x of pair)x.group=''
  }
  const current=dayTiming(f,date)
- const reward=updated.find((r,i)=>i>=index&&(r.id==='reward'||rows[i].start===current.from&&rows[i].end===current.to))
+ const original=rows.find(r=>r.id==='reward')||rows.find(r=>r.start===current.from&&r.end===current.to)
+ const reward=updated.find((r,i)=>i>=index&&r.key===original?.key)
  const timing={date,bed,from:reward?.start??current.from,to:reward?.end??current.to}
  assert(timing.to<=bed,'WINDOW')
  const schedule=asSchedule(updated)

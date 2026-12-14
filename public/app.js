@@ -4,7 +4,7 @@ import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {boxSettings,album,lockedBox,reveal} from './box.js'
 import {attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
-import {openFlex} from './flex.js'
+import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
@@ -80,7 +80,7 @@ function incoming(s){
 }
 function activityCue(){
  const x=today().current,key=x?.key
- if(key&&key!==lastSlot&&!modal.open&&!document.hidden&&f().profile.sound){
+ if(key&&!x.instant&&key!==lastSlot&&!modal.open&&!document.hidden&&f().profile.sound){
   speak(t('home')+'. '+title(x))
  }
  lastSlot=key||''
@@ -204,7 +204,7 @@ function voiceStatus(){
 }
 function syncVoices(s){
  const enabled=!s.demo&&s.hasArt
- const rows=Object.values(s.data.days||{}).flat()
+ const rows=Object.values(s.data.days||{}).flat().filter(r=>!r.id.startsWith('once-'))
  const labels=enabled&&s.role==='child'?[guestTask,...rows,...rows.map(r=>r.goal),...s.data.config.rewards,...s.data.orders.map(o=>o.reward)].map(r=>r?.ar):[]
  if(enabled&&s.role==='child'&&s.data.movie)labels.push(...movieCues)
  useFamilyVoices(enabled?s.session:'',labels,title=>api({op:'narration',action:'listen',title,session:s.session}))
@@ -505,6 +505,9 @@ async function click(action){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'startNow':
+  if(dirty){flash(t('flexDraft'));break}
+  openNow(f(),now,pop,state.me.clock24);break
  case 'flex':
   if(dirty){flash(t('flexDraft'));break}
   openFlex(f(),now,pop,v,state.me.clock24);break
@@ -715,6 +718,7 @@ async function submit(el){
   const id=movieId(d.url)
   if(!id)throw Error('movieInvalid')
   await act({op:'movieSet',id,name:d.name.trim(),revision:f().movieRevision||0});break}
+ case 'startNow':await act(el.nowAction(),'nowSaved');break
  case 'flex':await act(el.flexAction(),'flexSaved');break
  case 'boxPlan':
   await act({op,date:d.todayDate,revision:+d.revision,goal:+d.goal,today:+(d.today??-1),tomorrow:+d.tomorrow,

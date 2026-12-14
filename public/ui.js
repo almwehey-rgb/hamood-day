@@ -2,7 +2,7 @@ import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
 import {moviePanel} from './movie.js'
 import {greetingPanel} from './companion.js'
 import {dailyBox} from './box.js'
-import {guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,sideTasks,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -21,6 +21,8 @@ export function art(k){
  if(k==='machboos')return `<img class="tile machboos" src="/machboos.png" alt="${t('machboos')}">`
  if(k==='ps5')return '<img class="tile console" src="/ps5.png" alt="PS5">'
  if(k==='boy')return portrait(0)
+ const task=sideTasks.find(x=>x.icon===k)
+ if(task)return '<span class="emoji" aria-hidden="true">'+task.emoji+'</span>'
  const n=icons.indexOf(k)
  return n>=9?`<span class="emoji" aria-hidden="true">${['📱','🎨','☀️'][n-9]}</span>`:`<span class="tile" aria-hidden="true" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
 }
@@ -113,7 +115,7 @@ export function childPage(s,page,now){
  const pic=x?.choice||x?.icon||(bedtime?'moon':null)
  const reaction=x?.state==='approved'||x?.steps?.every(step=>step.state==='approved')?'proud':
   x?.state==='done'||x?.state==='pending'||x?.steps?.some(step=>step.state==='approved')?'excited':null
- const hint=x?.steps?t('morningHint'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
+ const hint=x?.steps?t('morningHint'):x?.goal?.id?.startsWith('once-')?t('nowStar'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
  const activity=x?title(x):t(!f.published?'empty':bedtime?'flexSleep':'free')
  const main=`<div class="grid">

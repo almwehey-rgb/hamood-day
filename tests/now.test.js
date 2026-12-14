@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {apply,childView,dayTiming,family,nowPlan,prepare,sideTasks} from '../public/model.js'
+import {titles} from '../lib/narration.js'
+import {art,childPage} from '../public/ui.js'
+const now=Date.parse('2026-12-14T13:40:00Z')
+function fixture(time=now){
+ const f=family('Test','Test')
+ f.published=true
+ const {date,rows,current,minute}=prepare(f,time)
+ const action={op:'startNow',cut:false,version:0,current:current?.key||'',date,keys:rows.map(x=>x.key),length:10}
+ const act=(a,role='adult',rid='test')=>apply(f,a,role,'actor',time,rid)
+ return {f,rows,current,date,minute,action,act}
+}
+
+test('one-off tasks are visual, optional, today only and not sent for narration',()=>{
+ const {f,rows,current,date,minute,action,act}=fixture()
+ const config=structuredClone(f.config)
+ const label='أرتب غرفتي قبل الطلعة'
+ const a={...action,label,icon:'bag'}
+ const draft=nowPlan(f,a,now)
+ assert.equal(draft.updated[draft.position].ar,label)
+ assert.equal(f.days[date],rows)
+ act(a)
+ const day=prepare(f,now)
+ assert.equal(day.current.ar,label)
+ assert.equal(day.current.start,minute)
+ assert.equal(day.current.end,minute+10)
+ assert.equal(day.current.goal,null)
+ assert.equal(day.next.key,current.key)
+ assert.equal(dayTiming(f,date).bed,config.bed)
+ assert.deepEqual(f.config,config)
+ assert.equal(f.balance,0)
+ const view=childView(f,now)
+ assert.equal(prepare(view,now).current.ar,label)
+ assert.ok(!titles(f,now).includes(label))
+ assert.ok(!titles(view,now).includes(label))
+ const s={data:view,role:'child',demo:true}
+ for(const page of ['home','day'])assert.ok(childPage(s,page,now).includes(label))
+ assert.equal(prepare(f,now+86400000).rows.some(r=>r.ar===label),false)
+})
+
+test('each side task has a visible icon and its own duration',()=>{
+ for(const task of sideTasks){
+  const {f,minute,action,act}=fixture()
+  act({...action,preset:task.icon,length:task.mins})
+  const {current}=prepare(f,now)
+  assert.equal(current.start,minute)
+  assert.equal(current.ar,task.ar)
+  assert.equal(current.en,task.en)
+  assert.equal(current.end,minute+task.mins)
+  assert.ok(art(current.icon).includes(task.emoji))
+  assert.equal(current.goal,null)
+ }
+})
+
+test('a shower star is optional and earned once after approval',()=>{
+ const {f,action,act}=fixture()
+ act({...action,preset:'shower',length:15,star:true})
+ const {key}=prepare(f,now).current
+ act({op:'done',key},'child','finished')
+ assert.equal(f.balance,0)
+ const review={op:'review',key,request:'finished',value:'approved'}
+ act(review)
+ assert.equal(f.balance,1)
+ assert.throws(()=>act(review),/ALREADY_REVIEWED/)
+ assert.equal(f.balance,1)
+})
+
+test('move an existing task instead of duplicating it and follow the reward window',()=>{
+ const {f,rows,minute,action,act,date}=fixture()
+ const reward=rows.find(r=>r.id==='reward')
+ act({...action,key:reward.key})
+ const day=prepare(f,now)
+ assert.equal(day.current.key,reward.key)
+ assert.equal(day.rows.length,rows.length)
+ assert.deepEqual(day.rows.map(r=>r.key).sort(),rows.map(r=>r.key).sort())
+ assert.equal(dayTiming(f,date).from,minute)
+ assert.equal(dayTiming(f,date).to,minute+10)
+ assert.ok(day.rows.every((r,i)=>!i||day.rows[i-1].end<=r.start))
+})
+
+test('preserve history, partial progress and an earlier bedtime',()=>{
+ const {f,rows,date,act,current,action,minute}=fixture()
+ f.flex={date,bed:1150,from:1020,to:1035}
+ rows[4].state='approved'
+ const original=structuredClone(rows.slice(0,6))
+ act({op:'done',key:current.key},'child','submitted')
+ assert.throws(()=>act({...action,preset:'water',length:2}),/STALE_VERSION/)
+ act({...action,cut:true,preset:'water',length:2})
+ const day=prepare(f,now)
+ assert.deepEqual(day.rows.slice(0,6),original)
+ const reviewed=day.rows.find(x=>x.key===current.key)
+ assert.equal(reviewed.state,'pending')
+ assert.equal(reviewed.request,'submitted')
+ assert.equal(reviewed.end,minute)
+ assert.equal(day.rows.at(-1).end,1150)
+ assert.equal(f.flex.bed,1150)
+})
+
+test('adults only, no stale plans, impossible durations, finished rows or unknown presets',()=>{
+ const {f,rows,act,action}=fixture()
+ const a={...action,preset:'shower'}
+ assert.throws(()=>act(a,'child'),/FORBIDDEN/)
+ assert.throws(()=>act({...a,current:'old'}),/STALE_VERSION/)
+ assert.throws(()=>act({...a,length:200}),/flexShort/)
+ assert.throws(()=>act({...a,preset:'unknown'}),/INVALID/)
+ assert.throws(()=>act({...action,label:'  ',icon:'bag'}),/INVALID/)
+ rows[1].state='done'
+ assert.throws(()=>act({...action,key:rows[1].key}),/flexLocked/)
+ act(a)
+ assert.throws(()=>act(a),/STALE_VERSION/)
+ assert.equal(f.version,1)
+})
