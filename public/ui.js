@@ -32,7 +32,7 @@ export function timer(x,now,zone){
  return `<div class="counter"><span class="dial" style="--p:${Math.min(100,s/total*100)}%">${icon('clock',27)}</span><bdi dir="ltr">${display}</bdi></div>
  ${x.mode==='duration'&&s?btn('timer',icon(x.started?'pause':'play')+t(x.started?'stop':x.elapsed?'resume':'start'),'soft'):!s?t('ended'):''}`
 }
-const score=(cost,n)=>`<span class="stars">${cost<=8?Array.from({length:cost},(_,i)=>star(n>i)).join(''):star()+n+' / '+cost}</span>`
+const score=(cost,n)=>`<span class="stars">${cost<=8?Array.from({length:cost},(_,i)=>star(n>i)).join(''):star()+`<bdi dir="ltr">${Math.min(n,cost)} / ${cost}</bdi>`}</span>`
 export const stepIcon=g=>g.id==='brush'?`<svg width="29" height="29" viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(39 18 18)">
  <path fill="#087588" d="M18 3a2 2 0 0 1 4 0v12c0 3 2 4 2 8v9a4 4 0 0 1-8 0v-9c0-4 2-5 2-8Z"/>
  <rect fill="#3ac2c4" x="17" y="20" width="5" height="14" rx="2.5"/>
@@ -84,11 +84,23 @@ export function childPage(s,page,now){
  ${order?btn('page:rewards',art(order.reward.icon)+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
  <div class="extras">${btn('feel',icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
  const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
- const rewards=()=>`<section class="panel"><h2>${t('rewards')}</h2>
+ const rewardCard=r=>{
+  const selected=r.id===p.target,available=f.balance>=r.cost
+  const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)
+  const goal=selected?`<span class="goal-mark">${icon('check',21)}${t('myGoal')}</span>`:btn('target:'+r.id,t('target'),'pick-goal',`aria-label="${t('target')} · ${txt(r)}"`)
+  const action=waiting?`<span class="reward-wait">${icon('clock',18)}${t('requested')}</span>`:
+   available?btn('request:'+r.id,t('requestPrize'),'primary',`aria-label="${t('requestPrize')} · ${txt(r)}"`):`<span>${stars(r.cost-f.balance,true)}</span>`
+  const title=r.id==='car'&&r.ar==='سباق السيارات'?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
+  return `<article class="reward${selected?' selected':''}">
+   <div class="reward-main"><div class="reward-art" aria-hidden="true">${art(r.icon)}</div>
+   <div class="reward-copy"><h3>${title}</h3><div class="reward-cost">${score(r.cost,f.balance)}<span>${stars(r.cost)}</span></div></div></div>
+   <div class="reward-actions">${goal}${action}</div>
+  </article>`
+ }
+ const rewards=()=>`<section class="panel reward-panel">
+ <div class="reward-head"><h2>${t('rewards')}</h2><div>${icon('clock',19)}${t('scheduled')} <bdi>${slot(f,now)}</bdi> <bdi>${clock(c.from)} – ${clock(c.to)}</bdi></div></div>
  ${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
- <p>${t('scheduled')} · <bdi>${slot(f,now)}</bdi> · ${clock(c.from)} – ${clock(c.to)}</p>
- <div class="options">${c.rewards.filter(r=>r.active).map(r=>`<div class="reward ${r.id===p.target?'selected':''}">${art(r.icon)}<h3>${txt(r)}</h3>${r.id==='car'&&r.ar==='سباق السيارات'?`<p>${t('carGame')}</p>`:''}${score(r.cost,f.balance)}<p>${stars(r.cost)}</p>
- ${p.target!==r.id?btn('target:'+r.id,t('target'),'outline'):''}${f.balance>=r.cost?btn('request:'+r.id,t('ask'),'primary',f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)?'disabled':''):stars(r.cost-f.balance,true)}</div>`).join('')||t('noRewards')}</div></section>`
+ <div class="reward-grid">${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
  return header(page,true)+`<main class="wrap child"><div class="welcome">
  ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
  <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">👋</span></h1>

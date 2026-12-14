@@ -272,6 +272,7 @@ async function click(action){
  case 'step':await act({op:'done',key:v},'pending');break
  case 'done':if(x?.options.length&&!x.choice)return click('choices');await act({op,key:x.key},x.goal?'pending':'finished');break
  case 'help':case 'break':await act({op,date},'sent');break
+ case 'carInfo':pop('carTitle',`<p>${t('carGame')}</p>`);break
  case 'target':await changeProfile({target:v});break
  case 'request':await act({op,id:v,cost:c.rewards.find(r=>r.id===v).cost},'requested');break
  case 'link':confirmBox('link',t('linkInfo'),state.demo?'demo':'pairDevice');break

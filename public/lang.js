@@ -74,6 +74,9 @@ remaining|باقي|Left
 ready|تقدر تختارها الحين!|Ready to choose!
 ask|أختار هذي|I choose this
 target|أبي هذي|Set as goal
+myGoal|هدفي|My goal
+requestPrize|أطلبها|Request
+carTitle|سباق السيارات|Toy car race
 requested|بانتظار الأهل|Waiting for a parent
 scheduled|موعد المكافأة|Reward scheduled
 delivered|استمتع بمكافأتك!|Enjoy your reward!

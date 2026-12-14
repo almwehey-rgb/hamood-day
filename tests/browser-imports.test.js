@@ -54,6 +54,23 @@ test('Lunch shows chicken machboos across views without changing the snack or di
  assert.match(childPage(s,'day',lunch),/machboos.png/)
  assert.match(adultPage(s,'dashboard',lunch),/machboos.png/)
 })
+test('Reward cards separate the goal, progress and request, including pending requests',()=>{
+ const s=demo(),f=s.data
+ f.config.rewards.push(...[3,4,8].map((cost,i)=>({...f.config.rewards[i],id:'extra'+i,cost})))
+ f.profile.target='extra1'
+ f.balance=4
+ let html=childPage(s,'rewards',s.now)
+ assert.equal(html.match(/<article class="reward/g).length,6)
+ assert.equal(html.match(/class="reward-actions"/g).length,6)
+ assert.equal(html.match(/class="reward selected"/g).length,1)
+ assert.match(html,/data-do="carInfo"/)
+ assert.doesNotMatch(html,/data-do="target:extra1"|data-do="request:extra2"/)
+ assert.match(html,/data-do="request:extra1"/)
+ f.orders.push({reward:f.config.rewards[4],state:'requested'})
+ html=childPage(s,'rewards',s.now)
+ assert.match(html,/class="reward-wait"/)
+ assert.doesNotMatch(html,/data-do="request:extra1"/)
+})
 test('Optional nap appears in both schedules without duplicating a slot',()=>{
  const c=defaults();Object.assign(c,{nap:true,napStart:840,napEnd:870})
  applyNap(c);applyNap(c);validate(c)
