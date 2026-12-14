@@ -211,7 +211,44 @@ moreIcons|خيارات ثانية|More icons
 localIcons|الرموز الجاهزة|Built-in icons
 moreArt|ولّد لي غيرها|Generate again
 fromDevice|صورة من جهازي|Upload a picture
-useStars|اقتراحنا|Suggested
+starCalc|حاسبة النجوم|Star calculator
+priceStart|اكتب اسم المكافأة أو أدخل تفاصيلها عشان تشوف التقدير.|Enter a reward name or details to get an estimate.
+taskStart|اكتب اسم المهمة أو حدّد الجهد والمدة. الحسبة ما تستخدم التسجيل.|Enter a task name or set effort and time. The recording is not used.
+priceRefine|النوع والسعر والمدة • اختياري|Type, price and time • Optional
+taskRefine|الجهد والمدة • اختياري|Effort and time • Optional
+taskEffort|الجهد|Effort
+priceKind|نوع المكافأة|Reward type
+priceKD|السعر بالدينار الكويتي|Price in KWD
+priceMinutes|المدة بالدقايق|Minutes
+priceAuto|تلقائي|Automatic
+tier_simple|نشاط بسيط|Simple activity
+tier_treat|طلب صغير|Small treat
+tier_outing|طلعة|Outing
+tier_gift|هدية|Gift
+tier_big|مكافأة كبيرة|Big reward
+tier_1|خفيف جدًا|Very easy
+tier_2|خفيف|Easy
+tier_3|متوسط|Moderate
+tier_4|يحتاج جهد|Challenging
+tier_5|جهد كبير|High effort
+priceSaved|نفس عدد النجوم اللي اخترتوه من قبل.|Based on your previous choice.
+priceLimit|وصلت للحد الأعلى، ٥٠ نجمة.|Capped at 50 stars.
+priceTime|حسب المدة، نجمة لكل ١٥ دقيقة.|Based on time, one star per 15 minutes.
+priceMoney|حسب المبلغ، ٤ نجوم لكل دينار.|Based on price, four stars per dinar.
+priceName|تقدير حسب اسم المكافأة ونوعها.|Estimated from the reward name and type.
+priceType|تقدير حسب النوع اللي اخترته.|Based on the selected type.
+priceUnknown|تقدير مبدئي. حدّد النوع أو السعر لحسبة أدق.|Rough estimate. Add a type or price for a better match.
+priceTaskTime|حسب الوقت اللي تحتاجه المهمة.|Based on the time needed for this task.
+priceTaskName|تقدير من اسم المهمة. تقدر تحدّد الجهد بنفسك.|Estimated from the task title. You can set the effort yourself.
+priceTaskEffort|حسب الجهد اللي اخترته.|Based on the effort you selected.
+priceMethod|كل دينار ٤ نجوم، وكل ربع ساعة نجمة. نقرّب للأعلى ونأخذ الأكبر بدون جمع. السعر يحلّ محل تخمين الاسم. الحد ٥٠ نجمة.|Four stars per dinar and one per 15 minutes, rounded up. Price replaces the name estimate. We use the highest value, up to 50.
+taskMethod|من نجمة إلى ٥ حسب الجهد أو الوقت، أيّهم أعلى. حدود المدة ٥ و١٠ و٢٠ و٣٠ دقيقة.|One to five stars by effort or time, whichever is higher. Time steps are 5, 10, 20 and 30 minutes.
+priceNoPlan|تقدير الأيام يحتاج أهداف في الروتين.|Add routine goals to estimate saving time.
+priceInvalid|اكتب مبلغ صحيح لحد ٣ منازل عشرية والمدة بالدقايق الكاملة.|Use up to three decimal places for price and whole minutes for time.
+priceApply|استخدم الاقتراح|Apply estimate
+priceKept|خلّينا عدد النجوم اللي اخترته.|Your selected value is unchanged.
+priceManual|التقدير يطابق اختيارك.|Matches your selected value.
+priceAutoFill|حطّينا التقدير في خانة النجوم. تقدر تغيّره.|Filled in below. You can edit the value.
 rewardRemembered|أول خيار هو اختيارك السابق لهالمكافأة.|The first option is your previous choice.
 rewardCustom|صورة خاصة|Custom picture
 artPicked|اخترت هالصورة. احفظ المكافأة وبعدها انشر التغييرات.|Picture selected. Save the reward and publish your changes.

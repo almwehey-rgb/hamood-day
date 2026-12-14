@@ -261,3 +261,25 @@ dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .night .today-row.now{background:var(--soft)}
 .flex-save button{font-size:15px;padding:10px 5px}
 @media(max-width:500px){dialog:has(.flex-form){padding:16px}.flex-form .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-form input{font-size:16px;padding:6px}.flex-form .bed-presets button{font-size:13px}.today-row{gap:7px}.today-row .tile{width:38px;height:38px}}
+
+.open-estimate{display:inline-flex;gap:7px;align-items:center;font-size:15px}
+.open-estimate .star,.estimate-head .star{width:24px;height:24px;flex:none}
+.star-estimate{display:grid;gap:7px;min-width:0;padding:14px;background:#fff9e9;border:1px solid #f3deb2;border-radius:18px;color:#513913}
+.star-estimate [hidden]{display:none}
+.estimate-head,.estimate-footer,.estimate-head b{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.estimate-head,.estimate-footer{justify-content:space-between}
+.estimate-head b{font-size:16px}
+.estimate-head strong{font-size:20px;line-height:1.45;color:#885200}
+.star-estimate small,.star-estimate summary,.estimate-fields label,.estimate-footer button{font-size:14px;line-height:1.6}
+.star-estimate small:empty{display:none}
+.star-estimate summary{cursor:pointer;font-weight:600;padding-block:7px}
+.estimate-fields{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 10px}
+.estimate-fields label{min-width:0;margin:0;align-content:end}
+.estimate-fields label:first-child:nth-last-child(3){grid-column:1/-1}
+.estimate-fields :is(select,input){font-size:16px}
+.estimate-footer{border-top:1px solid #dfcca8;padding-top:8px}
+.estimate-footer button{padding:7px 10px;background:#fff;color:#12624c;border:1px solid currentColor}
+.night .star-estimate{background:#393525;color:#fff2d5;border-color:#655939}
+.night .estimate-head strong{color:#ffdc70}
+.night .estimate-footer{border-color:#655939}
+.night .estimate-footer button{background:#285249;color:#efffef}

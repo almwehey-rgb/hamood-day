@@ -1,3 +1,4 @@
+import {estimatePanel,setupEstimate} from './estimator.js'
 import {setupDesigner} from './designer.js'
 import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
@@ -105,6 +106,8 @@ function pop(label,body){
  modal.innerHTML=`<div class="row spaced"><h2 id="modalTitle">${t(label)}</h2>${symbol('closeModal','close','closeModal')}</div>${body}`
  const designer=modal.querySelector('.designer')
  if(designer)setupDesigner(designer.closest('form'),state,api)
+ const estimator=modal.querySelector('.star-estimate')
+ if(estimator)setupEstimate(estimator.closest('form'),state)
  modal.setAttribute('aria-labelledby','modalTitle')
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
@@ -589,7 +592,7 @@ async function click(action){
   if(state.role!=='adult'||state.demo)throw Error('FORBIDDEN')
   pop('voiceNew',form('voiceTask',`<p>${t('voiceHint')}</p>
    <label>${t('voiceName')}<input name="label" maxlength="60" dir="auto" placeholder="${t('voiceLabel')}"></label>
-   <label>${t('cost')}<select name="points">${[1,2,3,4,5].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}</select></label>
+   ${estimatePanel(true)}<label>${t('cost')}<select name="points">${[1,2,3,4,5].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}</select></label>
    ${btn('record',icon('mic')+t('record'),'blue')}<audio controls hidden></audio>`,'voiceSend'))
   modal.querySelector('form').dataset.id=crypto.randomUUID()
   modal.querySelector('[type=submit]').disabled=true
@@ -625,11 +628,12 @@ async function click(action){
  case 'confirmRemovePhoto':await updatePhoto();break
  case 'ps5':{
   const sel=modal.querySelector('select[name=icon]')
-  sel.value='ps5';sel.dispatchEvent(new Event('change',{bubbles:true}))
   const el=sel.form
   if(el.dataset.form.startsWith('rewardEdit:')&&!el.elements.ar.value.trim()&&!el.elements.en.value.trim()){
    el.elements.ar.value='وقت البلايستيشن';el.elements.en.value='PS5 time'
+   el.elements.ar.dispatchEvent(new Event('input',{bubbles:true}))
   }
+  sel.value='ps5';sel.dispatchEvent(new Event('change',{bubbles:true}))
   break}
  case 'profile':profileDraft=null;wizard();break
  case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
@@ -665,6 +669,7 @@ async function click(action){
  case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
  case 'device':await api({op,id:v});await sync();break
  case 'secure':pop(v,form(action,(v==='invite'?field('email','', 'email'):'')+(v==='delete'?`<p>${t('deleteInfo')}</p>`+field('confirm','','text','family'):'')+field('password','','password'),'confirm'));break
+ case 'estimateReward':pop('starCalc',trainForm(false,edit.config.rewards.length));break
  case 'idea':pop('training',trainForm(false,edit.config.rewards.length,+v));break
  case 'rewardEdit':case 'goalEdit':pop('training',trainForm(op==='goalEdit',+v));break
  case 'type':readTimings();edit.type=v;render();break

@@ -1,4 +1,5 @@
 import {moviePanel} from './movie.js'
+import {estimatePanel} from './estimator.js'
 import {designerPanel} from './designer.js'
 import {isBadge,isPicture,rewardIcon} from './badges.js'
 import {familyBox} from './box.js'
@@ -88,12 +89,12 @@ export function readTimings(){
  Object.assign(edit.config,{zone:d.zone,deviceType:d.deviceType,nap:!!d.nap,napStart:minutes(d.napStart),napEnd:minutes(d.napEnd),week:Array.from({length:7},(_,i)=>i).filter(i=>d['weekday'+i]),bed:minutes(d.bed),from:minutes(d.from),to:minutes(d.to)})
 }
 export const ideas=[
- {ar:'تحدّي بلنتيات مع بابا',en:'Penalty kicks with Dad',cost:2,icon:'penalty'},
- {ar:'أختار لعبة نلعبها مع بعض',en:'Pick a family game',cost:2,icon:'toys'},
- {ar:'نسوي خيمة بالمخدات',en:'Build a pillow fort',cost:5,icon:'tent'},
- {ar:'ندور على كنز بالبيت',en:'Treasure hunt at home',cost:4,icon:'treasure'},
- {ar:'أختار فيلم العائلة',en:'Family movie night',cost:8,icon:'cinema'},
- {ar:'نطلع الحديقة ونلعب',en:'Play at the park',cost:6,icon:'sun'}
+ {ar:'تحدّي بلنتيات مع بابا',en:'Penalty kicks with Dad',cost:3,icon:'penalty'},
+ {ar:'أختار لعبة نلعبها مع بعض',en:'Pick a family game',cost:3,icon:'toys'},
+ {ar:'نسوي خيمة بالمخدات',en:'Build a pillow fort',cost:7,icon:'tent'},
+ {ar:'ندور على كنز بالبيت',en:'Treasure hunt at home',cost:5,icon:'treasure'},
+ {ar:'أختار فيلم العائلة',en:'Family movie night',cost:10,icon:'cinema'},
+ {ar:'نطلع الحديقة ونلعب',en:'Play at the park',cost:8,icon:'sun'}
 ]
 const ideasPanel=()=>{
  const rewards=edit.config.rewards
@@ -103,12 +104,12 @@ const ideasPanel=()=>{
 }
 const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.map((g,i)=>`<div class="line">${star()}<b>${txt(g)}</b>${g.active?stars(1):'—'}${btn('goalEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
  ${['school','holiday'].some(k=>edit.config[k].some(x=>x.morning))?`<h3>${t('morningSteps')}</h3><p>${t('morningStars')}</p>${morningSteps.map(s=>`<div class="line">${stepIcon(s)}<b>${txt(s)}</b>${star()}</div>`).join('')}`:''}
- <h3>${t('rewardsList')}</h3>${edit.config.rewards.map((r,i)=>`<div class="line">${art(rewardIcon(r))}<b>${txt(r)}${r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?`<small class="car-info">${t('carGame')}</small>`:''}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
+ <div class="row spaced"><h3>${t('rewardsList')}</h3>${btn('estimateReward',star()+t('starCalc'),'soft open-estimate')}</div>${edit.config.rewards.map((r,i)=>`<div class="line">${art(rewardIcon(r))}<b>${txt(r)}${r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?`<small class="car-info">${t('carGame')}</small>`:''}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
  <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>${ideasPanel()}`)
 export function trainForm(isGoal,i,idea){
  const saved=(isGoal?edit.config.goals:edit.config.rewards)[i]
  const x=(saved&&!isGoal?{...saved,icon:rewardIcon(saved)}:saved)||(ideas[idea]?{...ideas[idea],active:true}:null)||{ar:'',en:'',cost:2,icon:'auto',active:true}
- return form((isGoal?'goalEdit':'rewardEdit')+':'+i,(isGoal?pair(x.ar,x.en):pair(x.ar,x.en).replace('name="en" dir="ltr" required','name="en" dir="auto" placeholder="'+(lang==='ar'?'اختياري':'Optional')+'"'))+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):designerPanel()+pic(x.icon,true)+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
+ return form((isGoal?'goalEdit':'rewardEdit')+':'+i,(isGoal?pair(x.ar,x.en):pair(x.ar,x.en).replace('name="en" dir="ltr" required','name="en" dir="auto" placeholder="'+(lang==='ar'?'اختياري':'Optional')+'"'))+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):estimatePanel()+field('cost',x.cost,'number','cost','min="1" max="50"')+designerPanel()+pic(x.icon,true))+box('active',x.active,t('active')))
 }
 const pictureButton=f=>btn('picture',player(f.profile)+`<span><bdi>${esc(f.child)}</bdi><small>${t('pickImage')}</small></span>`+icon('edit',18),'picture-button')
 export function activation(s){

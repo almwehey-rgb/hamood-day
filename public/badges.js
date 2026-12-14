@@ -1,3 +1,4 @@
+import {rewardEstimate} from './pricing.js'
 // The model can describe a small illustration, never supply markup or a URL.
 const palettes=[['#fff4c8','#ffda82'],['#dcf8f0','#99e5dc'],['#f7e9ff','#d1c1ff'],['#edf6ff','#aaceff'],['#ffe8db','#ffbfa8'],['#e9fad8','#bef19c']]
 const shape=/^badge-([0-5])-([0-2])-(\p{Extended_Pictographic}\uFE0F?)-(\p{Extended_Pictographic}\uFE0F?)$/u
@@ -34,6 +35,7 @@ export function matchIcon(label){
  if(football||/مباراه|ماتش|طوبه/.test(name))return 'ball'
  const pairs=[
   [/بلاي ستيشن|جيمز|قيمز|اكس بوكس|نينتندو|xbox/,'badge-3-1-🎮-⭐'],
+  [/عصير|سموذي|juice|smoothie/,'badge-1-2-🧃-🍊'],
   [/برجر|برغر|مطعم|هامبرجر|burger/,'badge-0-2-🍔-🍟'],[/كيك|كيكه|cake/,'badge-4-2-🍰-✨'],
   [/كاكاو|جوكلت|شوكولاته|chocolate/,'badge-2-0-🍫-⭐'],
   [/ترامبولين|نطاط|العاب مائيه|اكوا بارك/,'slide'],[/بقي|كارتن|كارتين|karting/,'racers'],
@@ -60,7 +62,7 @@ export function rewardIcon(r){
 
 export const isPicture=k=>typeof k==='string'&&/^pic-[a-f0-9]{32}$/.test(k)
 const symbols={footballPS5:['🎮','⚽'],ps5:['🎮','✨'],ball:['⚽','🏆'],penalty:['⚽','🥅'],treasure:['🗺️','💰'],bricks:['🧱','⭐'],blocks:['🧱','✨'],racers:['🏎️','🏁'],car:['🏎️','🏆'],tent:['⛺','🌙'],cinema:['🍿','🎬'],slide:['🛝','☀️'],wheel:['🎡','🎟️'],paintkit:['🎨','🖌️'],art:['🎨','✨'],robot:['🤖','⚙️'],toys:['🧸','🎲']}
-export function rewardChoices(title,memory=[],round=0){
+export function rewardChoices(title,memory=[],round=0,settings){
  const key=normal(title)||title.trim()
  const prior=memory.find(item=>item.key===key)
  const base=matchIcon(title)||'gift'
@@ -71,11 +73,8 @@ export function rewardChoices(title,memory=[],round=0){
   return ['badge',n,(n+1)%3,flip?extra:main,flip?main:extra].join('-')
  })
  const options=[...new Set([...(round?[]:[prior?.icon,base]),...badges].filter(Boolean))].slice(0,3)
- const cost=prior?.cost??(/ملاهي|مدينه العاب|سفر|شاليه|يوم كامل|theme park/.test(key)?20:
-  /اشتري|لعبه جديده|هديه كبيره|new toy|شراء/.test(key)?15:
-  /مطعم|مسبح|سباح|بحر|حيوان|zoo|beach/.test(key)?10:
-  ({tent:5,treasure:4,cinema:8,slide:6,wheel:20,footballPS5:3,ps5:3,paintkit:1,robot:12})[base]??2)
- return {options,cost,prior,matched:base!=='gift'}
+ const estimate=rewardEstimate(title,key,base,prior,settings)
+ return {options,...estimate,prior,matched:base!=='gift'}
 }
 export function rememberRewards(previous=[],next,old){
  const seen=new Set(),memory=[]

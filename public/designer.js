@@ -1,6 +1,6 @@
 import {art,esc} from './ui.js'
 import {rewardChoices,isPicture} from './badges.js'
-import {t,stars} from './lang.js'
+import {t} from './lang.js'
 
 const action=(id,label)=>`<button type="button" class="soft" data-design="${id}">${t(label)}</button>`
 export function designerPanel(){
@@ -10,7 +10,7 @@ export function designerPanel(){
  <div class="design-preview"><div id="previewArt"></div><small role="status" id="designStatus"></small></div>
  <div class="design-head">
  <label class="soft upload-picture">${t('fromDevice')}<input type="file" accept="image/*"></label>
- ${action('suggest','useStars')}</div>
+ </div>
  <details><summary>${t('generateIcon')} · OpenAI</summary>
  <small>${t('artNotice')}</small>
  <label class="checkline"><input type="checkbox">${t('artConsent')}</label>
@@ -37,7 +37,7 @@ async function thumbnail(src){
 }
 
 export function setupDesigner(form,state,api){
- const {ar,en,icon,cost}=form.elements
+ const {ar,en,icon}=form.elements
  const panel=form.querySelector('.designer')
  const query=selector=>panel.querySelector(selector)
  const button=id=>query('[data-design="'+id+'"]')
@@ -51,7 +51,6 @@ export function setupDesigner(form,state,api){
  function render(){
   choices.innerHTML=shown.map((k,i)=>`<button type="button" data-pick="${i}" aria-label="${esc(t('rewardArt'))} ${i+1}" aria-pressed="${k===selected}">${tile(k)}</button>`).join('')
   preview.innerHTML=tile(selected)
-  button('suggest').textContent=t('useStars')+' · '+stars(suggest().cost)
   form.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(selected==='ps5'))
  }
  function select(k){
@@ -97,7 +96,6 @@ export function setupDesigner(form,state,api){
   const pick=e.target.closest('[data-pick]')
   if(pick&&!loading)select(shown[+pick.dataset.pick])
  }
- button('suggest').onclick=()=>{cost.value=suggest().cost}
  button('more').onclick=()=>{
   round=(round+1)%3
   shown=rewardChoices(title(),state.data.rewardMemory,round).options
