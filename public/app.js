@@ -6,10 +6,31 @@ import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon} from './icons.js'
-import {childPage,btn,esc,txt,art,emotion,player,timer,symbol,title} from './ui.js'
+import {childPage,btn,esc,txt,art,emotion,player,timer,symbol,title,installButton} from './ui.js'
 import {adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
 const query=new URLSearchParams(location.search),code=query.get('code')
+let installPrompt
+if(navigator.standalone)document.documentElement.classList.add('installed')
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault()
+ installPrompt=e
+})
+window.addEventListener('appinstalled',()=>{
+ installPrompt=null
+ document.documentElement.classList.add('installed')
+ flash(t('installedApp'))
+})
+async function installApp(){
+ if(installPrompt){
+  const prompt=installPrompt
+  installPrompt=null
+  try{await prompt.prompt();return}catch{/* Show manual steps if this prompt expired. */}
+ }
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const steps=apple?['installApple','installHome','installAdd']:/Android/.test(navigator.userAgent)?['installAndroid','installMobile']:['installDesktop','installConfirm']
+ pop('installApp',`<ol class="install-steps">${steps.map(k=>`<li>${t(k)}</li>`).join('')}</ol>`)
+}
 if(code)history.replaceState(null,'','/')
 const get=k=>{try{return JSON.parse(localStorage.getItem('day.'+k))}catch{return null}}
 const put=(k,v)=>{if(v==null)localStorage.removeItem('day.'+k);else localStorage.setItem('day.'+k,JSON.stringify(v))}
@@ -100,7 +121,7 @@ function render(values){
  if(state.hasPhoto&&!state.demo&&!offline)document.documentElement.style.setProperty('--profile-photo','url("/api/day?image=photo&rev='+state.rev+'")')
  app.innerHTML=(offline?`<div class="offline">${t('offline')} ${btn('reload',t('reload'))}</div>`:'')+
  (child?childPage(state,page,now()):adultPage(state,page,now()))+
- (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>`:'')
+ (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>${child?installButton():''}`:'')
  if(child){
   const sound=app.querySelector('[data-do="voice"]')
   if(!f().profile.sound)sound.innerHTML=icon('mute')
@@ -209,6 +230,7 @@ async function sync(refresh=false){
   if(e.message==='AUTH_REQUIRED'){if(get('signed'))expired();else startDemo()}
   else if(e.message==='UNCONFIGURED')startDemo()
   else if(get('cache')||state?.data){offline=true;if(!state){const cached=get('cache');cached.now=Date.now();load(cached)}else if(!dirty)render()}
+  else if(!get('signed')&&get('demo'))startDemo()
   else {mode='login';render();flash(t('OFFLINE'))}
  }finally{updating=false}
 }
@@ -346,6 +368,7 @@ async function generateIcon(el){
 }
 async function click(action){
  const [op,v,w]=action.split(':')
+ if(op==='installApp')return installApp()
  if(op==='language'){
   const locale=lang==='ar'?'en':'ar'
   if(mode){const values=Object.fromEntries(new FormData(app.querySelector('form')));language(locale);render(values);return}
@@ -394,7 +417,7 @@ async function click(action){
   const action={dropTask:'remove',approveTask:'approve',redoTask:'retry',sendTask:'submit'}[op]
   await api({op:'voice',action,id:v,revision:+w,session:state.session})
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
- case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}`);else{mode='login';render()}break
+ case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}${installButton()}`);else{mode='login';render()}break
  case 'voice':{
   const summary=app.querySelector('.scene')?.dataset.say||kuwaitiTap('page:'+page)||t('home')
   speak(lang==='ar'?summary:document.querySelector('main').innerText)

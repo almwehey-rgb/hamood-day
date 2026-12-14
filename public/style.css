@@ -126,3 +126,10 @@ button.step small{color:var(--green)}
 dialog input[type=file]{font-size:14px;max-width:100%}
 dialog input::file-selector-button{border:0;color:var(--green);background:var(--soft);font:inherit;padding:10px;border-radius:10px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.family-actions{flex-wrap:wrap;max-width:100%}
+.auth .install-app,footer+.install-app{display:flex;margin:12px auto 20px}
+.install-steps{padding-inline-start:28px;line-height:1.9}
+.install-steps li{margin-block:12px;padding-inline-start:5px}
+.install-steps li::marker{color:var(--green);font-weight:700}
+.installed .install-app{display:none}
+@media(display-mode:standalone){body .install-app,.auth .install-app,footer+.install-app{display:none}}

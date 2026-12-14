@@ -5,6 +5,7 @@ import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 export const txt=x=>esc(x?.[lang])
 export const btn=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-do="${esc(action)}" ${extra}>${label}</button>`
+export const installButton=()=>btn('installApp',icon('install',20)+t('installApp'),'soft install-app')
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
  if(isBadge(k))return badgeArt(k)

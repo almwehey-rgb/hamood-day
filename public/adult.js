@@ -2,7 +2,7 @@ import {isBadge} from './badges.js'
 import {opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo} from './ui.js'
+import {voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -13,7 +13,7 @@ export function authView(mode,values={}){
  const body=setup?field('name',values.name)+(mode==='create'?field('family',values.family)+field('child',values.child||'حمود')+zones(values.zone||'Asia/Kuwait'):field('invite',values.invite,'text','inviteCode','autocomplete="off"')):(mode!=='reset'?field('email',values.email,'email','email','autocomplete="email"'):'')+(mode!=='recover'?field('password',values.password,'password',mode==='reset'?'reset':'password',mode==='login'?'autocomplete="current-password"':'minlength="8" autocomplete="new-password"'):'')
  return `<div class="wrap bar">${logo()}${langBtn()}</div><main class="auth wrap"><section class="panel"><h1>${t(mode)}</h1>${form(mode,body,mode)}
  ${(setup?['create','accept']:['login','signup','recover']).filter(k=>k!==mode).map(k=>btn('auth:'+k,t(k),'link')).join('')}
- ${btn(setup?'logout':'demo',t(setup?'logout':'preview'),'soft')}</section><img src="/football.png" alt=""></main>`
+ ${btn(setup?'logout':'demo',t(setup?'logout':'preview'),'soft')}${mode==='login'?installButton():''}</section><img src="/football.png" alt=""></main>`
 }
 const stamp=(at,z)=>new Date(at).toLocaleString(lang,{timeZone:z,dateStyle:'short',timeStyle:'short'})
 const pane=(k,body)=>`<section class="panel"><h2>${t(k)}</h2>${body}</section>`
@@ -133,7 +133,7 @@ export function adultPage(s,page,now){
  ${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
- return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1>${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div>
+ return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1><div class="row family-actions">${installButton()}${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div></div>
  ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['extrasTitle','mic'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
  ${s.hasArt&&!s.demo?'<p class="muted" role="status" id="autoVoice"></p>':''}

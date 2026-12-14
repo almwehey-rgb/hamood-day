@@ -1,4 +1,13 @@
 const catalog=`
+installApp|تثبيت يوم حمود|Install Hamood Day
+installApple|افتح الموقع في سفاري واضغط زر المشاركة.|Open this site in Safari and tap Share.
+installHome|اختر «إضافة إلى الشاشة الرئيسية». إذا ما ظهرت، اضغط «عرض المزيد».|Choose Add to Home Screen. If needed, tap More first.
+installAdd|فعّل «فتح كتطبيق ويب» إذا ظهر لك، ثم اضغط «إضافة».|Turn on Open as Web App if available, then tap Add.
+installAndroid|افتح الموقع في كروم واضغط على النقاط الثلاث.|Open this site in Chrome and tap the three dots.
+installMobile|اختَر «إضافة إلى الشاشة الرئيسية» ثم «تثبيت».|Choose Add to Home screen, then Install.
+installDesktop|افتح الموقع في كروم أو إيدج وشوف أيقونة التثبيت في شريط العنوان.|Open the site in Chrome or Edge and look for the install icon in the address bar.
+installConfirm|اضغط عليها واختر «تثبيت». إذا ما ظهرت، شوف خيار التثبيت في قائمة المتصفح.|Select it and choose Install. If the icon is missing, check the browser menu for the install option.
+installedApp|تم تثبيت يوم حمود|Hamood Day installed
 deviceType|جهاز الطفل|Child device
 phone|هاتف|Phone
 tablet|جهاز لوحي|Tablet

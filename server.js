@@ -1,7 +1,7 @@
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import handler from './api/day.js'
-const types={js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',ttf:'font/ttf',svg:'image/svg+xml',bin:'application/octet-stream'}
+const types={js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',ttf:'font/ttf',svg:'image/svg+xml',bin:'application/octet-stream',webmanifest:'application/manifest+json'}
 http.createServer(async(req,res)=>{
  try{
  const path=new URL(req.url,'http://localhost').pathname
