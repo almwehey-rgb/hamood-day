@@ -71,6 +71,23 @@ test('Reward cards separate the goal, progress and request, including pending re
  assert.match(html,/class="reward-wait"/)
  assert.doesNotMatch(html,/data-do="request:extra1"/)
 })
+test('Extra tasks remain discoverable when empty and only parents can create recordings',()=>{
+ const s={...demo(),demo:false,voices:[]}
+ const nav=/data-do="page:extrasTitle"/
+ const add=/data-do="addTask"/
+ assert.match(childPage(s,'home',s.now),nav)
+ const inbox=childPage(s,'extrasTitle',s.now)
+ assert.match(inbox,/data-do="voiceLogin"/)
+ assert.doesNotMatch(inbox,add)
+ assert.match(adultPage(s,'dashboard',s.now),nav)
+ assert.match(adultPage(s,'extrasTitle',s.now),add)
+ s.demo=true
+ for(const draw of [adultPage,childPage]){
+  const page=draw(s,'extrasTitle',s.now)
+  assert.match(page,/data-do="voiceLogin"/)
+  assert.doesNotMatch(page,add)
+ }
+})
 test('Optional nap appears in both schedules without duplicating a slot',()=>{
  const c=defaults();Object.assign(c,{nap:true,napStart:840,napEnd:870})
  applyNap(c);applyNap(c);validate(c)

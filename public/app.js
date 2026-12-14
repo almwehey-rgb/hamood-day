@@ -59,7 +59,7 @@ function render(values){
 function load(s,refresh=false){
  const before=state
  const changed=!before||s.session!==before.session||s.role!==before.role
- if(changed){profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=s.role==='adult'?'dashboard':'home';dirty=false}
+ if(changed){profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
  state=s;mode=s.role==='setup'?'create':''
  if(mode){render();return}
  base=s.now-performance.now()
@@ -225,6 +225,7 @@ function reviewSchedule(focus){
   <p>${esc(a.zone)} · ${t('bed')} ${hm(a.bed)} · ${t('scheduled')} ${hm(a.from)} – ${hm(a.to)}</p>${preview}${focus?'':buttons}`)
 }
 function selectPage(k){
+ if(k==='extrasTitle'||page==='extrasTitle')history.replaceState(null,'',k==='extrasTitle'?'/?tasks=voice':'/')
  close();dirty=false;edit.config=null;page=k;render();window.scrollTo(0,0)
 }
 async function generateIcon(el){
@@ -262,6 +263,9 @@ async function click(action){
   state.me.locale=locale;language(locale);render();return
  }
  if(op==='closeModal'){close();return}
+ if(op==='voiceLogin'){
+  history.replaceState(null,'','/?tasks=voice');close();mode='login';render();window.scrollTo(0,0);return
+ }
  if(op==='auth'){close();mode=v;render();window.scrollTo(0,0);return}
  if(op==='demo'&&state&&!state.demo&&state.role==='child'){mode='';render();return}
  if(op==='demo'||op==='demoParent'){close();startDemo(op==='demo'?'child':'adult');return}
@@ -275,6 +279,7 @@ async function click(action){
  switch(op){
  case 'page':selectPage(v);break
  case 'addTask':
+  if(state.role!=='adult'||state.demo)throw Error('FORBIDDEN')
   pop('voiceNew',form('voiceTask',`<p>${t('voiceHint')}</p>
    <label>${t('voiceName')}<input name="label" maxlength="60" dir="auto" placeholder="${t('voiceLabel')}"></label>
    <label>${t('cost')}<select name="points">${[1,2,3,4,5].map(n=>`<option value="${n}">${stars(n)}</option>`).join('')}</select></label>

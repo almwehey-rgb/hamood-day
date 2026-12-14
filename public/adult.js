@@ -133,7 +133,7 @@ export function adultPage(s,page,now){
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
  return header(page)+`<main class="wrap adult"><div class="row spaced"><h1>${esc(f.name)}</h1>${btn('link',icon('user')+t(s.demo?'preview':'link'),'primary')}</div>
- ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
+ ${!f.published?`<p class="soft pad">${t('familyIntro')}</p>`:''}${tabs([['dashboard','home'],['extrasTitle','mic'],['schedule','calendar'],['training','gift'],['people','user'],['week','check']],page)}
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
- ${({dashboard,schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
+ ${({dashboard,extrasTitle:()=>voiceTasks(s,true),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
 }

@@ -56,6 +56,9 @@ designReady|رمز من تصميم الذكاء الاصطناعي|AI-designed b
 designLocal|اخترنا رمزًا محليًا لتعذّر التوليد المجاني|Free generation unavailable. Using a local icon
 iconNotice|للتوليد نرسل اسم المكافأة فقط لنموذج مجاني. تقدر تختار صورة يدويًا.|Only the reward title goes to a free model. You can select an icon manually.
 extrasTitle|مهام إضافية|Extra tasks
+voiceChildEmpty|ما عندك مهام الحين. إذا أرسل لك بابا أو ماما مهمة، تقدر تسمعها هني.|No tasks yet. When Mum or Dad sends a task, listen to it here.
+voiceParent|دخول الأهل لإرسال مهمة|Parent sign in to send a task
+voiceDemo|أنت في النسخة التجريبية. سجّل دخول الأهل عشان تسجّل مهمة صوتية وترسلها لجهاز الطفل.|This is the demo. Sign in as a parent to record and send a task to your child.
 voiceNew|مهمة صوتية جديدة|New voice task
 voiceName|اسم المهمة|Task name
 voiceLabel|مهمة صوتية|Voice task

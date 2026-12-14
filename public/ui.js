@@ -33,7 +33,7 @@ export const logo=()=>`<div class="logo"><img src="/logo.svg" alt="">${t('brand'
 export const tabs=(pairs,page)=>`<nav>${pairs.map(([k,i])=>btn('page:'+k,icon(i)+t(k),k===page?'active':'',k===page?'aria-current="page"':'')).join('')}</nav>`
 export const langBtn=()=>btn('language',icon('globe',21)+(lang==='ar'?'English':'العربية'),'language')
 export function header(page,child=false){
- return `<header><div class="wrap bar">${logo()}${child?tabs([['home','home'],['day','calendar'],['rewards','gift']],page):''}
+ return `<header><div class="wrap bar">${logo()}${child?tabs([['home','home'],['day','calendar'],['extrasTitle','mic'],['rewards','gift']],page):''}
  <div class="row tools">${langBtn()}${child?symbol('voice','sound','sound')+btn('parent',icon('lock',19)+t('parent'),'parents'):btn('logout',t('logout'),'outline')}</div></div></header>`
 }
 export function timer(x,now,zone){
@@ -65,7 +65,8 @@ function stepsPanel(x,active){
 }
 export function voiceTasks(s,adult=false){
  const items=s.voices||[]
- if(s.demo||(!adult&&!items.length))return ''
+ const heading=`<h2>${icon('mic')}${t('extrasTitle')}</h2>`
+ if(s.demo)return `<section class="panel voice-tasks">${heading}<p>${t('voiceDemo')}</p>${btn('voiceLogin',icon('lock',20)+t('login'),'primary')}</section>`
  const controls=x=>{
   const id=x.id+':'+x.revision
   const play=btn('listenTask:'+id,icon('sound')+t('voiceListen'),'blue')
@@ -74,8 +75,9 @@ export function voiceTasks(s,adult=false){
   if(!adult)return play+(pending?t('waitingStep'):btn('sendTask:'+id,t(x.status==='retry'?'voiceRetry':'voiceDone'),'primary'))
   return play+(pending?btn('approveTask:'+id,t('voiceReview')+' · '+stars(x.points),'primary')+btn('redoTask:'+id,t('voiceRetry'),'soft'):x.status==='retry'?t('voiceRetry'):'')+btn('removeTask:'+id,t('removeRow'),'danger')
  }
- return `<section class="panel voice-tasks"><div class="row spaced"><h2>${icon('mic')}${t('extrasTitle')}</h2>${adult?btn('addTask','+ '+t('voiceNew'),'soft'):''}</div>
- ${items.map(x=>`<div class="voice-item"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||`<p>${t('voiceEmpty')}</p>`}</section>`
+ return `<section class="panel voice-tasks"><div class="row spaced">${heading}${adult?btn('addTask',icon('mic',20)+t('voiceNew'),'primary'):''}</div>
+ ${items.map(x=>`<div class="voice-item"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||`<p>${t(adult?'voiceEmpty':'voiceChildEmpty')}</p>`}
+ ${!adult?`<div class="voice-access">${btn('voiceLogin',icon('lock',18)+t('voiceParent'),'soft')}</div>`:''}</section>`
 }
 export function childPage(s,page,now){
  const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
@@ -131,7 +133,7 @@ export function childPage(s,page,now){
  <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">👋</span></h1>
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
- ${page==='day'?day():page==='rewards'?rewards():main}
- ${page!=='rewards'?voiceTasks(s):''}
+ ${page==='extrasTitle'?voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
+ ${(page==='home'||page==='day')&&s.voices?.length&&!s.demo?voiceTasks(s):''}
  ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}</main>`
 }
