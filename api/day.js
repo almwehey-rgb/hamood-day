@@ -1,4 +1,5 @@
 import {pushKeys,subscription,notify,pinDigest,alertFor} from '../lib/push.js'
+import {isPicture} from '../public/badges.js'
 import {designReward} from '../lib/reward-design.js'
 import {handleNarration,speechKey} from '../lib/narration.js'
 import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
@@ -30,10 +31,10 @@ export default async function handler(req,res){
  try{
   const host=req.headers.host,origin=(process.env.VERCEL?'https://':'http://')+host
   const image=new URL(req.url||'/',origin).searchParams.get('image')
-  const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo'].includes(image)
+  const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo','reward'].includes(image)
   assert(imageRequest||req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')
   const b=imageRequest?{op:'image'}:req.body
-  assert(b&&typeof b==='object'&&JSON.stringify(b).length<((b.op==='voice'&&b.action==='create'||b.op==='greet')?860000:64000))
+  assert(b&&typeof b==='object'&&JSON.stringify(b).length<((b.op==='voice'&&b.action==='create'||b.op==='greet')?860000:b.op==='rewardPicture'?110000:64000))
   const {op}=b
   if(!url||!apiKey||!gateway)return send({error:'OFFLINE',configured:false},503)
   const getCookie=n=>(req.headers.cookie||'').split(/; */).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||''
@@ -107,11 +108,23 @@ export default async function handler(req,res){
    if(op==='greet'&&!result.duplicate&&args.due<=Date.now())await alert(s.session,'greeting')
    return send(result)
   }
+  const picture=(session,args)=>post('/rest/v1/rpc/hamood_reward_picture',{p:{...args,token,session}},{'x-hamood-key':gateway})
+  if(op==='rewardPicture'){
+   const s=await rpc('read')
+   assert(s.role==='adult'&&b.session===s.session,'FORBIDDEN')
+   assert(typeof b.jpeg==='string'&&b.jpeg.length<=106668,'PHOTO')
+   const jpeg=Buffer.from(b.jpeg,'base64')
+   assert(jpeg.length>=128&&jpeg.length<=80000&&jpeg.readUInt16BE(0)===0xffd8&&jpeg.readUInt16BE(jpeg.length-2)===0xffd9,'PHOTO')
+   const id='pic-'+randomBytes(16).toString('hex')
+   return send(await picture(s.session,{op:'save',id,sealed:sealPicture(jpeg,gateway,s.me.fid,'reward-'+id)}))
+  }
   if(op==='rewardDesign'){
    const s=await rpc('read')
    assert(s.role==='adult'&&s.session===b.session,'FORBIDDEN')
    assert(typeof b.name==='string'&&b.name.trim()&&b.name.length<=80)
-   return send({icon:await designReward(b.name.trim())})
+   assert(s.owner===true,'FORBIDDEN')
+   return send(await designReward({name:b.name.trim(),confirmed:b.grantOnly===true,
+    key:speechKey(s.data,gateway,process.env.HAMOOD_SPEECH_BOX),rpc:args=>picture(s.session,args)}))
   }
   if(op==='voice'){
    const {id,session,action,revision}=b
@@ -149,6 +162,21 @@ export default async function handler(req,res){
    }
    if(op==='image'){
     assert(imageRequest&&['adult','child'].includes(role),'FORBIDDEN')
+    if(image==='reward'){
+     const id=new URL(req.url,origin).searchParams.get('id')
+     assert(isPicture(id))
+     if(role==='child'){
+      const view=childView(data,now)
+      assert(view.config.rewards.some(r=>r.icon===id)||view.orders.some(o=>o.reward.icon===id),'FORBIDDEN')
+     }
+     const sealed=await picture(state.session,{op:'load',id})
+     assert(sealed?.box,'FORBIDDEN')
+     const jpeg=openPicture(sealed,gateway,'reward-'+id)
+     res.setHeader('Content-Type','image/jpeg')
+     res.setHeader('X-Content-Type-Options','nosniff')
+     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+     res.end(jpeg);return
+    }
     const photo=image==='photo'
     assert(photo?data?.photo:data?.artKey,'FORBIDDEN')
     const png=photo?openPicture(data.photo,gateway,'photo'):decryptArt(image,typeof data.artKey==='string'?data.artKey:openPicture(data.artKey,gateway,'portraits').toString('hex'))

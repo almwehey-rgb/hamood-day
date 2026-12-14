@@ -170,3 +170,49 @@ dialog input::file-selector-button{border:0;color:var(--green);background:var(--
 .tile.football-ps5{position:relative;background:none;mix-blend-mode:normal}
 .football-ps5 img{width:92%;height:92%;object-fit:contain;display:block;margin-left:auto}
 .football-ps5>span{position:absolute;left:0;bottom:0;width:51%;aspect-ratio:1;border-radius:50%;background:#fff url('/tiles.png') no-repeat 50% 100%/300% 300%;box-shadow:0 2px 4px #112d3529}
+
+.tile.reward-picture{object-fit:contain;background:white;mix-blend-mode:normal;border-radius:16%}
+form[data-form^="rewardEdit:"]{grid-template-columns:minmax(0,1fr)}
+.designer{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);border-block:1px solid #d9e6df;padding-block:12px}
+.designer [hidden],.designer .access-note:empty{display:none}
+.design-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.designer .soft,.designer summary,.designer .checkline{font-size:14px;line-height:1.6}
+.designer .soft,.designer .upload-picture{min-height:42px;padding:8px 12px;border-radius:13px;cursor:pointer}
+.upload-picture{position:relative;place-items:center;overflow:hidden}
+.upload-picture input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-picture:focus-within{outline:2px solid var(--green)}
+#designChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#designChoices button{display:grid;place-items:center;padding:6px;position:relative;background:white;border:2px solid #dce8e1;border-radius:18px;min-width:0}
+#designChoices [aria-pressed=true]{border-color:var(--green);background:var(--soft)}
+#designChoices [aria-pressed=true]::after{content:'✓';position:absolute;top:3px;inset-inline-start:3px;display:grid;place-items:center;border-radius:50%;width:20px;height:20px;background:var(--green);color:white;font-size:14px}
+#designChoices .tile{width:min(100%,106px);height:auto;aspect-ratio:1}
+#designChoices .emoji{font-size:44px}
+.designer #previewArt{display:grid;width:50px;place-items:center}
+.designer #previewArt .tile{width:48px;height:48px}
+.designer #previewArt .emoji{font-size:32px}
+.designer summary{cursor:pointer;font-weight:600;color:var(--green);padding-block:6px}
+.designer small{display:block;color:var(--muted);line-height:1.65;font-size:13px}
+.designer .checkline{margin:10px 0}
+.designer .checkline input{flex:none}
+.designer details button{width:100%}
+@media(max-width:480px){dialog:has(.designer){padding:18px}.designer .soft{font-size:13px;padding:7px 9px}}
+
+.flex-form{grid-template-columns:minmax(0,1fr);gap:12px}
+.flex-form small{color:var(--muted);line-height:1.7}
+.flex-form label,.flex-form .fields>*{min-width:0}
+.flex-form .checkline{font-size:14px}
+.flex-form .checkline input{flex:none}
+.quick-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.quick-times button{font-size:14px;padding:7px}
+.flex-preview{padding:13px;border-radius:16px;background:#f5f9f6;font-size:14px}
+.flex-preview>div{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+.flex-preview>div>span{display:flex;align-items:center;gap:6px}
+.flex-preview .tile{width:32px;height:32px;flex:none}
+.flex-preview .emoji{font-size:22px}
+.flex-preview bdi{white-space:nowrap;font-variant-numeric:tabular-nums}
+.flex-preview p{font-size:14px;margin:4px 0;color:#814214}
+
+.guest-task small{color:var(--muted);display:block;margin-block:8px 14px}
+.guest-task h3{margin:0}
+.guest-task .row span{display:flex;align-items:center;gap:5px}
+.guest-task .row{flex-wrap:wrap}

@@ -6,30 +6,44 @@ import {art,voiceTasks} from '../public/ui.js'
 import {wav} from '../public/voice.js'
 import {defaults,validate} from '../public/model.js'
 
-test('Design generation refuses unknown and nonzero pricing and accepts safe artwork only',async()=>{
+test('Only confirmed grant draws in production can send a reward title to OpenAI',async()=>{
  const save=global.fetch
- let price=null,calls=0
- global.fetch=async(url,opts)=>{
-  if(url.endsWith('/models'))return {ok:true,json:async()=>({data:[{type:'language',id:'nvidia/nemotron-3.5-lightning-free',pricing:price}]})}
+ let calls=0,paused=false,exhaust=false
+ const opts={name:'Bike ride',key:'test',production:true,now:Date.parse('2026-12-15'),confirmed:true,
+  rpc:async({op})=>{if(op==='pause')paused=true;return {reserved:!paused}}}
+ global.fetch=async(url,request)=>{
   calls++
-  const body=JSON.parse(opts.body)
-  assert.ok(body.model.endsWith('-free'))
-  assert.deepEqual(JSON.parse(body.messages[1].content),{name:'Bike ride'})
-  return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({palette:1,layout:2,main:'🚲',extra:'⭐'})}}]})}
+  const body=JSON.parse(request.body)
+  assert.equal(url,'https://api.openai.com/v1/images/generations')
+  assert.equal(body.n,3)
+  assert.equal(body.output_format,'jpeg')
+  assert.ok(body.prompt.endsWith('"Bike ride"'))
+  assert.ok(!request.body.includes('secret-fixture'))
+  if(exhaust)return {ok:false,status:429,json:async()=>({error:{code:'credit_balance_exhausted'}})}
+  return {ok:true,json:async()=>({data:Array(3).fill({b64_json:'/9j/AA=='})})}
  }
  try{
-  for(price of [null,{input:'0',output:'1'},{input:'0',output:'0',image:'0.1'}])assert.equal(await designReward('Bike ride','test'),null)
+  for(const fields of [{confirmed:false},{production:false},{key:null},{now:Date.parse('2027-01-11T20:07:25Z')},{rpc:async()=>({limited:true})}]){
+   assert.ok((await designReward({...opts,...fields})).reason)
+  }
   assert.equal(calls,0)
-  price={input:'0',output:'0'}
-  const key=await designReward('Bike ride','test')
-  assert.match(art(key),/generated-badge/)
-  assert.equal(fallbackIcon('نبحث عن الكنز'),'treasure')
-  assert.ok(isBadge(fallbackIcon('نركب دراجة')))
-  const c=defaults()
-  c.rewards[0].icon=key;validate(c)
-  c.rewards[0].icon='badge-2-1-<script>-x'
-  assert.throws(()=>validate(c))
+  assert.equal((await designReward({...opts,photo:'secret-fixture'})).images.length,3)
+  exhaust=true
+  assert.equal((await designReward(opts)).reason,'paused')
+  assert.ok(paused)
+  assert.equal((await designReward(opts)).reason,'paused')
+  assert.equal(calls,2)
  }finally{global.fetch=save}
+})
+test('Fallback badges only accept safe artwork',()=>{
+ const key=fallbackIcon('نركب دراجة')
+ assert.ok(isBadge(key))
+ assert.match(art(key),/generated-badge/)
+ assert.equal(fallbackIcon('نبحث عن الكنز'),'treasure')
+ const c=defaults()
+ c.rewards[0].icon=key;validate(c)
+ c.rewards[0].icon='badge-2-1-<script>-x'
+ assert.throws(()=>validate(c))
 })
 test('Voice samples are private, bounded, encrypted and playable as mono WAV',async()=>{
  const env={...process.env},save=global.fetch

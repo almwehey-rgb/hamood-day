@@ -1,4 +1,24 @@
 const catalog=`
+flex|وقت مرن لليوم|Flexible time today
+flexIntro|عدّل النشاط الحالي أو اختَر نشاط فات حمود وهو نايم. التغيير لليوم بس، وباجر يرجع الجدول المعتاد.|Adjust the current activity or resume one missed during a nap. The usual routine returns tomorrow.
+flexPick|نكمّل من|Resume from
+flexNow|ابدأ الحين|Start now
+flexFree|نص ساعة لعب حر أول|30 min free play first
+plus15|زيد ١٥ دقيقة|Add 15 min
+plus30|زيد ٣٠ دقيقة|Add 30 min
+flexBed|موعد النوم اليوم|Bedtime today
+flexAuto|إذا ضاق الوقت، قصّر الأنشطة التالية عشان نلحق النوم|Shorten later activities if needed to fit bedtime
+flexSaved|تم تعديل اليوم بس، وباجر يرجع الجدول المعتاد|Saved for today only. The regular routine resumes tomorrow.
+flexSave|اعتمد لليوم بس|Apply for today only
+flexLocked|في نشاط انبدأ أو تسجّل. تقدر تعدّل نهايته إذا كان مستمر.|An activity has started or been recorded. You can change its end while it is current.
+flexFit|الوقت ما يكفي. عدّل موعد النوم أو فعّل تقصير الأنشطة التالية.|Change bedtime or allow shorter activities to make everything fit.
+flexShort|ما بقى وقت كافي لباقي الأنشطة. عدّل النهاية أو موعد النوم.|Not enough time for later activities. Change the end or bedtime.
+flexTime|خلّ النهاية بعد البداية والوقت الحالي، وقبل النوم أو بنفس وقته.|End after the start and current time, by bedtime.
+flexOverlap|البداية تتداخل مع النشاط السابق. اختَر النشاط السابق من القائمة أو أخّر البداية.|Start overlaps the previous activity. Choose that activity or a later start.
+flexEmpty|خلّصتوا أنشطة اليوم. ما فيه نشاط مؤجّل نرجع له.|No remaining activities to resume today.
+flexPreview|باقي اليوم بعد التعديل|Today's updated times
+flexReduced|قصّرنا بعض الأوقات في المعاينة عشان نلحق النوم. راجعها قبل الاعتماد.|Some times in the preview are shorter to fit bedtime. Review before applying.
+flexDraft|عندك تغييرات ما انحفظت. احفظها أول عشان ما تضيع.|Save your edits first to keep them.
 devicePanel|الجهاز والتنبيهات|Device and alerts
 alertsOn|فعّل الإشعارات|Enable notifications
 alertsOff|أوقف الإشعارات|Turn off notifications
@@ -148,13 +168,41 @@ help|أبي مساعدة|I need help
 break|أبي استراحة|I need a break
 autoDesign|✨ رمز تلقائي عند الحفظ|✨ Auto design on save
 generated|رمز خاص|Custom badge
-generateIcon|توليد رمز|Generate badge
+generateIcon|ولّد ٣ صور|Generate 3 images
+rewardArt|صورة المكافأة|Reward picture
+moreIcons|خيارات ثانية|More icons
+localIcons|الرموز الجاهزة|Built-in icons
+moreArt|ولّد لي غيرها|Generate again
+fromDevice|صورة من جهازي|Upload a picture
+useStars|اقتراحنا|Suggested
+rewardRemembered|أول خيار هو اختيارك السابق لهالمكافأة.|The first option is your previous choice.
+rewardCustom|صورة خاصة|Custom picture
+artPicked|اخترت هالصورة. احفظ المكافأة وبعدها انشر التغييرات.|Picture selected. Save the reward and publish your changes.
+artTitle|اكتب اسم المكافأة أول.|Enter a reward title first.
+artWait|قاعد أرسم ٣ صور… تقدر تختار بينها لما تجهز.|Drawing three pictures… Pick one when ready.
+artChoose|اختر صورة من الثلاث.|Choose one of the three pictures.
+artUpload|اختر صورة يقدر جهازك يفتحها، حجمها أقل من ١٢ ميغا.|Choose a supported image under 12 MB.
+artLogin|رفع الصور متاح للأهل بعد تسجيل الدخول.|Sign in as a parent to upload pictures.
+artOwner|توليد الصور متاح لمالك الأسرة فقط.|Only the family owner can generate images.
+artConsent|أؤكد لهالطلب إن حساب Personal فيه رصيد الاشتراك بس، بدون رصيد مشتَرى أو شحن تلقائي.|Confirm for this request that Personal has only subscription credits, no purchased credits or auto-recharge.
+artNotice|نرسل الاسم فقط إلى OpenAI. إذا أضفت رصيد مدفوع لا تستخدم التوليد، لأن الموقع ما يقدر يتحقق من الفوترة. حدّك ٥ طلبات كل ٢٤ ساعة.|Only the title goes to OpenAI. Do not generate if paid credit is enabled. The site cannot verify billing. Limit of 5 requests per 24 hours.
+artAccess|التوليد مو متاح بالمفتاح الحالي. تقدر تختار رمز أو ترفع صورة.|Image generation is unavailable with this key. Choose an icon or upload a picture.
+artPaused|التوليد متوقّف لحين مراجعة رصيد الاشتراك.|Generation is paused pending a subscription credit review.
+artLimit|وصلت حدّ التوليد خلال ٢٤ ساعة. الرموز الجاهزة متاحة.|24-hour limit reached. Built-in icons are still available.
+artFail|ما قدرنا نولّد الصور. تقدر تختار رمز أو ترفع صورة.|Could not generate images. Choose an icon or upload a picture.
+artBusy|خدمة الصور مشغولة. جرّب بعدين.|Image service busy. Try again later.
 designWait|جاري تصميم الرمز…|Designing a badge…
 designReady|رمز من تصميم الذكاء الاصطناعي|AI-designed badge
 footballPS5|كرة قدم بالسوني|Football on PlayStation
 designMatch|اخترنا الرمز حسب اسم المكافأة. تقدر تغيّره من القائمة.|Matched to the reward name. You can change it from the list.
 designLocal|ما لقينا رمز دقيق. حطّينا هدية مؤقتًا، وتقدر تختار الرمز من القائمة.|No exact match. A gift is shown for now. You can pick another icon.
-iconNotice|إذا ما لقينا رمز مناسب، نرسل اسم المكافأة فقط لنموذج مجاني. تقدر تختار الرمز يدويًا.|If there is no match, only the reward title goes to a free model. You can select an icon manually.
+iconNotice|اختَر رمز أو ارفع صورة تناسب المكافأة.|Choose an icon or upload a picture.
+guestDone|أسلّم على الرياييل|Greet our guests
+guestReview|نجمة السلام|Greeting star
+guestHint|اختيارية · نجمة بعد اعتماد الأهل، مرة باليوم|Optional · One star a day after a parent approves
+guestGive|عطه نجمة|Give a star
+guestConfirm|سلّم حمود على الرياييل؟|Did he greet the guests?
+guestEarned|أخذ نجمة السلام|Greeting star awarded
 extrasTitle|مهام إضافية|Extra tasks
 voiceChildEmpty|ما عندك مهام الحين. إذا أرسل لك بابا أو ماما مهمة، تقدر تسمعها هني.|No tasks yet. When Mum or Dad sends a task, listen to it here.
 voiceParent|دخول الأهل لإرسال مهمة|Parent sign in to send a task
@@ -332,7 +380,7 @@ saveTemplate|حفظ للقالب فقط|Save template only
 todayTimes|الأوقات اللي بتتغيّر اليوم|Times changing today
 templateHint|جدول اليوم بيظل مثل ما هو. التعديل يسري من اليوم الجاي اللي يستخدم هالقالب.|Today stays the same. Changes apply the next time this template is used.
 specialHint|لليوم جدول خاص. لتغيير وقته اختر «يوم محدد».|Today has a separate schedule. Choose Specific date to change it.
-blockedTime|هالنشاط بدا أو وقته فات. اختر وقت جاي لنشاط ما بدا.|This time has passed or the activity has started. Choose an upcoming time for an activity that has not started.
+blockedTime|هالنشاط بدا أو وقته فات. من الرئيسية اختَر «وقت مرن لليوم».|This time has passed or the activity has started. Choose an upcoming time for an activity that has not started.
 conflictToday|الوقت الجديد يتعارض مع جدول اليوم. تقدر تحفظه للقالب فقط.|This change conflicts with today’s schedule. You can still save the template.
 continueEditing|متابعة التعديل|Continue editing
 draftOnly|التعديل مسودة. أكمل تعديل الأوقات واضغط «مراجعة ونشر» للحفظ.|Draft only. Finish adjusting the times and select Review and publish to save.

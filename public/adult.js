@@ -1,10 +1,11 @@
-import {isBadge,rewardIcon} from './badges.js'
+import {designerPanel} from './designer.js'
+import {isBadge,isPicture,rewardIcon} from './badges.js'
 import {familyBox} from './box.js'
 import {weekly,greetingPanel,deviceSummary} from './companion.js'
-import {opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
+import {dayTiming,opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,choices,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
+import {guestPanel,voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -30,7 +31,7 @@ export function loadDay(f){
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
-const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')],['footballPS5','⚽ 🎮 '+t('footballPS5')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰'][i]])])}
+const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')],['footballPS5','⚽ 🎮 '+t('footballPS5')]]:[]),...(reward&&isPicture(k)?[[k,t('rewardCustom')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰'][i]])])}
  ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
 export function rowForm(i){
@@ -59,7 +60,7 @@ export function rowList(rows,readOnly=false){
 }
 export function routine(f){
  const c=edit.config
- return pane('schedule',`<p>${t('publishInfo')}</p>
+ return pane('schedule',`${f.published?btn('flex',t('flex'),'primary'):''}<p>${t('publishInfo')}</p>
  <div class="row">${['school','holiday','exception'].map(k=>btn('type:'+k,t(k),k===edit.type?'primary':'soft')).join('')}</div>
  ${edit.type==='exception'?field('date',edit.date,'date','exception')+t('specific'):`<form id="timings"><h3>${t('weekdays')}</h3><div class="row">${Array.from({length:7},(_,i)=>box('weekday'+i,c.week.includes(i),new Intl.DateTimeFormat(lang,{weekday:'long',timeZone:'UTC'}).format(new Date(2026,1,1+i,12)))).join('')}</div>
  <div class="fields">${zones(c.zone)}${select('deviceType',c.deviceType||'tablet','deviceType',['phone','tablet','desktop'].map(k=>[k,t(k)]))}${tm('bed',c.bed)}${tm('from',c.from)}${tm('to',c.to)}</div><div class="row">${box('nap',!!c.nap,t('nap'))}${tm('napStart',c.napStart??840)}${tm('napEnd',c.napEnd??870)}</div><p id="zonePreview">${t('zonePreview')} · ${hm(local(Date.now(),c.zone).minute)}</p></form>`}
@@ -102,7 +103,7 @@ const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.ma
 export function trainForm(isGoal,i,idea){
  const saved=(isGoal?edit.config.goals:edit.config.rewards)[i]
  const x=(saved&&!isGoal?{...saved,icon:rewardIcon(saved)}:saved)||(ideas[idea]?{...ideas[idea],active:true}:null)||{ar:'',en:'',cost:2,icon:'auto',active:true}
- return form((isGoal?'goalEdit':'rewardEdit')+':'+i,pair(x.ar,x.en)+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):pic(x.icon,true)+`<div class="design-preview"><div id="previewArt">${art(x.icon==='auto'?'gift':x.icon)}</div><div>${btn('designReward',t('generateIcon'),'soft')}<small role="status" id="designStatus">${t('iconNotice')}</small></div></div>`+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
+ return form((isGoal?'goalEdit':'rewardEdit')+':'+i,(isGoal?pair(x.ar,x.en):pair(x.ar,x.en).replace('name="en" dir="ltr" required','name="en" dir="auto" placeholder="'+(lang==='ar'?'اختياري':'Optional')+'"'))+(isGoal?field('help',x.help,'text','support','maxlength="240"').replace(' required',''):designerPanel()+pic(x.icon,true)+field('cost',x.cost,'number','cost','min="1" max="50"'))+box('active',x.active,t('active')))
 }
 const pictureButton=f=>btn('picture',player(f.profile)+`<span><bdi>${esc(f.child)}</bdi><small>${t('pickImage')}</small></span>`+icon('edit',18),'picture-button')
 export function activation(s){
@@ -122,7 +123,7 @@ export function adultPage(s,page,now){
  const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
  const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
  const reviews=x=>row((x.goal.emoji?stepIcon(x.goal)+' ':'')+txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
- const requests=f.help.filter(h=>!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
+ const requests=f.help.filter(h=>h.type!=='guest'&&!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
  f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
   const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day).filter(x=>x.goal))
@@ -131,9 +132,9 @@ export function adultPage(s,page,now){
    return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
- const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(c.from,s.me.clock24)} – ${clock(c.to,s.me.clock24)}</bdi></p>
- ${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}${btn('page:schedule',t('schedule'),'soft')}`)}
- ${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
+ const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
+ ${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${rows.length?btn('flex',t('flex'),'primary'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
+ ${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>row(art(x.icon)+title(x),clock(x.start,s.me.clock24)+' · '+(x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)))).join('')||btn('page:schedule',t('setup'),'primary'))}
  ${familyBox(f,date,rows)}
  ${pane('note',form('note',`<textarea aria-label="${t('note')}" maxlength="1000" name="value">${esc(f.notes)}</textarea>`))}</div></div>`
@@ -142,5 +143,5 @@ export function adultPage(s,page,now){
  <p class="muted" id="sync">${t('sync')} · ${stamp(s.now,c.zone)}</p>
  ${s.hasArt&&!s.demo?'<p class="muted" role="status" id="autoVoice"></p>':''}
  ${page==='dashboard'||page==='people'?deviceSummary(s):''}
- ${({dashboard,extrasTitle:()=>voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
+ ${({dashboard,extrasTitle:()=>guestPanel(s,now,true)+voiceTasks(s,true)+greetingPanel(s),schedule:()=>routine(f),training,people:()=>people(s),week})[page]()}</main>`
 }

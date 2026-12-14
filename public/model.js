@@ -1,5 +1,5 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
-import {isBadge} from './badges.js'
+import {isBadge,isPicture,rememberRewards} from './badges.js'
 export const rewardIcons=['paintkit','bricks','penalty','treasure']
 export const bonusIcons=['tent','cinema','slide','robot','wheel','racers']
 export const moods=['happy','sad','tired','excited','angry','bored','worried','proud','sleepy']
@@ -33,6 +33,9 @@ const valid=(s,n=80)=>typeof s==='string'&&s.trim()&&s.length<=n
 const texts=x=>valid(x.ar)&&valid(x.en)
 const time=n=>Number.isInteger(n)&&n>=0&&n<1440
 const unique=rows=>rows.every(x=>valid(x.id,50)&&/^[\w-]+$/.test(x.id))&&new Set(rows.map(x=>x.id)).size===rows.length
+// Guest reports share the child request inbox. The ledger is still adult-only.
+export const guestReport=(f,date)=>f.help.find(h=>h.type==='guest'&&h.date===date)
+export const guestTask={ar:'أسلّم على الرياييل',en:'Greet our guests'}
 export const morningSteps=[
  {id:'dress',ar:'ألبس ملابسي',en:'Get dressed',emoji:'👕'},
  {id:'wash',ar:'أغسل ويهي',en:'Wash my face',emoji:'💧'},
@@ -62,7 +65,7 @@ export function validate(c){
  assert(['tablet','phone','desktop'].includes(c.deviceType||'tablet')&&(!c.nap||(time(c.napStart)&&time(c.napEnd)&&c.napStart<c.napEnd)))
  assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
  assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
- assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||x.icon==='footballPS5'||isBadge(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
+ assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||x.icon==='footballPS5'||isBadge(x.icon)||isPicture(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
  checkRows(c.school,c);checkRows(c.holiday,c)
 }
 function occurrence(row,config,date){
@@ -171,7 +174,7 @@ export function weekProgress(f,date){
 }
 export function slot(f,now,delay=0){
  const c=f.config,{date,minute}=local(now,c.zone)
- let d=plus(date,Math.max(delay,minute>=c.to?1:0))
+ let d=plus(date,Math.max(delay,minute>=dayTiming(f,date).to?1:0))
  while(f.orders.some(o=>o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
  return d
 }
@@ -235,6 +238,13 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(x,'EXPIRED');assert(!x.options?.length||x.choice,'CHOOSE')
     if(['open','needs_help','withdrawn'].includes(x.state)){x.state=x.goal?'pending':'done';x.request=request;x.sent=now}
     break}
+   case 'guestDone':{
+    assert(a.date===date,'EXPIRED')
+    const old=guestReport(f,date)
+    assert(!old||old.state==='retry','ALREADY_REVIEWED')
+    if(old)f.help.splice(f.help.indexOf(old),1)
+    f.help.push({type:'guest',date,state:'pending',request,at:now})
+    break}
    case 'help':case 'break':
     assert(a.date===date,'EXPIRED')
     if(!f.help.some(x=>!x.closed&&x.type===a.op&&x.at>now-30000))f.help.push({id:request,type:a.op,at:now,key:current?.key||''})
@@ -257,13 +267,23 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      assert(plan&&plan.date===a.today.date&&JSON.stringify(plan.changes)===JSON.stringify(a.today.changes),'EXPIRED')
      f.days[date]=plan.updated
     }
+    f.rewardMemory=rememberRewards(f.rewardMemory,a.config.rewards,f.config.rewards)
     f.config=a.config;f.published=true;f.version++
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
    }
+   case 'flex':{
+    same()
+    const plan=flexPlan(f,a,now)
+    assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
+    f.days[date]=plan.updated
+    f.exceptions[date]=plan.schedule
+    f.flex=plan.timing
+    f.version++
+    break}
    case 'exception':{
     same();assert(f.published&&/^\d{4}-\d\d-\d\d$/.test(a.date)&&a.date>=date&&plus(a.date,0)===a.date)
-    checkRows(a.rows,c)
+    checkRows(a.rows,{...c,bed:dayTiming(f,a.date).bed})
     if(a.date===date){
      const past=rows.filter(x=>x.start<=minute)
      for(const x of a.rows){
@@ -275,6 +295,16 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      f.days[date]=past.concat(future.map(x=>occurrence(x,c,date)))
     }
     f.exceptions[a.date]=a.rows;f.version++;break}
+   case 'guestReview':{
+    assert(a.date===date||/^\d{4}-\d\d-\d\d$/.test(a.date)&&a.date<date,'EXPIRED')
+    const old=guestReport(f,a.date)
+    assert(old?.state!=='approved'&&old?.request===a.request,'ALREADY_REVIEWED')
+    assert(old?.state==='pending'||a.date===date&&a.value==='approved','EXPIRED')
+    assert(['approved','retry'].includes(a.value))
+    if(a.value==='approved')money('earn',1,a.date+'_guestGreeting',guestTask.ar)
+    if(old)f.help.splice(f.help.indexOf(old),1)
+    f.help.push({type:'guest',date:a.date,state:a.value,closed:true,at:now})
+    break}
    case 'review':{
     const x=opportunities(Object.values(f.days).flat()).find(x=>x.key===a.key)
     assert(x?.goal&&(x.key.slice(0,10)<date||x.start<=minute),'EXPIRED')
@@ -283,7 +313,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(a.value==='approved')money('earn',1,x.key)
     if(a.value==='needs_help')x.assisted=true
     x.state=a.value;x.by=actor;x.reviewed=now;break}
-   case 'close':{const h=f.help.find(x=>x.id===a.id);assert(h);h.closed=true;break}
+   case 'close':{const h=f.help.find(x=>x.type!=='guest'&&x.id===a.id);assert(h);h.closed=true;break}
    case 'boxPlan':{
     assert(a.date===date,'EXPIRED')
     assert(a.revision===(f.boxRevision||0),'STALE_VERSION')
@@ -316,7 +346,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     }else if(a.value==='delay'){
      assert(o.state==='scheduled');o.reason=reason();o.date=slot(f,now,Math.max(1,Math.round((Date.parse(o.date)-Date.parse(date))/86400000)+1))
     }else{
-     assert(a.value==='deliver'&&o.state==='scheduled'&&date===o.date&&minute>=c.from&&minute<c.to,'WINDOW')
+     assert(a.value==='deliver'&&o.state==='scheduled'&&date===o.date&&minute>=dayTiming(f,date).from&&minute<dayTiming(f,date).to,'WINDOW')
      o.state='delivered'
     }
     o.updated=now;break}
@@ -334,5 +364,66 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,feeling,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,feeling,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+}
+
+// Only today's actual occurrences move. Keep keys and review/timer state intact.
+export const dayTiming=(f,date)=>f.flex?.date===date?f.flex:f.config
+export const movable=x=>x&&x.state==='open'&&!x.started&&!x.elapsed&&!x.choice&&
+ !x.steps?.some(s=>s.state!=='open'||s.request)&&!x.request
+export function flexPlan(f,a,now){
+ const {date,minute}=local(now,f.config.zone)
+ assert(f.published&&date===a.date,'EXPIRED')
+ const rows=f.days[date]||[],index=rows.findIndex(x=>x.key===a.key)
+ assert(index>=0,'EXPIRED')
+ const {start,end,bed}=a
+ assert(time(start)&&time(end)&&time(bed)&&end>start&&bed>=end,'flexTime')
+ const first=rows[index],tail=rows.slice(index+1)
+ assert(first.start<=minute||index===rows.findIndex(x=>x.end>minute),'EXPIRED')
+ assert(start>=(rows[index-1]?.end||0),'flexOverlap')
+ assert(end>minute&&end>start,'flexTime')
+ // A completed or reviewed occurrence can never be restarted by moving its times.
+ assert(movable(first)||first.end>minute&&start===first.start,'flexLocked')
+ assert(tail.every(movable),'flexLocked')
+ const gap=tail.map((x,i)=>x.start-rows[index+i].end)
+ const lengths=tail.map(x=>x.end-x.start)
+ const total=xs=>xs.reduce((a,b)=>a+b,0)
+ const fit=end+total(gap)+total(lengths)>bed
+ if(fit&&tail.length){
+  assert(a.fit===true,'flexFit')
+  gap.fill(0)
+  // Keep every activity visible, preserving at least five minutes where possible.
+  const minimum=lengths.map(n=>Math.min(n,5))
+  let left=bed-end-total(minimum),weight=total(lengths)-total(minimum)
+  assert(left>=0,'flexShort')
+  for(let i=0;i<tail.length;i++){
+   const room=lengths[i]-minimum[i]
+   const share=weight?Math.round(left*room/weight):0
+   lengths[i]=minimum[i]+share
+   left-=share;weight-=room
+  }
+ }
+ const updated=structuredClone(rows)
+ let cursor=end
+ for(let i=index;i<updated.length;i++){
+  const row=updated[i],j=i-index-1
+  row.start=i===index?start:cursor+gap[j]
+  row.end=i===index?end:row.start+lengths[j]
+  cursor=row.end
+  row.remind=Math.min(row.remind,row.end-row.start)
+  if(row.mode==='duration')row.duration=Math.min(row.duration,row.end-row.start)
+  for(const step of row.steps||[])step.start=row.start
+ }
+ const pair=updated.filter(r=>r.group==='pair')
+ if(pair.length&&(pair.length!==2||pair[0].end!==pair[1].start||pair[0].end-pair[0].start!==pair[1].end-pair[1].start)){
+  for(const x of pair)x.group=''
+ }
+ const current=dayTiming(f,date)
+ const reward=updated.find((r,i)=>i>=index&&(r.id==='reward'||rows[i].start===current.from&&rows[i].end===current.to))
+ const timing={date,bed,from:reward?.start??current.from,to:reward?.end??current.to}
+ assert(timing.to<=bed,'WINDOW')
+ const schedule=asSchedule(updated)
+ // Today's goals are snapshots. They may no longer be active in the template.
+ checkRows(schedule,{...f.config,bed,goals:updated.map(x=>x.goal).filter(Boolean)})
+ return {updated,timing,schedule,fit,index}
 }

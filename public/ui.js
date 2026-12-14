@@ -1,7 +1,7 @@
-import {badgeArt,isBadge,rewardIcon} from './badges.js'
+import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
 import {greetingPanel} from './companion.js'
 import {dailyBox} from './box.js'
-import {rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -11,6 +11,7 @@ export const installButton=()=>btn('installApp',icon('install',20)+t('installApp
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
  if(k==='footballPS5')return '<span class="tile football-ps5" role="img" aria-label="'+t('footballPS5')+'"><img src="/ps5.png" alt=""><span></span></span>'
+ if(isPicture(k))return '<img class="tile reward-picture" src="/api/day?image=reward&amp;id='+k+'" alt="">'
  if(isBadge(k))return badgeArt(k)
  const i=rewardIcons.indexOf(k)
  if(i>=0)return `<span class="tile reward-map" aria-hidden="true" style="background-position:${i%2*100}% ${Math.floor(i/2)*100}%"></span>`
@@ -68,6 +69,21 @@ function stepsPanel(x,active){
   return `<div class="step ${approved?'earned':pending?'waiting':''}" data-say="${txt(s.goal)}. ${pending||approved?t(label):''}">${body}</div>`
  }).join('')}</div></section>`
 }
+export function guestPanel(s,now,adult=false){
+ const f=s.data,{date}=local(now,f.config.zone)
+ const days=[date,...(adult?f.help.filter(h=>h.type==='guest'&&h.date!==date&&h.state==='pending').map(h=>h.date).sort().reverse():[])]
+ return days.map(d=>{
+  const status=guestReport(f,d)?.state||f.guestStatus
+  const name=txt(guestTask)
+  const done=status==='approved',pending=status==='pending'
+  const controls=done?icon('check')+t(adult?'guestEarned':'approved'):
+   adult?btn('guestReview:'+d,t(pending?'voiceReview':'guestGive')+' · '+stars(1),'primary')+(pending?btn('guestRetry:'+d,t('voiceRetry'),'soft'):''):
+   pending?t('waitingStep'):btn('guestDone:'+d,t('voiceDone'),'primary')
+  return `<section class="panel guest-task" data-say="${name}"><div class="row spaced"><h3>👋 ${name}</h3><span>${star()} ${stars(1)}</span></div>
+   <small>${d===date?t('guestHint'):d}</small>
+   <div class="row">${!adult?btn('guestListen',icon('sound')+t('voiceListen'),'blue'):''}${controls}</div></section>`
+ }).join('')
+}
 export function voiceTasks(s,adult=false){
  const items=s.voices||[]
  const heading=`<h2>${icon('mic')}${t('extrasTitle')}</h2>`
@@ -81,7 +97,7 @@ export function voiceTasks(s,adult=false){
   return play+(pending?btn('approveTask:'+id,t('voiceReview')+' · '+stars(x.points),'primary')+btn('redoTask:'+id,t('voiceRetry'),'soft'):x.status==='retry'?t('voiceRetry'):'')+btn('removeTask:'+id,t('removeRow'),'danger')
  }
  return `<section class="panel voice-tasks"><div class="row spaced">${heading}${adult?btn('addTask',icon('mic',20)+t('voiceNew'),'primary'):''}</div>
- ${items.map(x=>`<div class="voice-item" data-say="${esc(x.label)}. ${stars(x.points)}"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||`<p>${t(adult?'voiceEmpty':'voiceChildEmpty')}</p>`}
+ ${items.map(x=>`<div class="voice-item" data-say="${esc(x.label)}. ${stars(x.points)}"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||(adult?`<p>${t('voiceEmpty')}</p>`:'')}
  ${!adult?`<div class="voice-access">${btn('voiceLogin',icon('lock',18)+t('voiceParent'),'soft')}</div>`:''}</section>`
 }
 export function childPage(s,page,now){
@@ -95,7 +111,7 @@ export function childPage(s,page,now){
   x?.state==='done'||x?.state==='pending'||x?.steps?.some(step=>step.state==='approved')?'excited':null
  const hint=x?.steps?t('morningHint'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
- const activity=x?title(x):t(!f.published?'empty':minute>=(c.bed||rows.at(-1)?.end||1440)?'rest':'free')
+ const activity=x?title(x):t(!f.published?'empty':minute>=(dayTiming(f,date).bed||rows.at(-1)?.end||1440)?'rest':'free')
  const main=`<div class="grid">
  <section class="maincard">
  <div class="scene" data-say="${t('home')}. ${activity}. ${hint}">
@@ -134,7 +150,7 @@ export function childPage(s,page,now){
   </article>`
  }
  const rewards=()=>`<section class="panel reward-panel">
- <div class="reward-head"><h2>${t('rewards')}</h2><div>${icon('clock',19)}${t('scheduled')} <bdi>${slot(f,now)}</bdi> <bdi>${clock(c.from)} – ${clock(c.to)}</bdi></div></div>
+ <div class="reward-head"><h2>${t('rewards')}</h2><div>${icon('clock',19)}${t('scheduled')} <bdi>${slot(f,now)}</bdi> <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div></div>
  ${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
  <div class="reward-grid">${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
  return header(page,true)+`<main class="wrap child"><div class="welcome">
@@ -143,7 +159,7 @@ export function childPage(s,page,now){
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
  ${page==='home'||page==='extrasTitle'?greetingPanel(s):''}
- ${page==='extrasTitle'?voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
+ ${page==='extrasTitle'?guestPanel(s,now)+voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
  ${(page==='home'||page==='day')&&s.voices?.length&&!s.demo?voiceTasks(s):''}
  ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}
  <small class="voice-note">${t('voiceNote')}</small></main>`

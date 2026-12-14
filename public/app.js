@@ -1,7 +1,9 @@
-import {matchIcon,isBadge,rewardIcon} from './badges.js'
+import {setupDesigner} from './designer.js'
+import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {boxSettings,album,lockedBox,reveal} from './box.js'
-import {boxStatus,medalBook} from './model.js'
+import {openFlex} from './flex.js'
+import {guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
@@ -45,7 +47,7 @@ const queued=()=>get('queue')||[]
 let touched=true,night=get('night')||'Auto',awake=!!get('awake'),lastSlot,updateReady=false
 const myDevice=()=>pop('devicePanel',devicePanel(state,night,awake)+installButton())
 function appearance(){
- const {minute}=today(),bed=f().config.bed??1170
+ const {minute,date}=today(),bed=dayTiming(f(),date).bed??1170
  const dark=night==='On'||night==='Auto'&&(minute>=bed-30||minute<360)
  document.documentElement.classList.toggle('night',dark)
  document.querySelector('meta[name="theme-color"]').content=dark?'#122723':'#f9f9f3'
@@ -92,6 +94,8 @@ function pop(label,body){
  message.textContent=''
  if(modal.contains(message))document.body.append(message)
  modal.innerHTML=`<div class="row spaced"><h2 id="modalTitle">${t(label)}</h2>${symbol('closeModal','close','closeModal')}</div>${body}`
+ const designer=modal.querySelector('.designer')
+ if(designer)setupDesigner(designer.closest('form'),state,api)
  modal.setAttribute('aria-labelledby','modalTitle')
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
@@ -125,7 +129,7 @@ function describeTap(el){
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
  if(op==='emotion')return speak(moodSpeech(v,t,lang))
- if(op==='page'&&v==='extrasTitle'&&!state.voices?.length)return speak(t(v)+'. '+t('voiceChildEmpty'))
+ if(op==='guestListen'||op==='page'&&v==='extrasTitle'&&!state.voices?.length)return speak(txt(guestTask))
  if(lang==='ar'){
   const say=(...ids)=>speak(label||t('sound'),lang,ids)
   if(el.matches('.child h1,.logo'))return say('welcome')
@@ -187,7 +191,7 @@ function voiceStatus(){
 function syncVoices(s){
  const enabled=!s.demo&&s.hasArt
  const rows=Object.values(s.data.days||{}).flat()
- const labels=enabled&&s.role==='child'?[...rows,...rows.map(r=>r.goal),...s.data.config.rewards,...s.data.orders.map(o=>o.reward)].map(r=>r?.ar):[]
+ const labels=enabled&&s.role==='child'?[guestTask,...rows,...rows.map(r=>r.goal),...s.data.config.rewards,...s.data.orders.map(o=>o.reward)].map(r=>r?.ar):[]
  useFamilyVoices(enabled?s.session:'',labels,title=>api({op:'narration',action:'listen',title,session:s.session}))
  if(!enabled||s.role!=='adult'){jobKey='';voiceState='';return}
  if(s.data.pauseSpeech){jobKey='';voiceState='speechOff';return}
@@ -256,7 +260,7 @@ function startDemo(role='child'){
 async function api(body){
  let result
  try{
- const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(body.op==='narration'?35000:16000)})
+ const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(body.op==='rewardDesign'?115000:body.op==='narration'?35000:16000)})
  result=await r.json()
  }catch{throw Error('OFFLINE')}
  if(result.configured===false)throw Error('UNCONFIGURED')
@@ -379,7 +383,7 @@ function reviewSchedule(focus){
  const a=edit.config,one=page==='schedule'&&edit.type==='exception'
  const day=today()
  reviewedTimes=null
- if(one)checkRows(edit.rows,a)
+ if(one)checkRows(edit.rows,{...a,bed:dayTiming(f(),edit.date).bed})
  else {applyNap(a);validate(a)}
  let actions='',hint=''
  if(one){
@@ -409,33 +413,6 @@ function reviewSchedule(focus){
 function selectPage(k){
  if(k==='extrasTitle'||page==='extrasTitle')history.replaceState(null,'',k==='extrasTitle'?'/?tasks=voice':'/')
  close();dirty=false;edit.config=null;page=k;render();window.scrollTo(0,0)
-}
-async function generateIcon(el){
- const picker=el.elements.icon
- const name=el.elements.ar.value.trim()||el.elements.en.value.trim()
- if(!name){el.elements.ar.reportValidity();return null}
- const note=el.querySelector('#designStatus')
- note.textContent=t('designWait')
- const controls=[...el.elements].filter(x=>!x.disabled)
- controls.forEach(x=>x.disabled=true)
- const matched=matchIcon(name)
- let key=matched
- try{
-  if(!key&&!state.demo&&!offline){
-   try{key=(await api({op:'rewardDesign',session:state.session,name})).icon}
-   catch(e){if(e.message!=='OFFLINE')throw e}
-  }
-  const generated=!matched&&isBadge(key)
-  if(!matched&&!generated)key='gift'
-  if(!el.isConnected)return null
-  if(isBadge(key)&&![...picker.options].some(o=>o.value===key))picker.add(new Option(t('generated'),key))
-  picker.value=key
-  picker.dataset.manual='no'
-  el.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(key==='ps5'))
-  el.querySelector('#previewArt').innerHTML=art(key)
-  note.textContent=t(matched?'designMatch':generated?'designReady':'designLocal')
-  return key
- }finally{controls.forEach(x=>x.disabled=false)}
 }
 async function click(action){
  const [op,v,w]=action.split(':')
@@ -471,7 +448,14 @@ async function click(action){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'flex':
+  if(dirty){flash(t('flexDraft'));break}
+  openFlex(f(),now,pop);break
  case 'page':selectPage(v);break
+ case 'guestListen':break
+ case 'guestDone':await act({op,date:v},'waitingStep');break
+ case 'guestReview':confirmBox('guestConfirm',t('guestHint'),'guestApprove:'+v);break
+ case 'guestApprove':case 'guestRetry':await act({op:'guestReview',date:v,value:op==='guestApprove'?'approved':'retry',request:guestReport(f(),v)?.request},op==='guestApprove'?'guestEarned':'saved');break
  case 'devicePanel':myDevice();break
  case 'night':
   night=({Auto:'On',On:'Off',Off:'Auto'})[night]||'Auto'
@@ -618,11 +602,16 @@ async function click(action){
  case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
  case 'device':await api({op,id:v});await sync();break
  case 'secure':pop(v,form(action,(v==='invite'?field('email','', 'email'):'')+(v==='delete'?`<p>${t('deleteInfo')}</p>`+field('confirm','','text','family'):'')+field('password','','password'),'confirm'));break
- case 'designReward':await generateIcon(modal.querySelector('form'));break
  case 'idea':pop('training',trainForm(false,edit.config.rewards.length,+v));break
  case 'rewardEdit':case 'goalEdit':pop('training',trainForm(op==='goalEdit',+v));break
  case 'type':readTimings();edit.type=v;render();break
- case 'edit':case 'add':readTimings();pop('schedule',rowForm(op==='edit'?+v:editing().length));break
+ case 'edit':case 'add':{
+  readTimings()
+  const row=op==='edit'&&editing()[+v]
+  if(row&&edit.type==='exception'&&edit.date===date&&row.start<=today().minute&&!dirty){
+   openFlex(f(),now,pop,row.id)
+  }else pop('schedule',rowForm(row?+v:editing().length))
+  break}
  case 'move':{
   readTimings();let a=editing(),i=+v,j=i+(+w)
   if(!a[j])break
@@ -654,6 +643,7 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'flex':await act(el.flexAction(),'flexSaved');break
  case 'boxPlan':
   await act({op,date:d.todayDate,revision:+d.revision,goal:+d.goal,today:+(d.today??-1),tomorrow:+d.tomorrow,
    giftToday:d.giftToday||'',giftTomorrow:d.giftTomorrow})
@@ -701,9 +691,10 @@ async function submit(el){
   try{reviewSchedule(saved)}catch(e){flash(t(e.message)+' · '+t('draftOnly'))}
   break}
  case 'goalEdit':case 'rewardEdit':{
-  if(op==='rewardEdit'&&d.icon==='auto'){
-   d.icon=await generateIcon(el)
-   if(!d.icon)return
+  if(op==='rewardEdit'){
+   d.en=d.en.trim()||d.ar
+   d.icon=await el.savePicture()
+   if(!el.isConnected||!d.icon)return
   }
   const list=edit.config[op==='goalEdit'?'goals':'rewards']
   if(op==='rewardEdit'&&(el.elements.icon.dataset.manual==='yes'||(!el.elements.icon.dataset.manual&&list[+v]?.manualIcon)))d.manualIcon=true
@@ -733,27 +724,8 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){touched=true;if(awake)screenLock(true).catch(()=>flash(t('awakeError')))}
 })
 document.addEventListener('pointerdown',()=>{touched=true},{passive:true})
-modal.addEventListener('input',e=>{
- const el=e.target.form
- if(!el?.dataset.form?.startsWith('rewardEdit:')||!['ar','en'].includes(e.target.name))return
- const picker=el.elements.icon
- if(picker.dataset.manual==='yes'||e.target.name==='en'&&el.elements.ar.value.trim())return
- const match=matchIcon(el.elements.ar.value.trim()||el.elements.en.value.trim())
- picker.value='auto'
- picker.dataset.manual='no'
- el.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(match==='ps5'))
- el.querySelector('#previewArt').innerHTML=art(match||'gift')
- el.querySelector('#designStatus').textContent=t(match?'designMatch':'iconNotice')
-})
 modal.addEventListener('change',e=>{
  if(e.target.name==='photo')previewPhoto(e.target)
- if(e.target.name==='icon'&&modal.querySelector('#previewArt')){
-  const auto=e.target.value==='auto',inputs=e.target.form.elements
-  const match=auto&&matchIcon(inputs.ar.value.trim()||inputs.en.value.trim())
-  e.target.dataset.manual=auto?'no':'yes'
-  modal.querySelector('#previewArt').innerHTML=art(auto?match||'gift':e.target.value)
-  modal.querySelector('#designStatus').textContent=t(match?'designMatch':'iconNotice')
- }
  if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
 })
 document.addEventListener('click',e=>{
