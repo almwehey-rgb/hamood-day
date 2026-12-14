@@ -244,5 +244,6 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 }
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
- return {child:f.child,profile:f.profile,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
+ return {child:f.child,profile:f.profile,feeling,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }

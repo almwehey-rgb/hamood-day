@@ -26,6 +26,7 @@ test('Private artwork requires a session, owner activation and an authentic key'
  }
  try{
   assert.equal((await request(null,false)).statusCode,401)
+  assert.equal((await request(null,false,'feelings')).statusCode,401)
   assert.equal((await request(null)).statusCode,403)
   const bad={op:'enableArt',session:'s',key:'0'.repeat(64)}
   assert.equal((await request(bad)).statusCode,403)
@@ -61,8 +62,11 @@ test('Private artwork requires a session, owner activation and an authentic key'
    assert.ok(!state.body.includes(key))
    const art=await request(null)
    assert.ok(Buffer.isBuffer(art.body)&&art.body.equals(readFileSync('private/kick.png')))
+   const sheet=(await request(null,true,'feelings')).body
+   assert.equal(sheet.readUInt32BE(16),sheet.readUInt32BE(20))
   }
   data=family('another','family')
+  assert.equal((await request(null,true,'feelings')).statusCode,403)
   assert.equal((await request(null)).statusCode,403)
  }finally{global.fetch=savedFetch;process.env=env}
 })

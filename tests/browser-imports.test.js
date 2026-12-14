@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
-import {validate,defaults} from '../public/model.js'
+import {validate,defaults,childView,moods} from '../public/model.js'
 import {applyNap,startEdit,trainForm,rowForm,adultPage} from '../public/adult.js'
 import {demo} from '../public/demo.js'
-import {childPage} from '../public/ui.js'
+import {childPage,emotion} from '../public/ui.js'
 import {language} from '../public/lang.js'
 
 test('Browser entry module parses and reaches DOM initialization', async()=>{
@@ -87,6 +87,18 @@ test('Extra tasks remain discoverable when empty and only parents can create rec
   assert.match(page,/data-do="voiceLogin"/)
   assert.doesNotMatch(page,add)
  }
+})
+test('Nine distinct mood tiles and the latest feeling on the family home screen',()=>{
+ const positions=moods.map(k=>emotion(k).match(/background-position:([^"]+)/)[1])
+ assert.equal(new Set(positions).size,9)
+ const s=demo()
+ s.data.feeling={value:'sleepy',until:s.now+10000}
+ const view=childView(s.data,s.now)
+ assert.equal(view.feeling.value,'sleepy')
+ const home=childPage({...s,data:view,demo:false,hasArt:true},'home',s.now)
+ assert.ok(home.includes(emotion('sleepy')))
+ assert.ok(!childPage({...s,hasArt:true},'home',s.now).includes(emotion('sleepy')))
+ assert.equal(childView(s.data,s.now+10000).feeling,undefined)
 })
 test('Optional nap appears in both schedules without duplicating a slot',()=>{
  const c=defaults();Object.assign(c,{nap:true,napStart:840,napEnd:870})

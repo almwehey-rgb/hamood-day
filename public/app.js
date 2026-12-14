@@ -1,4 +1,5 @@
 import {fallbackIcon,isBadge} from './badges.js'
+import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
 import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
@@ -31,13 +32,47 @@ function pop(label,body){
  modal.scrollTop=0
 }
 function confirmBox(key,info,action){pop(key,`<p>${info}</p>${btn(action,t('confirm'),'primary')}`)}
-function speak(text){
- if(!window.speechSynthesis)return
- speechSynthesis.cancel()
- const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ar'?'ar-KW':'en-US';u.rate=.88
- const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith(lang)&&v.localService)
- if(v)u.voice=v
- speechSynthesis.speak(u)
+function hush(){window.speechSynthesis?.cancel()}
+function speak(text,locale=lang){
+ if(!text||modal.querySelector('audio'))return
+ try{
+  const synth=window.speechSynthesis
+  if(!synth||!window.SpeechSynthesisUtterance)return
+  hush()
+  const u=new SpeechSynthesisUtterance(spokenText(text,locale))
+  u.lang=locale==='ar'?'ar-KW':'en-US';u.rate=locale==='ar'?.84:.9
+  const v=deviceVoice(synth.getVoices(),locale)
+  if(v){u.voice=v;u.lang=v.lang}
+  synth.speak(u)
+ }catch{/* A missing speech engine must not block a tap. */}
+}
+// Speak during the tap itself, before the view changes or a network request starts.
+function describeTap(el){
+ if(mode||state?.role!=='child'||!el)return
+ const [op,v,w]=(el.dataset.do||'').split(':')
+ if(op==='listenTask'||op==='pick'&&v==='sound'&&w==='false'){hush();return}
+ if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
+ const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
+ if(!(inWizard?profileDraft?.sound:f().profile.sound))return
+ const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
+ if(op==='emotion')return speak(moodSpeech(v,t,lang))
+ if(op==='page'&&v==='extrasTitle'&&!state.voices?.length)return speak(t(v)+'. '+t('voiceChildEmpty'))
+ if(lang==='ar'){
+  if(el.classList.contains('balance'))return speak(f().balance?'عِنْدَك '+stars(f().balance):'يَلّا نِجْمَع نُجوم!')
+  if(op==='step')return speak(label.split('.')[0]+'. خَلّ ماما أو بابا يشوفونها.')
+  if(op==='done'&&isConsole(today().current))return speak(kuwaitiTap('handoff'))
+  const phrase=kuwaitiTap(el.dataset.do||'')
+  if(phrase)return speak(phrase)
+ }
+ if(op==='feel')return speak(t('mood'))
+ if(op==='carInfo')return speak(label+'. '+t('carGame'))
+ if(op==='profile')return speak(t('avatar'))
+ if(op==='wizard')return speak(t(['avatar','color','number','language','voice','goal'][+v]))
+ if(op==='language')return speak(label,lang==='ar'?'en':'ar')
+ if(op==='pick'&&v==='locale')return speak(label,w)
+ if(op==='page'&&v==='home')return speak(t(v)+'. '+(today().current?.[lang]||''))
+ if(op==='step'||op==='sendTask')return speak(label+'. '+t('waitingStep'))
+ speak(label)
 }
 function render(values){
  document.documentElement.style.removeProperty('--profile-photo')
@@ -300,8 +335,8 @@ async function click(action){
   await api({op:'voice',action,id:v,revision:+w,session:state.session})
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}`);else{mode='login';render()}break
- case 'voice':if(!p.sound)await changeProfile({sound:true});speak(document.querySelector('main').innerText);break
- case 'read':speak(modal.innerText);break
+ case 'voice':speak(document.querySelector('main').innerText);if(!p.sound)await changeProfile({sound:true});break
+ case 'read':speak(modal.querySelector('.mood-advice')?.dataset.say||modal.innerText);break
  case 'picture':choosePicture();break
  case 'avatar':await changeProfile({avatar:+v});break
  case 'removePhoto':confirmBox('removePhoto',t('photoNotice'),'confirmRemovePhoto');break
@@ -321,7 +356,7 @@ async function click(action){
  case 'feel':pop('mood',`<div class="options mood-picker">${moods.map(k=>btn('emotion:'+k,emotion(k)+t(k),'soft')).join('')}</div>`);break
  case 'emotion':
   await act({op:'feel',value:v},null)
-  pop(v,`<div class="mood-advice">${emotion(v)}<p>${t(v+'Idea')}</p></div>
+  pop(v,`<div class="mood-advice" data-say="${esc(moodSpeech(v,t,lang))}">${emotion(v)}<p>${t(v+'Idea')}</p></div>
    <div class="row">${btn('read',icon('sound')+t('sound'),'soft')}${btn('help',icon('hand')+t('help'),'blue')}${btn('closeModal',t('back'),'primary')}</div>`);break
  case 'handoff':await act({op,key:v},'pending');break
  case 'timer':await act({op:'timer',key:x.key,running:!!x.started},null);break
@@ -441,7 +476,8 @@ async function run(fn){
  }finally{busy=false}
 }
 modal.addEventListener('cancel',()=>close())
-window.addEventListener('pagehide',clearVoice)
+window.addEventListener('pagehide',()=>{hush();clearVoice()})
+document.addEventListener('play',e=>{if(e.target.matches('audio'))hush()},true)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.querySelector('[data-form="voiceTask"]'))close()})
 modal.addEventListener('change',e=>{
  if(e.target.name==='photo')previewPhoto(e.target)
@@ -451,7 +487,12 @@ modal.addEventListener('change',e=>{
  }
  if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
 })
-document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)run(()=>click(b.dataset.do))})
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-do],[data-say],.child h1,.child h2,.child p,.child .status,.child .console-cue,.child .morning strong,.child .step-count,.logo,dialog h2,dialog p')
+ if(!el||busy)return
+ describeTap(el)
+ if(el.dataset.do)run(()=>click(el.dataset.do))
+})
 document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
 app.addEventListener('input',e=>{if(!mode)dirty=true})
 app.addEventListener('change',e=>{if(e.target.name==='zone'&&document.querySelector('#zonePreview')){try{document.querySelector('#zonePreview').textContent=t('zonePreview')+' · '+hm(local(now(),e.target.value).minute)}catch{flash(t('ZONE'))}}if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})

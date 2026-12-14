@@ -22,7 +22,7 @@ export const portrait=n=>n===4?'<span aria-hidden="true" class="tile portrait ph
 export function emotion(key){
  const n=moods.indexOf(key)
  const face=['😊','😔','😓','🤩','😠','😐','😟','😎','😴'][n]
- return `<span aria-hidden="true" class="${n<3?'expression emotion'+n:'mood-face'}">${face}</span>`
+ return `<span aria-hidden="true" class="expression" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"><span>${face}</span></span>`
 }
 export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${portrait(p.avatar)}${p.number||p.color?`<small class="jersey">${p.number||''}</small>`:''}</span>`
 export function clock(n,h24=false){
@@ -59,8 +59,8 @@ function stepsPanel(x,active){
   const approved=s.state==='approved',pending=s.state==='pending'
   const label=approved?'earnedStep':pending?'waitingStep':s.state==='open'?'done':'againStep'
   const body=`<span aria-hidden="true">${stepIcon(s.goal)}</span><span>${txt(s.goal)}<small>${active||pending||approved?t(label):''}</small></span>${approved?star():pending?icon('clock',21):active?icon('check',21):''}`
-  if(active&&!pending&&!approved)return btn('step:'+s.key,body,'step')
-  return `<div class="step ${approved?'earned':pending?'waiting':''}">${body}</div>`
+  if(active&&!pending&&!approved)return btn('step:'+s.key,body,'step',`aria-label="${txt(s.goal)}. ${t(label)}"`)
+  return `<div class="step ${approved?'earned':pending?'waiting':''}" data-say="${txt(s.goal)}. ${pending||approved?t(label):''}">${body}</div>`
  }).join('')}</div></section>`
 }
 export function voiceTasks(s,adult=false){
@@ -76,7 +76,7 @@ export function voiceTasks(s,adult=false){
   return play+(pending?btn('approveTask:'+id,t('voiceReview')+' · '+stars(x.points),'primary')+btn('redoTask:'+id,t('voiceRetry'),'soft'):x.status==='retry'?t('voiceRetry'):'')+btn('removeTask:'+id,t('removeRow'),'danger')
  }
  return `<section class="panel voice-tasks"><div class="row spaced">${heading}${adult?btn('addTask',icon('mic',20)+t('voiceNew'),'primary'):''}</div>
- ${items.map(x=>`<div class="voice-item"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||`<p>${t(adult?'voiceEmpty':'voiceChildEmpty')}</p>`}
+ ${items.map(x=>`<div class="voice-item" data-say="${esc(x.label)}. ${stars(x.points)}"><div class="row spaced"><strong>${esc(x.label)}</strong><span>${star()} ${stars(x.points)}</span></div><div class="row">${controls(x)}</div></div>`).join('')||`<p>${t(adult?'voiceEmpty':'voiceChildEmpty')}</p>`}
  ${!adult?`<div class="voice-access">${btn('voiceLogin',icon('lock',18)+t('voiceParent'),'soft')}</div>`:''}</section>`
 }
 export function childPage(s,page,now){
@@ -88,11 +88,12 @@ export function childPage(s,page,now){
  const pic=x?.choice||x?.icon
  const hint=x?.steps?t('morningHint'):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
+ const activity=x?title(x):t(!f.published?'empty':minute>=(c.bed||rows.at(-1)?.end||1440)?'rest':'free')
  const main=`<div class="grid">
  <section class="maincard">
- <div class="scene">
+ <div class="scene" data-say="${t('home')}. ${activity}. ${hint}">
  <div class="copy"><span class="badge"><i></i>${t('home')}</span>
- <h2>${x?title(x):t(!f.published?'empty':minute>= (c.bed||rows.at(-1)?.end||1440)?'rest':'free')}</h2>
+ <h2>${activity}</h2>
  ${hint?`<p>${hint}</p>`:''}
  ${x?`<div id="timer">${timer(x,now,c.zone)}</div>`:''}
  ${x?.options.length&&!cant?btn('choices',t('choose')+icon('arrow',18),'white'):''}</div>
@@ -101,7 +102,7 @@ export function childPage(s,page,now){
  <div class="actions">${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
  <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
  ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
- <aside><section class="side nextcard"><div><span class="tag">${icon('next',21)}${t('next')}</span>
+ <aside><section class="side nextcard" data-say="${t('next')}. ${next?title(next):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
  <h3>${next?title(next):t(f.published?'endDay':'empty')}</h3>${next?`<div class="time">${icon('clock',20)}<bdi>${clock(next.start)}</bdi></div>`:''}</div>
  <div class="smallpic">${art(next?.icon||'moon')}</div></section>
  <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
@@ -109,8 +110,8 @@ export function childPage(s,page,now){
  ${prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
  </div><div class="smallpic">${art(prize?.icon||'gift')}</div></button></aside></div>
  ${order?btn('page:rewards',art(order.reward.icon)+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
- <div class="extras">${btn('feel',icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
- const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
+ <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
+ const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join(''):t('empty')}</section>`
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)
@@ -118,7 +119,7 @@ export function childPage(s,page,now){
   const action=waiting?`<span class="reward-wait">${icon('clock',18)}${t('requested')}</span>`:
    available?btn('request:'+r.id,t('requestPrize'),'primary',`aria-label="${t('requestPrize')} · ${txt(r)}"`):`<span>${stars(r.cost-f.balance,true)}</span>`
   const title=r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
-  return `<article class="reward${selected?' selected':''}">
+  return `<article class="reward${selected?' selected':''}" data-say="${txt(r)}. ${stars(r.cost)}. ${waiting?t('requested'):available?t('ready'):stars(r.cost-f.balance,true)}">
    <div class="reward-main"><div class="reward-art" aria-hidden="true">${art(r.icon)}</div>
    <div class="reward-copy"><h3>${title}</h3><div class="reward-cost">${score(r.cost,f.balance)}<span>${stars(r.cost)}</span></div></div></div>
    <div class="reward-actions">${goal}${action}</div>
