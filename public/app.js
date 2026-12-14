@@ -238,6 +238,13 @@ function load(s,refresh=false){
  const before=state
  const changed=!before||s.session!==before.session||s.role!==before.role
  if(changed){profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
+ const incomingActivity=!changed&&s.role==='child'&&!s.demo&&s.rev!==before.rev&&!modal.open
+  &&prepare(s.data,s.now).current
+ const showActivity=incomingActivity?.instant&&incomingActivity.key!==prepare(before.data,s.now).current?.key
+ if(showActivity){
+  page='home'
+  if(location.search.includes('tasks=voice'))history.replaceState(null,'','/')
+ }
  state=s;mode=s.role==='setup'?'create':''
  if(mode){render();return}
  base=s.now-performance.now()
@@ -247,6 +254,7 @@ function load(s,refresh=false){
  if(s.demo)put('demo',{...s,saved:Date.now()})
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute||s.greetings?.map(g=>g.id).join()!==before.greetings?.map(g=>g.id).join())render()
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
+ if(showActivity)window.scrollTo(0,0)
  if(changed&&s.role==='child'&&!f().profile.ready)wizard()
  if(changed){
   lastSlot=today().current?.key||''
@@ -286,14 +294,14 @@ function expired(){
  jobKey='';useFamilyVoices('',[])
  close();put('queue',null);put('cache',null);put('signed',null);state=null;mode='login';render();flash(t('AUTH_REQUIRED'))
 }
-async function sync(refresh=false){
+async function sync(refresh=false,probe=false){
  if(updating){if(!refresh){while(updating)await new Promise(resolve=>setTimeout(resolve,60));return sync()}return}
  updating=true
  try{
   const active=touched&&!document.hidden
-  touched=false
-  const s=await api({op:'read',active})
-  if(refresh&&(busy||mode||state?.demo))return
+  if(!probe)touched=false
+  const s=await api(probe?{op:'read',session:state.session,knownRev:state.rev}:{op:'read',active})
+  if(s.unchanged||refresh&&(busy||mode||state?.demo||modal.open||document.hidden))return
   if(queued().length&&s.session!==queued()[0].session)put('queue',null)
   const was=offline;offline=false;put('signed',true)
   if(refresh&&dirty&&s.session===state?.session){
@@ -311,6 +319,7 @@ async function sync(refresh=false){
  }catch(e){
   if(e.message==='AUTH_REQUIRED'){if(get('signed'))expired();else startDemo()}
   else if(e.message==='UNCONFIGURED')startDemo()
+  else if(probe)return // Leave offline detection and queued actions to the full sync.
   else if(get('cache')||state?.data){offline=true;if(!state){const cached=get('cache');cached.now=Date.now();load(cached)}else if(!dirty)render()}
   else if(!get('signed')&&get('demo'))startDemo()
   else {mode='login';render();flash(t('OFFLINE'))}
@@ -512,6 +521,10 @@ async function click(action){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'saveStart':{
+  const el=modal.querySelector('.now-form')
+  if(el.reportValidity())await act({...el.nowAction(),...el.sideAction(),startNow:true},'sideStarted')
+  break}
  case 'storeWritten':{
   const el=modal.querySelector('.now-form')
   if(el.reportValidity())await changeSide(el.sideAction())
@@ -854,8 +867,20 @@ setInterval(()=>{
   }
  }
 },1000)
-function refresh(){if(!state?.demo&&!busy&&!mode&&!modal.open&&!document.hidden)sync(true)}
-setInterval(refresh,12000)
+function canRefresh(){return !state?.demo&&!busy&&!mode&&!modal.open&&!document.hidden}
+function refresh(){if(canRefresh())sync(true)}
+// Full sync also handles scheduled greetings, last-seen updates and offline recovery.
+let ticks=0
+setInterval(()=>{
+ ticks=(ticks+1)%6
+ if(!ticks)return refresh()
+ if(!canRefresh()||updating||offline||state?.role!=='child'||!state.data?.published||queued().length)return
+ const {date,minute}=today()
+ if(minute<dayTiming(f(),date).bed)sync(true,true)
+},2000)
+modal.addEventListener('close',()=>{
+ if(state?.role==='child'&&!busy)refresh()
+})
 window.addEventListener('storage',e=>{if(e.key==='day.switch'&&!state?.demo)location.reload()})
 window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})

@@ -147,7 +147,7 @@ export function openNow(f,now,pop,h24=false,focusId){
   <label>${t('mins')}<input type="number" dir="ltr" inputmode="numeric" name="mins" min="1" max="1439" required></label>
   <div class="now-times">${[5,10,15,30].map(n=>`<button type="button" class="soft" data-mins="${n}">${n}</button>`).join('')}</div>
   <div class="flex-preview" role="status"></div>
-  <div class="flex-save">${btn('storeWritten',t('saveSide'),'soft')}<button class="primary" type="submit">${t('nowSave')}</button></div>
+  <div class="flex-save">${btn('storeWritten',t('saveSide'),'soft')}${btn('saveStart',t('sideStart'),'primary')}<button class="primary" type="submit">${t('nowSave')}</button></div>
  </form>`)
  const form=document.querySelector('dialog .now-form')
  const {source,label,mins,points}=form.elements
@@ -180,18 +180,22 @@ export function openNow(f,now,pop,h24=false,focusId){
    b.querySelector('.now-value').classList.toggle('no-stars',n===0)
   }
   const canSave=!!label.value.trim()&&mins.validity.valid
-  const store=find('[data-do=storeWritten]')
+  const store=find('[data-do=storeWritten]'),both=find('[data-do=saveStart]')
+  both.hidden=late||!editMode()
+  both.disabled=true
+  save.className=editMode()&&!late?'soft':'primary'
   store.hidden=mode!=='write'
   store.disabled=!canSave
-  preview.hidden=late||editMode()
+  preview.hidden=late||editMode()&&!canSave
   save.hidden=late&&!editMode()
   if(editMode()){
    save.disabled=!canSave
    save.textContent=t(mode==='edit'?'sideUpdate':'saveSide')
-   return
+   if(!canSave)return
+  }else{
+   save.disabled=true
+   save.textContent=t('nowSave')
   }
-  save.disabled=true
-  save.textContent=t('nowSave')
   if(late)return
   if(mode==='write'&&!label.value.trim()){preview.textContent=t('nowName');return}
   try{
@@ -204,8 +208,11 @@ export function openNow(f,now,pop,h24=false,focusId){
     html+=`<div class="${i?'':'flex-selected'}"><span>${art(r.icon)}${txt(r)}</span><bdi dir="ltr">${display(r.start)} – ${display(r.end)}</bdi></div>`
    }
    preview.innerHTML=html+`<div><span>${art('moon')}${t('flexSleep')}</span><bdi>${display(bed)}</bdi></div>`
-   save.textContent=t('nowSave')+' · '+t('nowUntil')+' '+display(remaining[0].end)
-   save.disabled=false
+   if(editMode())both.disabled=false
+   else{
+    save.textContent=t('nowSave')+' · '+t('nowUntil')+' '+display(remaining[0].end)
+    save.disabled=false
+   }
   }catch(e){preview.textContent=t(e.message)}
  }
  function choose(next){
@@ -214,7 +221,7 @@ export function openNow(f,now,pop,h24=false,focusId){
   form.dataset.form=editMode()?'saveSide':'startNow'
   const title=mode==='create'?'sideAdd':mode==='edit'?'sideEdit':'startNow'
   form.closest('dialog').querySelector('#modalTitle').textContent=t(title)
-  find('.now-hint').textContent=t(editMode()?'sideInfo':late?'sideLate':'nowHint')
+  find('.now-hint').textContent=t(late?'sideLate':editMode()?'sideInfo':'nowHint')
   find('.now-label').textContent=t(editMode()?'sideTitle':'nowName')
   if(editMode()||wasEditing){
    label.value=mode==='edit'?preset.ar:''

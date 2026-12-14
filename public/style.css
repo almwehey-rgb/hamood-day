@@ -325,3 +325,5 @@ dialog:has(.movie-frame){width:min(880px,96vw);padding:18px}
 .now-icons .emoji{font-size:26px}
 .now-form .flex-save:not(:has(button:not([hidden]))){display:none}
 .now-form .flex-save:has([data-do=storeWritten]:not([hidden])){position:static}
+.now-form .flex-save:has([data-do=saveStart]:not([hidden])){grid-template-columns:1fr 1fr}
+.now-form .flex-save:has([data-do=saveStart]:not([hidden])) button{font-size:14px;line-height:1.5}

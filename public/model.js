@@ -314,6 +314,13 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     const key=s=>normal(s)||s.trim()
     assert(!sideList(f).some(x=>sideKey(x)!==id&&[x.ar,x.en].some(s=>key(s)===key(name))),'sideDuplicate')
     const saved={id,ar:name,en:name,icon:a.icon,mins:a.mins}
+    // Validate both operations before changing either the family list or the day.
+    if(a.startNow===true){
+     const plan=nowPlan(f,{...a,key:undefined,preset:undefined,label:name,length:a.mins},now,request)
+     f.days[date]=plan.updated
+     f.exceptions[date]=plan.schedule
+     f.flex=plan.timing
+    }
     if(index<0)list.unshift(saved)
     else list[index]=saved
     f.customSides=list

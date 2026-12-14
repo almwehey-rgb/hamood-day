@@ -228,3 +228,60 @@ test('protect built-ins and reject duplicate, malformed, stale and child edits',
  assert.equal(f.customSides.length,1)
  assert.equal(f.version,1)
 })
+
+test('save and start is one version change, and an impossible start never leaves a saved card',()=>{
+ const {f,action,act}=fixture()
+ const saved={...action,...customSide,startNow:true}
+ const before=structuredClone(f)
+ assert.throws(()=>act({...saved,mins:250}),/flexShort/)
+ assert.deepEqual(f,before)
+ act(saved,'adult','combined')
+ assert.equal(f.version,1)
+ assert.equal(f.customSides.length,1)
+ assert.equal(f.customSides[0].ar,customSide.label)
+ assert.equal(f.sideStars['side-combined'],4)
+ const at=prepare(childView(f,now),now).current
+ assert.equal(at.ar,customSide.label)
+ assert.equal(at.end-at.start,5)
+ assert.equal(at.goal.points,4)
+ assert.ok(at.instant)
+ assert.equal(f.balance,0)
+ assert.throws(()=>act(saved),/STALE_VERSION/)
+ assert.equal(f.customSides.length,1)
+})
+
+test('quick checks use the session cookie and only a changed revision returns a fresh child view',async()=>{
+ const env={...process.env},savedFetch=global.fetch
+ try{
+  process.env.SUPABASE_URL='https://mock.invalid'
+  process.env.SUPABASE_PUBLISHABLE_KEY='test'
+  process.env.HAMOOD_SERVER_KEY='b'.repeat(64)
+  delete process.env.VERCEL
+  const handler=(await import('../api/day.js?revision-test')).default
+  const {f}=fixture()
+  f.customSides=[{id:'side-test',ar:'Private draft'}]
+  const calls=[]
+  global.fetch=async(url,opts)=>{
+   const {p}=JSON.parse(opts.body)
+   assert.match(p.token,/^[0-9a-f]{64}$/)
+   assert.equal(opts.headers['x-hamood-key'],process.env.HAMOOD_SERVER_KEY)
+   calls.push(url.split('/').at(-1))
+   const match=p.session==='child-session'&&p.rev===8
+   return {ok:true,json:async()=>url.endsWith('hamood_child_current')?match:
+    {role:'child',session:'child-session',data:structuredClone(f),rev:8}}
+  }
+  async function read(extra){
+   const headers={host:'test',origin:'http://test','x-day':'1','content-type':'application/json',cookie:'hamood=test'}
+   const res={setHeader(){},end(body){this.body=JSON.parse(body)}}
+   await handler({headers,method:'POST',url:'/api/day',body:{op:'read',session:'child-session',...extra}},res)
+   return res.body
+  }
+  assert.deepEqual(await read({knownRev:8}),{unchanged:true})
+  assert.deepEqual(calls,['hamood_child_current'])
+  const fresh=await read({knownRev:7})
+  assert.equal(fresh.role,'child')
+  assert.equal(fresh.data.customSides,undefined)
+  assert.ok(calls.includes('hamood_companion'))
+  assert.equal((await read({knownRev:8,session:'other'})).role,'child')
+ }finally{global.fetch=savedFetch;process.env=env}
+})

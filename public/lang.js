@@ -35,10 +35,12 @@ sideRemove|حذف من الشغلات الجانبية؟|Remove from quick activ
 sideKeep|تبقى أنشطة اليوم والإنجازات السابقة محفوظة.|Today’s activities and previous achievements are kept.
 saveSide|حفظ مع الشغلات الجانبية|Save to quick activities
 sideUpdate|حفظ التعديلات|Save changes
+sideStart|حفظ وابدأ الحين|Save and start now
+sideStarted|انحفظت وبدأت بجدول اليوم|Saved and started in today's schedule
 sideSaved|انحفظت مع الشغلات الجانبية|Saved to quick activities
 removeSide|حذف شغلة جانبية|Remove quick activity
 sideDuplicate|هالاسم موجود. اختَر البطاقة أو غيّر الاسم.|Already saved. Select the activity or choose a different name.
-sideInfo|تنحفظ لك ولولي الأمر الثاني. تقدر تبدأها بأي وقت من جدول اليوم.|Both parents can use this activity. Start it separately when needed.
+sideInfo|اختَر «حفظ وابدأ الحين» عشان تظهر عنده، أو احفظها لوقت ثاني.|Save and start now to show it on the child’s screen, or save for later.
 sideLate|تقدر تضيف وتعدّل الشغلات الحين. وقت النوم وصل، فما نقدر نبدأ نشاط اليوم.|You can save and edit activities after bedtime. Start them another day.
 nowSide|شغلات جانبية|Quick activities
 nowPick|من جدول اليوم|From today

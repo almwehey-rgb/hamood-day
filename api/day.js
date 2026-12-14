@@ -45,6 +45,11 @@ export default async function handler(req,res){
   const companion=args=>post('/rest/v1/rpc/hamood_companion',{p:{...args,token}},{'x-hamood-key':gateway})
   const alert=(session,kind)=>notify(args=>companion({...args,session}),gateway,kind)
   if(op==='health')return send(await rpc('ping'))
+  if(op==='read'&&Number.isSafeInteger(b.knownRev)&&typeof b.session==='string'){
+   const same=await post('/rest/v1/rpc/hamood_child_current',
+    {p:{token,session:b.session,rev:b.knownRev}},{'x-hamood-key':gateway})
+   if(same===true)return send({unchanged:true})
+  }
   if(op==='signup'||op==='recover'){
    assert(typeof b.email==='string'&&b.email.length<=254)
    const verifier=secret()
