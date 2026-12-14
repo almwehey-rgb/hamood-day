@@ -183,7 +183,7 @@ function wizard(i=0){
  ['sound','voice',[[true,icon('sound')+t('sound')],[false,icon('mute')+t('mute')]]]]
  if(r.length)list.push(['target','goal',r.map(x=>[x.id,art(x.icon)+txt(x)])])
  const [key,label,items]=list[i]
- pop(label,`<div class="options">${items.map(([v,l],n)=>btn('pick:'+key+':'+v,l,p[key]===v?'selected':'',`aria-pressed="${p[key]===v}" aria-label="${key==='avatar'?t('avatar')+' '+(n+1):esc(l.replace(/<[^>]*>/g,''))}"`)).join('')}</div>
+ pop(label,`<div class="options${key==='avatar'?' avatar-options':''}">${items.map(([v,l],n)=>btn('pick:'+key+':'+v,l,p[key]===v?'selected':'',`aria-pressed="${p[key]===v}" aria-label="${key==='avatar'?t('avatar')+' '+(n+1):esc(l.replace(/<[^>]*>/g,''))}"`)).join('')}</div>
  <div class="row spaced">${symbol('read','sound','sound')}${i?btn('wizard:'+(i-1),t('back')):''}${btn(i===list.length-1?'saveProfile':'wizard:'+(i+1),t(i===list.length-1?'save':'continue'),'primary')}</div>`)
 }
 function selectPage(k){
