@@ -1,0 +1,179 @@
+// Pure transitions. The server supplies the actor, time, request ID and locked revision.
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun']
+export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
+export const colors=['#127555','#2468a7','#b13d39','#7548a7']
+export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
+export function local(now,zone){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]))
+ const date=[parts.year,parts.month,parts.day].join('-')
+ return {date,minute:+parts.hour*60 + +parts.minute,weekday:new Date(date).getUTCDay()}
+}
+export const plus=(date,n)=>new Date(Date.parse(date)+86400000*n).toISOString().slice(0,10)
+export const hm=n=>[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':')
+export const minutes=str=>Number(str.split(':')[0])*60+Number(str.split(':')[1])
+export function item(id,start,end,icon,ar,en,extra={}){
+ return {id,start,end,icon,ar,en,mode:'fixed',options:[],goal:'',group:'',remind:0,...extra}
+}
+export function defaults(){
+ const school=[item('ready',390,435,'sun','أجهّز نفسي','Get ready'),item('school',435,810,'bag','المدرسة والمواصلات','School and travel'),item('lunch',810,870,'food','غدا وراحة','Lunch and rest'),item('play',870,945,'ball','وقت اللعب','Play time',{options:['ball','blocks','art']}),item('tidy',945,960,'toys','أرتّب ألعابي','Tidy my toys',{mode:'duration',duration:10,goal:'tidy'}),item('snack',960,990,'food','وقت السناك','Snack time'),item('screen',990,1020,'screen','وقت الشاشة','Screen time',{remind:5,goal:'return'}),item('reward',1020,1035,'gift','وقت المكافأة','Reward time'),item('dinner',1035,1110,'food','لعب وعشا','Play and dinner'),item('sleep',1110,1170,'moon','أستعد للنوم','Get ready for bed')]
+ const holiday=[item('ready',480,540,'sun','فطور وتجهيز','Breakfast and getting ready'),item('build',540,570,'blocks','أبني برج','Build a tower',{group:'pair'}),item('paint',570,600,'art','أرسم','Draw',{group:'pair'}),...structuredClone(school.slice(2))]
+ return {zone:'Asia/Kuwait',week:[0,1,2,3,4],school,holiday,bed:1170,from:1020,to:1035,
+ goals:[{id:'tidy',ar:'حط خمس ألعاب بالسلة',en:'Put five toys in the basket',help:'',active:true},{id:'return',ar:'سلّم الجهاز بعد التنبيه',en:'Hand back the device after the alert',help:'',active:true}],
+ rewards:[{id:'car',ar:'سباق السيارات',en:'Toy car race',icon:'car',cost:2,active:true},{id:'blocks',ar:'تحدّي المكعبات',en:'Block challenge',icon:'blocks',cost:2,active:true},{id:'art',ar:'لوحة بالألوان',en:'Painting time',icon:'art',cost:1,active:true}]}
+}
+export function family(name,child,zone='Asia/Kuwait'){
+ return {name,child,config:{...defaults(),zone},version:0,days:{},exceptions:{},published:false,
+ profile:{locale:'ar',avatar:0,color:0,number:0,sound:true,target:'car',ready:false},help:[],orders:[],audit:[],notes:'',balance:0}
+}
+const valid=(s,n=80)=>typeof s==='string'&&s.trim()&&s.length<=n
+const texts=x=>valid(x.ar)&&valid(x.en)
+const time=n=>Number.isInteger(n)&&n>=0&&n<1440
+const unique=rows=>rows.every(x=>valid(x.id,50)&&/^[\w-]+$/.test(x.id))&&new Set(rows.map(x=>x.id)).size===rows.length
+export function checkRows(rows,c){
+ assert(Array.isArray(rows)&&rows.length<=40&&unique(rows))
+ let end=0
+ for(const x of rows){
+  assert(time(x.start)&&time(x.end)&&x.end>x.start&&x.end<=c.bed&&texts(x)&&icons.includes(x.icon))
+  assert(x.start>=end,'OVERLAP');end=x.end
+  assert(x.mode==='fixed'||(x.mode==='duration'&&Number.isInteger(x.duration)&&x.duration>0&&x.duration<=x.end-x.start))
+  assert(time(x.remind)&&x.remind<=x.end-x.start)
+  assert(Array.isArray(x.options)&&x.options.length<=3&&x.options.every(o=>Object.hasOwn(choices,o)))
+  assert(!x.goal||c.goals.some(g=>g.id===x.goal))
+  if(['screen','moon','food','bag'].includes(x.icon))assert(!x.group&&!x.options.length&&x.mode==='fixed')
+  if(x.group)assert(x.group==='pair')
+ }
+ const pair=rows.filter(x=>x.group)
+ assert(!pair.length||pair.length===2&&pair[0].end===pair[1].start&&pair[0].end-pair[0].start===pair[1].end-pair[1].start)
+}
+export function validate(c){
+ try{local(0,c.zone)}catch{throw Error('ZONE')}
+ assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
+ assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
+ assert(c.rewards.length<=12&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&icons.includes(x.icon)&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
+ checkRows(c.school,c);checkRows(c.holiday,c)
+}
+function occurrence(row,config,date){
+ const goal=config.goals.find(g=>g.active&&g.id===row.goal)
+ return {id:row.id,key:date+'_'+row.id,ar:row.ar,en:row.en,icon:row.icon,start:row.start,end:row.end,options:row.options,group:row.group,mode:row.mode,duration:row.mode==='duration'?row.duration:null,remind:row.remind,goal:goal?{ar:goal.ar,en:goal.en,id:goal.id}:null,state:'open',elapsed:0}
+}
+export function prepare(f,now){
+ const c=f.config,{date,minute,weekday}=local(now,c.zone)
+ if(f.published&&!f.days[date]) f.days[date]=(f.exceptions[date]||c[c.week.includes(weekday)?'school':'holiday']).map(x=>occurrence(x,c,date))
+ if(f.feeling?.until<=now)delete f.feeling
+ const cutoff=plus(date,-90)
+ for(const days of [f.days,f.exceptions])for(const d of Object.keys(days))if(d<cutoff)delete days[d]
+ f.help=f.help.filter(h=>!h.closed||h.at>now-90*86400000)
+ const rows=f.days[date]||[]
+ return {date,minute,rows,current:rows.find(x=>x.start<=minute&&minute<x.end),next:rows.find(x=>x.start>minute)}
+}
+export function remaining(x,now,zone){
+ const fixed=(x.end-local(now,zone).minute)*60000-now%60000
+ return Math.max(0,Math.min(fixed,x.mode==='duration'?x.duration*60000-x.elapsed-(x.started?now-x.started:0):Infinity))
+}
+export function slot(f,now,delay=0){
+ const c=f.config,{date,minute}=local(now,c.zone)
+ let d=plus(date,Math.max(delay,minute>=c.to?1:0))
+ while(f.orders.some(o=>o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
+ return d
+}
+export function profile(p,c){
+ const {locale,avatar,color,number,sound,target,ready}=p
+ assert(['ar','en'].includes(locale)&&[0,1,2,3].includes(avatar)&&[0,1,2,3].includes(color)&&[0,7,9,10].includes(number)&&typeof sound==='boolean')
+ assert(!target||c.rewards.some(x=>x.active&&x.id===target))
+ return {locale,avatar,color,number,sound,target,ready:!!ready}
+}
+export function apply(f,a,role,actor,now,request){
+ const {date,minute,current,rows}=prepare(f,now),c=f.config
+ const adult=role==='adult',child=role==='child'
+ let entry=null
+ const money=(type,amount,source,reason='')=>{
+  assert(adult,'FORBIDDEN');assert(f.balance+amount>=0,'INSUFFICIENT_STARS')
+  f.balance+=amount;entry={type,amount,source,actor,at:now,reason}
+ }
+ const reason=()=>{assert(valid(a.reason,180),'REASON');return a.reason.trim()}
+ const same=()=>assert(a.version===f.version,'STALE_VERSION')
+ const active=()=>{assert(current&&a.key===current.key,'EXPIRED');return current}
+ if(a.op==='profile'){
+  if(adult)same()
+  f.profile=profile(a.profile,c)
+ }else if(child){
+  switch(a.op){
+   case 'choice':{const x=active();assert(x.options.includes(a.value)&&x.state==='open','FORBIDDEN');x.choice=a.value;break}
+   case 'swap':{
+    const pair=rows.filter(x=>x.group==='pair')
+    assert(a.date===date&&pair.length===2&&pair.every(x=>x.start>minute)&&pair[0].key===a.key,'EXPIRED')
+    const [x,y]=pair;[x.start,y.start]=[y.start,x.start];[x.end,y.end]=[y.end,x.end];rows.sort((x,y)=>x.start-y.start);break}
+   case 'timer':{
+    const x=active();assert(x.mode==='duration'&&remaining(x,now,c.zone)>0&&x.state==='open'&&a.running===!!x.started,'EXPIRED')
+    if(x.started){x.elapsed+=now-x.started;delete x.started}else x.started=now
+    break}
+   case 'done':{
+    const x=active();assert(!x.options.length||x.choice,'CHOOSE')
+    if(['open','needs_help','withdrawn'].includes(x.state)){x.state=x.goal?'pending':'done';x.request=request;x.sent=now}
+    break}
+   case 'help':case 'break':
+    assert(a.date===date,'EXPIRED')
+    if(!f.help.some(x=>!x.closed&&x.type===a.op&&x.at>now-30000))f.help.push({id:request,type:a.op,at:now,key:current?.key||''})
+    break
+   case 'feel':assert(['happy','sad','tired'].includes(a.value));f.feeling={value:a.value,until:now+86400000};break
+   case 'request':{
+    const reward=c.rewards.find(r=>r.active&&r.id===a.id)
+    assert(reward&&reward.cost===a.cost,'EXPIRED');assert(f.balance>=reward.cost,'INSUFFICIENT_STARS')
+    assert(!f.orders.some(o=>o.state==='requested'&&o.reward.id===a.id),'PENDING')
+    f.orders.push({id:request,reward:structuredClone(reward),state:'requested',at:now});break}
+   default:throw Error('FORBIDDEN')
+  }
+ }else{
+  assert(adult,'FORBIDDEN')
+  switch(a.op){
+   case 'publish':
+    same();validate(a.config);assert(a.confirm===true)
+    f.config=a.config;f.published=true;f.version++;prepare(f,now);break
+   case 'exception':{
+    same();assert(f.published&&/^\d{4}-\d\d-\d\d$/.test(a.date)&&a.date>=date&&plus(a.date,0)===a.date)
+    checkRows(a.rows,c)
+    if(a.date===date){
+     const past=rows.filter(x=>x.start<=minute)
+     const future=a.rows.filter(x=>x.start>minute&&!past.some(p=>p.id===x.id))
+     assert(!current||!future.length||current.end<=future[0].start,'OVERLAP')
+     f.days[date]=past.concat(future.map(x=>occurrence(x,c,date)))
+    }
+    f.exceptions[a.date]=a.rows;f.version++;break}
+   case 'review':{
+    const x=Object.values(f.days).flat().find(x=>x.key===a.key)
+    assert(x?.goal&&(x.key.slice(0,10)<date||x.start<=minute),'EXPIRED')
+    assert(x.state!=='approved'&&(a.direct?x.state!=='pending':x.state==='pending'&&a.request===x.request),'ALREADY_REVIEWED')
+    assert(['approved','needs_help','withdrawn'].includes(a.value))
+    if(a.value==='approved')money('earn',1,x.key)
+    if(a.value==='needs_help')x.assisted=true
+    x.state=a.value;x.by=actor;x.reviewed=now;break}
+   case 'close':{const h=f.help.find(x=>x.id===a.id);assert(h);h.closed=true;break}
+   case 'note':assert(typeof a.value==='string'&&a.value.length<=1000);same();f.notes=a.value;f.version++;break
+   case 'settings':same();assert(valid(a.name,40)&&valid(a.child,40));f.name=a.name;f.child=a.child;f.version++;break
+   case 'order':{
+    const o=f.orders.find(x=>x.id===a.id)
+    assert(o&&['requested','scheduled'].includes(o.state)&&a.state===o.state,'ALREADY_REVIEWED')
+    if(a.value==='approve'){
+     assert(o.state==='requested'&&c.rewards.some(r=>r.active&&r.id===o.reward.id),'EXPIRED')
+     money('redeem',-o.reward.cost,o.id);o.date=slot(f,now);o.state='scheduled';o.by=actor;o.approved=now
+    }else if(a.value==='cancel'){
+     o.reason=reason();if(o.state==='scheduled')money('refund',o.reward.cost,o.id,o.reason)
+     o.state='cancelled'
+    }else if(a.value==='delay'){
+     assert(o.state==='scheduled');o.reason=reason();o.date=slot(f,now,1)
+    }else{
+     assert(a.value==='deliver'&&o.state==='scheduled'&&date===o.date&&minute>=c.from&&minute<c.to,'WINDOW')
+     o.state='delivered'
+    }
+    o.updated=now;break}
+   case 'correction':assert([1,-1].includes(a.amount)&&valid(a.id));money('correction',a.amount,a.id,reason());break
+   default:throw Error('FORBIDDEN')
+  }
+ }
+ if(adult)f.audit=[{actor,op:a.op,at:now,object:a.key||a.id||'',value:a.value&&['order','review'].includes(a.op)?a.value:''},...f.audit].slice(0,250)
+ return entry
+}
+export function childView(f,now){
+ const {date,rows}=prepare(f,now)
+ return {child:f.child,profile:f.profile,config:{zone:f.config.zone,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(({by,request,reviewed,assisted,...x})=>x)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+}

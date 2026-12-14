@@ -1,0 +1,121 @@
+import {createHash,randomBytes} from 'node:crypto'
+import {apply,assert,prepare,family,childView,local} from '../public/model.js'
+
+const hash=(v,encoding='hex')=>createHash('sha256').update(v).digest(encoding)
+const secret=()=>randomBytes(32).toString('hex')
+const url=process.env.SUPABASE_URL, apiKey=process.env.SUPABASE_PUBLISHABLE_KEY, gateway=process.env.HAMOOD_SERVER_KEY
+const codes='INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE'.split(' ')
+async function post(path,body,headers={},method='POST'){
+ const r=await fetch(url+path,{method,headers:{apikey:apiKey,'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)})
+ const data=await r.json().catch(()=>null)
+ if(!r.ok){
+  if(r.status===429)throw Error('RATE')
+  if(path.startsWith('/auth/'))throw Error(data?.error_code==='email_not_confirmed'?'VERIFY':'ACCOUNT')
+  throw Error(codes.includes(data?.message)?data.message:data?.code==='23505'?'CONFLICT':'OFFLINE')
+ }
+ return data
+}
+const auth=(path,body)=>post('/auth/v1/'+path,body)
+const login=(email,password)=>auth('token?grant_type=password',{email,password})
+const cookieName=process.env.VERCEL?'__Host-hamood':'hamood'
+const validName=x=>typeof x==='string'&&x.trim().length&&x.length<=40
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store')
+ res.setHeader('Content-Type','application/json; charset=utf-8')
+ const send=(data,status=200)=>{res.statusCode=status;res.end(JSON.stringify(data))}
+ try{
+  const host=req.headers.host,origin=(process.env.VERCEL?'https://':'http://')+host
+  assert(req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')
+  const b=req.body
+  assert(b&&typeof b==='object'&&JSON.stringify(b).length<64000)
+  const {op}=b
+  if(!url||!apiKey||!gateway)return send({error:'OFFLINE',configured:false},503)
+  const getCookie=n=>(req.headers.cookie||'').split(/; */).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||''
+  const setCookie=(v,age,name=cookieName)=>res.setHeader('Set-Cookie',name+'='+v+'; Path=/; Max-Age='+age+'; HttpOnly; SameSite=Lax'+(process.env.VERCEL?'; Secure':''))
+  const token=hash(getCookie(cookieName))
+  const rpc=(op,args={})=>post('/rest/v1/rpc/hamood_api',{p:{...args,token,op}},{'x-hamood-key':gateway})
+  if(op==='health')return send(await rpc('ping'))
+  if(op==='signup'||op==='recover'){
+   assert(typeof b.email==='string'&&b.email.length<=254)
+   const verifier=secret()
+   const body={email:b.email.trim(),code_challenge:hash(verifier,'base64url'),code_challenge_method:'s256'}
+   if(op==='signup'){assert(b.password?.length>=8);body.password=b.password}
+   await auth(op+'?redirect_to='+encodeURIComponent(origin+'/'),body)
+   setCookie(verifier,3600,cookieName+'-verify')
+   return send({ok:true})
+  }
+  if(op==='reset'){
+   assert(b.password?.length>=8)
+   const result=await auth('token?grant_type=pkce',{auth_code:b.code,code_verifier:getCookie(cookieName+'-verify')})
+   await post('/auth/v1/user',{password:b.password},{Authorization:'Bearer '+result.access_token},'PUT')
+   setCookie('',0,cookieName+'-verify');return send({ok:true})
+  }
+  const fresh=secret(),newToken=hash(fresh)
+  if(op==='login'){
+   const r=await login(b.email,b.password)
+   assert(r.user?.email_confirmed_at,'VERIFY')
+   const provider=JSON.parse(Buffer.from(r.access_token.split('.')[1],'base64url')).session_id
+   await rpc('login',{uid:r.user.id,provider,newToken})
+   setCookie(fresh,43200);return send({ok:true})
+  }
+  if(op==='logout'){
+   if(getCookie(cookieName))await rpc('logout')
+   setCookie('',0);return send({ok:true})
+  }
+  assert(getCookie(cookieName),'AUTH_REQUIRED')
+  for(let round=0;round<5;round++)try{
+   const state=await rpc('read')
+   const {data,role,rev,actor}=state,now=Date.now()
+   if(role==='setup'){
+    if(op==='read')return send({role})
+    assert(['create','accept'].includes(op)&&validName(b.name)&&['ar','en'].includes(b.locale),'FORBIDDEN')
+    const args={name:b.name,locale:b.locale,newToken}
+    if(op==='create'){
+     assert(validName(b.family)&&validName(b.child))
+     local(now,b.zone);args.data=family(b.family,b.child,b.zone)
+    }else args.invite=hash(b.invite.trim())
+    await rpc(op,args);setCookie(fresh,43200);return send({ok:true})
+   }
+   if(op==='read'){
+    const before=JSON.stringify(data)
+    prepare(data,now)
+    if(JSON.stringify(data)!==before){await rpc('prepare',{rev,data});state.rev++}
+    if(role==='child')return send({role,now,session:state.session,rev:state.rev,data:childView(data,now)})
+    delete state.email
+    return send({...state,now})
+   }
+   if(op==='act'){
+    const {action,rid}=b
+    assert(typeof rid==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(rid))
+    assert(b.session===state.session,'AUTH_REQUIRED')
+    const key={rid,hash:hash(JSON.stringify(action))}
+    if((await rpc('check',key)).duplicate)return send({ok:true,duplicate:true})
+    if(action.op==='correction')assert(state.ledger.some(x=>x.source===action.id&&x.kind!=='correction'),'INVALID')
+    const entry=apply(data,action,role,actor,now,rid)
+    return send(await rpc('commit',{...key,entry,data,rev}))
+   }
+   assert(role==='adult','FORBIDDEN')
+   if(op==='link'){
+    assert(b.confirm===true);await rpc(op,{newToken});setCookie(fresh,2592000);return send({ok:true})
+   }
+   if(op==='member'){
+    assert(validName(b.name)&&['ar','en'].includes(b.locale))
+    return send(await rpc(op,{name:b.name,locale:b.locale,clock24:!!b.clock24}))
+   }
+   if(op==='device')return send(await rpc(op,{id:b.id}))
+   assert(state.owner&&['invite','remove','transfer','revoke','delete','export'].includes(op),'FORBIDDEN')
+   const check=await login(state.email,b.password)
+   assert(check.user.id===actor,'FORBIDDEN')
+   await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:apiKey,Authorization:'Bearer '+check.access_token}})
+   if(op==='export')return send({data,ledger:state.ledger,members:state.members,history:state.history})
+   if(op==='invite')assert(typeof b.email==='string'&&/^\S+@\S+\.\S+$/.test(b.email)&&b.email.length<=254)
+   await rpc(op,{id:b.id,confirm:b.confirm,reauth:actor,invite:newToken,emailHash:op==='invite'?hash(b.email.trim().toLowerCase()):null})
+   if(['delete','transfer'].includes(op))setCookie('',0)
+   return send(op==='invite'?{invite:fresh}:{ok:true})
+  }catch(e){if(e.message!=='RETRY')throw e}
+  throw Error('STALE_VERSION')
+ }catch(e){
+  const error=codes.includes(e.message)?e.message:e instanceof TypeError||e.name==='TimeoutError'?'OFFLINE':'INVALID'
+  send({error},error==='AUTH_REQUIRED'?401:error==='FORBIDDEN'?403:error==='OFFLINE'?503:400)
+ }
+}
