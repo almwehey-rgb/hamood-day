@@ -74,11 +74,20 @@ flexLess|قصّر ١٥ دقيقة|Shorten 15 min
 flexRestore|تراجع|Reset changes
 flexSleep|وقت النوم|Bedtime
 bedAlarm|منبّه النوم|Bedtime alarm
+clockAndroid|منبّه نوم أندرويد|Android bedtime alarm
+clockSet|ضبط الوقت في منبّه حمود|Set time in Hamood Alarm
+clockDaily|كل يوم|Daily
+clockOnce|مرّة وحدة|Once
+clockManual|احفظ المنبّه في ساعة الجهاز عشان يرنّ والتطبيق مسكّر. إذا تغيّر الجدول أو طفيت تنبيه الموقع، عدّل المنبّه في الساعة يدويًا.|Save the alarm in Clock to ring with the app closed. Edit it there if the schedule changes or you turn off website alerts.
+clockSetup|أول مرّة؟ ثبّت المساعد وارجع هني، أو اضبط الوقت بنفسك في الساعة.|First time? Install the helper and return here, or set the time manually in Clock.
+clockDownload|تحميل منبّه حمود (APK)|Download Hamood Alarm (APK)
+clockWait|موعد اليوم طاف. اضبط منبّه باجر بعد منتصف الليل عشان ما يرنّ اليوم.|Today’s bedtime has passed. Set tomorrow’s alarm after midnight to avoid ringing again tonight.
+clockZone|توقيت الجهاز مختلف عن الجدول. تأكد من فرق التوقيت واضبطه يدويًا.|The device clock differs from the schedule. Check the time difference and set the alarm manually.
 alarmTry|جرّب المنبّه|Try alarm
 alarmStop|إيقاف المنبّه|Stop alarm
 alarmOn|المنبّه شغّال|Alarm on
 alarmOff|المنبّه مطفّي|Alarm off
-alarmDetail|يرنّ بموعد النوم إذا التطبيق مفتوح والصوت شغّال. إذا مسكّر، فعّل الإشعارات على جهاز الطفل.|Rings at bedtime with the app open and sound on. Enable notifications on the child's device for alerts when closed.
+alarmDetail|يرنّ بموعد النوم إذا التطبيق مفتوح والصوت شغّال. للرنين وهو مسكّر، من جهاز الطفل بأندرويد افتح «للأهل» ثم «منبّه نوم أندرويد».|Rings with the app open and sound on. For ringing when closed, open Parents on the child’s Android device and select Android bedtime alarm.
 bedHello|تصبح على خير|Sweet dreams
 bedListen|اسمع المنبّه|Play alarm
 flexGap|لعب حر|Free play

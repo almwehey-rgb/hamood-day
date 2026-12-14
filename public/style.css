@@ -352,3 +352,9 @@ dialog.bedtime-alarm{max-width:min(390px,92vw);padding:30px 22px 22px;text-align
 .bonus-stars input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .bonus-stars .star{width:30px;height:30px}
 form[data-form=bonus]{grid-template-columns:minmax(0,1fr)}
+
+.android-clock h3{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.android-clock strong,.android-clock a{color:var(--green)}
+.android-clock a{font-weight:600}
+.android-clock .clock-open{background:#11694f;color:#fff;display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:16px;text-decoration:none;text-align:center}
+.android-clock a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}

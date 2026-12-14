@@ -1,7 +1,7 @@
 import {t,lang} from './lang.js'
-import {btn,esc} from './ui.js'
+import {btn,esc,clock} from './ui.js'
 import {icon} from './icons.js'
-import {weekProgress} from './model.js'
+import {weekProgress,dayTiming,local} from './model.js'
 
 export function weekly(f,date){
  const days=weekProgress(f,date)
@@ -17,9 +17,38 @@ export function greetingPanel(s){
  return `<section class="panel"><div class="row spaced"><h2>${t('greetings')}</h2>${btn('newGreeting',icon('mic')+t('newGreeting'),'primary')}</div><p>${t('greetingInfo')}</p>
  ${items.map(x=>`<div class="line"><b>${esc(x.sender)} · ${new Date(x.due).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:s.data.config.zone})}</b>${btn('hear:'+x.id,icon('sound')+t('voiceListen'),'soft')}${btn('dropGreeting:'+x.id,t('removeRow'),'danger')}</div>`).join('')}</section>`
 }
-export function devicePanel(s,night,awake){
+export function androidAlarmInfo(f,now,deviceZone){
+ const {date,minute}=local(now,f.config.zone)
+ const device=local(now,deviceZone)
+ const today=dayTiming(f,date).bed
+ const tomorrow=minute>=today
+ const bed=tomorrow?f.config.bed:today
+ const daily=bed===f.config.bed
+ if(!Number.isInteger(bed)||bed<0||bed>=1440)return null
+ // Android Clock picks the next occurrence of a wall time. Avoid a second ring tonight.
+ const warning=device.date!==date||device.minute!==minute?'clockZone':
+   tomorrow&&bed>=minute?'clockWait':''
+ const url=warning?'':'intent://set?hour='+Math.floor(bed/60)+'&minute='+bed%60+'&daily='+Number(daily)+
+   '#Intent;scheme=hamoodclock;package=app.vercel.hamood_day.clock;end'
+ return {bed,tomorrow,daily,warning,url}
+}
+export function androidPanel(s,now,ua=globalThis.navigator?.userAgent||'',deviceZone){
+ if(s.demo||s.role!=='child'||!/Android/i.test(ua)||!s.data?.published)return ''
+ const info=androidAlarmInfo(s.data,now,deviceZone)
+ if(!info)return ''
+ const {bed,tomorrow,daily,warning,url}=info
+ return `<section class="android-clock">
+ <h3>${icon('clock',21)} ${t('clockAndroid')}</h3>
+ <strong>${t(tomorrow?'tomorrow':'today')} · <bdi>${clock(bed,s.me?.clock24)}</bdi> · ${t(daily?'clockDaily':'clockOnce')}</strong>
+ <p>${t('clockManual')}</p>
+ ${warning?`<p role="status">${t(warning)}</p>`:`<a class="clock-open" href="${esc(url)}">${t('clockSet')}</a>`}
+ <p>${t('clockSetup')} <a href="/hamood-clock.apk" download>${t('clockDownload')}</a></p>
+ </section>`
+}
+export function devicePanel(s,night,awake,now=Date.now()){
  const adult=s.role==='adult'
  return `<div class="device-panel">
+ ${androidPanel(s,now)}
  ${s.demo?'':`<section><p>${t(adult?'alertInfo':'childAlert')}</p><p>${t(s.subscribed?'alertActive':'allowSteps')}</p><div class="row">${btn('alerts',t(s.subscribed?'alertsOff':'alertsOn'),'primary')}${s.subscribed?btn('testAlert',t('testAlert'),'outline'):''}</div></section>`}
  <section><div class="row">${btn('awake',t(awake?'awakeStop':'keepAwake'),'soft')}${btn('night',t('night'+night),'soft')}</div><p>${t('nightInfo')}</p></section>
  ${adult&&s.owner&&!s.demo?`<section><p>${t('pinInfo')}</p><div class="row">${btn('editPin',t(s.hasPin?'changePin':'childLock'),'soft')}${s.hasPin?btn('removePin',t('disablePin'),'danger'):''}</div></section>`:''}

@@ -49,7 +49,7 @@ const f=()=>state.data
 const today=()=>prepare(f(),now())
 const queued=()=>get('queue')||[]
 let touched=true,night=get('night')||'Auto',awake=!!get('awake'),lastSlot,updateReady=false
-const myDevice=()=>pop('devicePanel',devicePanel(state,night,awake)+installButton())
+const myDevice=()=>pop('devicePanel',devicePanel(state,night,awake,now())+installButton())
 function appearance(){
  const {minute,date}=today(),bed=dayTiming(f(),date).bed??1170
  const dark=night==='On'||night==='Auto'&&(minute>=bed-30||minute<360)
