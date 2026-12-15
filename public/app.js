@@ -19,6 +19,10 @@ import {icon,star} from './icons.js'
 import {gameButtons,childPage,btn,esc,txt,art,emotion,player,timer,symbol,title,installButton} from './ui.js'
 import {gameForm,adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
+// WebKit may ignore viewport scaling limits. Leave taps and ordinary scrolling alone.
+const stopZoom=event=>{if(event.cancelable)event.preventDefault()}
+for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,stopZoom,{passive:false})
+document.addEventListener('wheel',event=>{if(event.ctrlKey)stopZoom(event)},{passive:false})
 const query=new URLSearchParams(location.search),code=query.get('code')
 let installPrompt
 if(navigator.standalone)document.documentElement.classList.add('installed')
