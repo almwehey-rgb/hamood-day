@@ -475,6 +475,13 @@ note|ملاحظات خاصة بالأهل|Private parent notes
 ledger|سجل النجوم|Star history
 bonus|نجوم من الأهل|Parent bonus
 giveStars|أعطه نجوم|Give stars
+deduct|خصم نجوم|Deduct stars
+deductReason|سبب الخصم (مطلوب)|Reason for deduction (required)
+deductHint|ينحفظ السبب واسمك في سجل النجوم عند الأهل.|Your name and reason will appear in the parents’ star history.
+deductBalance|رصيده بعد الخصم|Balance after deduction
+deductConfirm|تأكيد الخصم|Confirm deduction
+deducted|تم خصم النجوم|Stars deducted
+BALANCE_CHANGED|تغيّر رصيده. راجع الرصيد الجديد قبل الخصم.|The balance changed. Check the new total before deducting stars.
 bonusReason|السبب (اختياري)|Reason (optional)
 bonusExample|مثلاً، ساعدني من نفسه|For example, helped without being asked
 bonusHint|تنضاف لرصيده مباشرة، وتظهر في سجل النجوم باسمك.|Added directly to the balance, with your name in the star history.

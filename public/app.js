@@ -542,18 +542,21 @@ async function click(action,slotKey){
  case 'gameAll':case 'gameClear':
   for(const checkbox of modal.querySelectorAll('.game-checks input'))checkbox.checked=op==='gameAll'
   break
- case 'giveStars':{
+ case 'giveStars':case 'deduct':{
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty){flash(t('flexDraft'));break}
-  pop('giveStars',form('bonus',`<div class="bonus-stars">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="amount" value="${n}" ${n===1?'checked':''}>${star()}${n}</label>`).join('')}</div>
-   <label>${t('bonusReason')}<input name="reason" maxlength="120" dir="auto" placeholder="${t('bonusExample')}"></label>
-   <small>${t('bonusHint')}</small><strong role="status"></strong>`,'confirm'))
+  const deduct=op==='deduct',balance=f().balance
+  if(deduct&&!balance)throw Error('INSUFFICIENT_STARS')
+  pop(op,form(deduct?'deduct':'bonus',`<div class="bonus-stars">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="amount" value="${n}" ${n===1?'checked':''} ${deduct&&n>balance?'disabled':''}>${star()}${n}</label>`).join('')}</div>
+   <label>${t(deduct?'deductReason':'bonusReason')}<input name="reason" maxlength="120" dir="auto" ${deduct?'required':'placeholder="'+t('bonusExample')+'"'}></label>
+   <small>${t(deduct?'deductHint':'bonusHint')}</small><strong role="status"></strong>`,'confirm'))
   const el=modal.querySelector('form')
   el.dataset.rid=crypto.randomUUID()
+  el.dataset.balance=balance
   el.oninput=()=>{
    const count=+el.elements.amount.value
-   el.querySelector('[role=status]').textContent=t('bonusBalance')+' · '+stars(f().balance+count)
-   el.querySelector('[type=submit]').textContent=t('confirm')+' · +'+count+' ⭐'
+   el.querySelector('[role=status]').textContent=t(deduct?'deductBalance':'bonusBalance')+' · '+stars(balance+(deduct?-count:count))
+   el.querySelector('[type=submit]').textContent=t(deduct?'deductConfirm':'confirm')+' · \u2066'+(deduct?'−':'+')+count+'\u2069 ⭐'
   }
   el.oninput()
   break}
@@ -792,6 +795,15 @@ async function submit(el){
  case 'gamePlan':{
   const ids=gameList(f().config).filter(g=>d['play-'+g.id]).map(g=>g.id)
   await act({op,ids,date:d.date,slot:d.slot,version:+d.version,regular:!!d.regular,name:d.name.trim(),icon:d.gameIcon},'gameSaved',el.dataset.rid)
+  break}
+ case 'deduct':{
+  if(!d.reason.trim())throw Error('REASON')
+  try{
+   await act({op,amount:+d.amount,balance:+el.dataset.balance,reason:d.reason.trim()},'deducted',el.dataset.rid)
+  }catch(e){
+   if(e.message!=='BALANCE_CHANGED')throw e
+   close();await sync();flash(t('BALANCE_CHANGED'))
+  }
   break}
  case 'bonus':await act({op,amount:+d.amount,reason:d.reason.trim()},'bonusAdded',el.dataset.rid);break
  case 'saveSide':await changeSide(el.sideAction());break

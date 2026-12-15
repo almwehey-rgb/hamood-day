@@ -514,6 +514,12 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      o.state='delivered'
     }
     o.updated=now;break}
+   case 'deduct':{
+    assert(Number.isInteger(a.amount)&&a.amount>=1&&a.amount<=5)
+    assert(valid(a.reason,120),'REASON')
+    assert(a.balance===f.balance,'BALANCE_CHANGED')
+    money('deduct',-a.amount,'deduct-'+request,a.reason.trim())
+    break}
    case 'bonus':{
     assert(Number.isInteger(a.amount)&&a.amount>=1&&a.amount<=5&&typeof a.reason==='string'&&a.reason.length<=120)
     money('bonus',a.amount,'bonus-'+request,a.reason.trim())
