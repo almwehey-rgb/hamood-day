@@ -391,6 +391,7 @@ ended|خلص الوقت|Time’s up
 free|لعب حر|Free play
 rest|وقت الراحة|Rest time
 choose|اختار لعبتك|Pick an activity
+changeGame|بدّل لعبتك|Switch games
 same|نفس الوقت لكل لعبة|Same time for every choice
 swap|نبدّل الترتيب|Switch order
 today|اليوم|Today

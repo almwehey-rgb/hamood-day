@@ -28,6 +28,10 @@ export const sideEstimate=(name,minutes)=>taskEstimate(name,normal(name),{minute
 export const sideGoal=x=>x?.id?.startsWith('once-')&&x.goal?.id===x.id
 export const goalPoints=x=>sideGoal(x)?x.goal.points??1:1
 export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons,...sideTasks.map(r=>r.icon)]
+// Changing games never changes the slot, its completion or any review.
+export const canChooseGame=x=>!!x?.options?.length&&(
+ ['open','needs_help','withdrawn'].includes(x.state)||x.state==='done'&&!x.goal&&!!x.choice
+)
 export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -238,7 +242,11 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(date===a.date,'EXPIRED')
     awardBadge(f,rows,date,boxSeed)
     break
-   case 'choice':{const x=deferred()||active();assert(x.options?.includes(a.value)&&x.state==='open','FORBIDDEN');x.choice=a.value;break}
+   case 'choice':{
+    const x=deferred()||active()
+    assert(canChooseGame(x)&&x.options.includes(a.value),'FORBIDDEN')
+    x.choice=a.value
+    break}
    case 'swap':{
     const pair=rows.filter(x=>x.group==='pair')
     assert(a.date===date&&pair.length===2&&pair.every(x=>x.start>minute)&&pair[0].key===a.key,'EXPIRED')

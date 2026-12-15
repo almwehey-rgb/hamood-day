@@ -2,7 +2,7 @@ import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
 import {moviePanel} from './movie.js'
 import {greetingPanel} from './companion.js'
 import {dailyBox} from './box.js'
-import {sideGoal,goalPoints,guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,sideTasks,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
+import {canChooseGame,sideGoal,goalPoints,guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,sideTasks,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -105,6 +105,21 @@ export function voiceTasks(s,adult=false){
  ${!adult?`<div class="voice-access">${btn('voiceLogin',icon('lock',18)+t('voiceParent'),'soft')}</div>`:''}</section>`
 }
 export const activityStars=r=>sideGoal(r)?`<small class="side-count">${star()}${stars(goalPoints(r))}</small>`:''
+export function gameButtons(x){
+ return [...new Set(x.options)].map(k=>{
+  const selected=x.choice===k
+  return btn('choice:'+k,art(k)+choices[k][lang==='ar'?0:1]+(selected?icon('check',18):''),
+   selected?'selected':'',`data-slot="${esc(x.key)}" aria-pressed="${selected}"`)
+ }).join('')
+}
+function playPicker(x){
+ if(!canChooseGame(x)||x.choice&&new Set(x.options).size<2)return ''
+ const label=t(x.choice?'changeGame':'choose')
+ return `<div class="play-picker" role="group" aria-label="${label}">
+  <strong>${icon(x.choice?'switchGame':'play',20)} ${label}</strong>
+  <div class="game-buttons">${gameButtons(x)}</div>
+ </div>`
+}
 export function childPage(s,page,now){
  const f=s.data,p=f.profile,c=f.config,{current:x,next,rows,date,minute}=prepare(f,now)
  const cue=consoleCue(rows,minute)
@@ -127,10 +142,10 @@ export function childPage(s,page,now){
  <h2>${activity}</h2>
  ${hint?`<p>${hint}</p>`:''}
  ${x?`<div id="timer">${timer(x,now,c.zone)}</div>`:''}
- ${x?.options.length&&!cant?btn('choices',t('choose')+icon('arrow',18),'white'):''}</div>
+ </div>
  <div class="picture">${pic==='ball'||!pic?`<img src="${s.hasArt&&!s.demo?'/api/day?image=kick':'/football.png'}" alt="">`:art(pic)}</div>
  </div>
- <div class="actions">${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
+ <div class="actions">${playPicker(x)}${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
  <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
  ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
  <aside><section class="side nextcard" data-say="${t('next')}. ${upcoming?title(upcoming):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
@@ -143,7 +158,7 @@ export function childPage(s,page,now){
  ${order?btn('page:rewards',art(rewardIcon(order.reward))+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
  ${dailyBox(f,rows)}
  <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
- const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}${activityStars(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
+ const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${art(r.choice||r.icon)}<b>${title(r)}${activityStars(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${r===x?playPicker(r):''}${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)

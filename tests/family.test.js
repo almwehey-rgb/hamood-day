@@ -153,3 +153,47 @@ test('A38 empty states and generated screens render',()=>{
  for(const p of ['dashboard','week','schedule','people','training'])assert.ok(!adultPage(s,p,now).includes('undefined'))
  assert.equal(slot(s.data,now),'2026-12-14')
 })
+
+test('game picker on Now and My day changes the active game without resetting time or credit',()=>{
+ const time=now-3600000
+ const {child,x,f}=fixture(time)
+ const choose=value=>child({op:'choice',key:x.key,value})
+ const view=page=>childPage({...demo(),data:childView(f,time)},page,time)
+ const {start,end,elapsed}=x
+ choose('ball')
+ assert.match(view('home'),/بدّل لعبتك/)
+ assert.match(view('day'),/data-do="choice:blocks"/)
+ choose('blocks')
+ assert.equal(x.choice,'blocks')
+ child({op:'done',key:x.key})
+ const request=x.request
+ choose('art')
+ assert.equal(x.choice,'art')
+ assert.equal(x.state,'done')
+ assert.equal(x.request,request)
+ assert.equal(f.balance,0)
+ assert.deepEqual([x.start,x.end,x.elapsed],[start,end,elapsed])
+ assert.throws(()=>choose('car'),/FORBIDDEN/)
+ assert.throws(()=>apply(f,{op:'choice',key:x.key,value:'ball'},'child','c',now,'after'),/EXPIRED/)
+ assert.equal(x.choice,'art')
+})
+
+test('game selection respects review locks, retries and the running timer',()=>{
+ const time=now-3600000
+ const {child,x}=fixture(time)
+ x.goal={id:'play',ar:'لعب',en:'Play'}
+ x.started=time-3000
+ x.elapsed=1500
+ const choose=value=>child({op:'choice',key:x.key,value})
+ choose('ball')
+ child({op:'done',key:x.key})
+ assert.equal(x.state,'pending')
+ assert.throws(()=>choose('blocks'),/FORBIDDEN/)
+ x.state='approved'
+ assert.throws(()=>choose('blocks'),/FORBIDDEN/)
+ x.state='needs_help'
+ choose('art')
+ assert.equal(x.started,time-3000)
+ assert.equal(x.elapsed,1500)
+ assert.equal(x.choice,'art')
+})

@@ -358,3 +358,13 @@ form[data-form=bonus]{grid-template-columns:minmax(0,1fr)}
 .android-clock a{font-weight:600}
 .android-clock .clock-open{background:#11694f;color:#fff;display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:16px;text-decoration:none;text-align:center}
 .android-clock a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+
+.play-picker{margin:0 0 16px;text-align:start}
+.line.current+.play-picker{margin:10px 0 18px}
+.play-picker strong{display:flex;align-items:center;gap:8px;color:var(--green);font-size:17px;margin-bottom:9px}
+.game-buttons{display:flex;gap:9px}
+.game-buttons button{flex:1;min-width:0;position:relative;flex-direction:column;gap:4px;padding:8px 2px;border:2px solid var(--border);color:var(--ink);font-size:clamp(14px,3.9vw,17px);line-height:1.45}
+.game-buttons button.selected{border-color:var(--green);background:var(--soft);color:var(--green);font-weight:650}
+.game-buttons .tile,.game-buttons .emoji{display:grid;place-items:center;width:52px;height:52px;font-size:38px;line-height:1}
+.game-buttons .ico.check{position:absolute;inset-block-start:4px;inset-inline-end:4px;padding:2px;border-radius:50%;color:white;background:#11694f}
+.game-buttons button:focus-visible{outline:3px solid var(--green);outline-offset:2px}

@@ -12,11 +12,11 @@ import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './m
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
-import {moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,choices,remaining} from './model.js'
+import {canChooseGame,moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon,star} from './icons.js'
-import {childPage,btn,esc,txt,art,emotion,player,timer,symbol,title,installButton} from './ui.js'
+import {gameButtons,childPage,btn,esc,txt,art,emotion,player,timer,symbol,title,installButton} from './ui.js'
 import {adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
 const query=new URLSearchParams(location.search),code=query.get('code')
@@ -495,7 +495,7 @@ function watchMovie(confirmed){
  },12000)
  activeMovie={dispose,poll,playback}
 }
-async function click(action){
+async function click(action,slotKey){
  const [op,v,w]=action.split(':')
  if(op==='installApp')return installApp()
  if(op==='language'){
@@ -707,8 +707,13 @@ async function click(action){
  case 'handoff':await act({op,key:v},'pending');break
  case 'timer':await act({op:'timer',key:x.key,running:!!x.started},null);break
  case 'swap':await act({op:'swap',date,key:v});break
- case 'choices':pop('choose',`<p>${t('same')}</p><div class="options">${x.options.map(k=>btn('choice:'+k,art(k)+choices[k][lang==='ar'?0:1],x.choice===k?'selected':'')).join('')}</div>`);break
- case 'choice':await act({op,key:x.key,value:v});break
+ case 'choices':
+  if(!canChooseGame(x))throw Error('EXPIRED')
+  pop(x.choice?'changeGame':'choose',`<p>${t('same')}</p><div class="options">${gameButtons(x)}</div>`);break
+ case 'choice':
+  if(!canChooseGame(x)||x.key!==slotKey){close();throw Error('EXPIRED')}
+  if(x.choice===v){close();break}
+  await act({op,key:slotKey,value:v},null);break
  case 'step':await act({op:'done',key:v},'pending');break
  case 'done':if(x?.options.length&&!x.choice)return click('choices');await act({op,key:x.key},x.goal?'pending':'finished');break
  case 'help':case 'break':await act({op,date},'sent');break
@@ -871,7 +876,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do],[data-say],.child h1,.child h2,.child p,.child .status,.child .console-cue,.child .morning strong,.child .step-count,.logo,dialog h2,dialog p')
  if(!el||busy)return
  describeTap(el)
- if(el.dataset.do)run(()=>click(el.dataset.do))
+ if(el.dataset.do)run(()=>click(el.dataset.do,el.dataset.slot))
 })
 document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
 app.addEventListener('input',e=>{if(!mode)dirty=true})
