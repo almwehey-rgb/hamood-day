@@ -407,11 +407,13 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(f.sideStars)delete f.sideStars[a.id]
     f.version++
     break}
-   case 'startNow':case 'flex':{
+   case 'adjustTime':case 'startNow':case 'flex':{
     same()
-    const plan=a.op==='startNow'?nowPlan(f,a,now,request):flexPlan(f,a,now)
+    const plan=a.op==='adjustTime'?adjustTimePlan(f,a,now):a.op==='startNow'?nowPlan(f,a,now,request):flexPlan(f,a,now)
     if(a.op==='flex')assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
     if(plan.preference)rememberPoints(f,plan.preference.key,plan.preference.value)
+    if(plan.timeBase)f.timeBase=plan.timeBase
+    else delete f.timeBase
     f.days[date]=plan.updated
     f.exceptions[date]=plan.schedule
     f.flex=plan.timing
@@ -705,4 +707,48 @@ function checkedFlex(f,date,rows,updated,index,bed,fit){
  // Today's goals are snapshots. They may no longer be active in the template.
  checkRows(schedule,{...f.config,bed,goals:updated.map(x=>x.goal).filter(Boolean)})
  return {updated,timing,schedule,fit,index}
+}
+
+// The server recalculates from the same current slot that the parent previewed.
+export function adjustTimePlan(f,a,now){
+ const {date,minute}=local(now,f.config.zone)
+ const rows=f.days[date]||[]
+ const index=rows.findIndex(x=>x.start<=minute&&minute<x.end),x=rows[index]
+ assert(f.published&&x&&x.key===a.key,'EXPIRED')
+ assert(a.version===f.version&&x.end===a.end,'STALE_VERSION')
+ const {delta}=a,bed=dayTiming(f,date).bed
+ assert(Number.isInteger(delta)&&delta!==0)
+ const end=x.end+delta
+ assert(end>minute,'timeTooShort')
+ assert(end<=bed,'flexShort')
+ const updated=structuredClone(rows)
+ const target=updated[index]
+ target.end=end
+ if(x.mode==='duration'){
+  target.duration+=delta
+  assert(target.duration>0&&remaining(target,now,f.config.zone)>0,'timeTooShort')
+ }
+ // An opposite tap can restore time borrowed from the following activities.
+ const prior=f.timeBase
+ if(prior?.key===x.key&&prior.version===f.version&&prior.later.every((r,i)=>r.key===rows[index+i+1]?.key)){
+  prior.later.forEach((r,i)=>Object.assign(updated[index+i+1],r))
+ }
+ const later=[]
+ // Stop at the first unaffected activity. Use adjacent gaps and keep at least
+ // five minutes of each affected slot, or its full length if it was shorter.
+ let fit=false,cursor=end
+ for(let i=index+1;i<updated.length&&cursor>updated[i].start;i++){
+  const r=updated[i],length=r.end-r.start
+  assert(movable(r),'flexLocked')
+  later.push({key:r.key,start:r.start,end:r.end,remind:r.remind,duration:r.duration,group:r.group})
+  const limit=updated[i+1]?.start??bed
+  r.start=cursor
+  r.end=Math.max(cursor+Math.min(5,length),Math.min(limit,cursor+length))
+  assert(r.end<=bed,'flexShort')
+  if(r.end-r.start<rows[i].end-rows[i].start)fit=true
+  cursor=r.end
+ }
+ const plan=checkedFlex(f,date,rows,updated,index,bed,fit)
+ if(later.length)plan.timeBase={key:x.key,version:f.version+1,later}
+ return plan
 }

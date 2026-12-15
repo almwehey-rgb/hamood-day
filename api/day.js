@@ -9,7 +9,7 @@ import {apply,assert,prepare,family,childView,local} from '../public/model.js'
 const hash=(v,encoding='hex')=>createHash('sha256').update(v).digest(encoding)
 const secret=()=>randomBytes(32).toString('hex')
 const url=process.env.SUPABASE_URL, apiKey=process.env.SUPABASE_PUBLISHABLE_KEY, gateway=process.env.HAMOOD_SERVER_KEY
-const codes='BALANCE_CHANGED sideDuplicate nowWait nowFull flexShort flexLocked flexTime flexOverlap flexFit INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE KEY PHOTO VOICE_FULL VOICE'.split(' ')
+const codes='BALANCE_CHANGED sideDuplicate nowWait nowFull timeTooShort flexShort flexLocked flexTime flexOverlap flexFit INVALID AUTH_REQUIRED FORBIDDEN INVITE_EXPIRED STALE_VERSION ALREADY_REVIEWED INSUFFICIENT_STARS EXPIRED WINDOW REASON OVERLAP PENDING CONFLICT RETRY FULL ZONE CHOOSE OFFLINE ACCOUNT VERIFY RATE KEY PHOTO VOICE_FULL VOICE'.split(' ')
 async function post(path,body,headers={},method='POST'){
  const r=await fetch(url+path,{method,headers:{apikey:apiKey,'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)})
  const data=await r.json().catch(()=>null)

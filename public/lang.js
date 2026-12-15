@@ -27,6 +27,21 @@ movieNeed|الإعادة تحتاج نجمتين|Replay needs two stars
 movieCost|المشاهدة تنحسب مع أول تشغيل حتى لو سكّرت قبل النهاية.|A play counts when playback starts, even if you close it early.
 movieUsed|عدد المشاهدات|Plays used
 moviePending|التشغيل ينتظر تفعيل وسم الأطفال عند Google.|Playback is pending child-directed designation with Google.
+adjustTime|وقت النشاط الحالي|Current activity time
+timeMinutes|عدّل الوقت بالدقايق|Adjust time in minutes
+timeUntil|ينتهي|Ends
+timeSave|حفظ لليوم|Save for today
+timeSaved|تغيّر وقت النشاط لليوم بس|Activity time updated for today
+timeTooShort|اختَر مدة أقصر للخصم عشان يبقى وقت للنشاط.|Subtract fewer minutes to leave time for the activity.
+timeFree|لعب حر بعدها لين|Free play afterwards until
+timeOverlap|الزيادة بتقصّر الوقت المتاح للنشاط اللي بعده.|This extension leaves less time for a later activity.
+timeLater|المواعيد اللي بتتغيّر بعدها|Later times that will change
+timeAdded|زاد وقتك|More time
+timeReduced|قلّ وقتك|Less time
+timeMinute|دقيقة|min
+timeMinutesFew|دقايق|min
+timeTwo|دقيقتين|2 min
+timeOne|دقيقة|1 min
 startNow|نشاط الحين|Activity now
 sideAdd|إضافة شغلة|Add activity
 sideTitle|اسم الشغلة|Activity name

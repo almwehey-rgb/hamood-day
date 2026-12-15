@@ -9,6 +9,7 @@ import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
+import {openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
@@ -272,6 +273,14 @@ function load(s,refresh=false){
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute||s.greetings?.map(g=>g.id).join()!==before.greetings?.map(g=>g.id).join())render()
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
  if(showActivity)window.scrollTo(0,0)
+ if(incomingActivity&&!showActivity&&!paid.length){
+  const notice=timeChangeNotice(before.data,incomingActivity,s.now)
+  if(notice){
+   flash(notice)
+   app.querySelector('#timer')?.classList.add('time-updated')
+   reminder=''
+  }
+ }
  if(changed&&s.role==='child'&&!f().profile.ready)wizard()
  if(changed){
   lastSlot=today().current?.key||''
@@ -587,6 +596,9 @@ async function click(action,slotKey){
   pop('sideRemove',`<p><b>${name}</b></p><p>${t('sideKeep')}</p><div class="row">${btn('removeSide:'+id+':'+version,t('removeRow'),'danger')}${btn('startNow',t('cancel'),'soft')}</div>`)
   break}
  case 'removeSide':await changeSide({op,id:v,version:+w});break
+ case 'adjustTime':
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  openAdjust(f(),now,pop,v,+w,state.me.clock24);break
  case 'startNow':
   if(dirty){flash(t('flexDraft'));break}
   openNow(f(),now,pop,state.me.clock24);break
@@ -833,6 +845,7 @@ async function submit(el){
  case 'bonus':await act({op,amount:+d.amount,reason:d.reason.trim()},'bonusAdded',el.dataset.rid);break
  case 'saveSide':await changeSide(el.sideAction());break
  case 'startNow':await act(el.nowAction(),'nowSaved');break
+ case 'adjustTime':await act(el.timeAction(),'timeSaved',el.dataset.rid);break
  case 'flex':await act(el.flexAction(),'flexSaved');break
  case 'boxPlan':
   await act({op,date:d.todayDate,revision:+d.revision,goal:+d.goal,today:+(d.today??-1),tomorrow:+d.tomorrow,
