@@ -1,3 +1,4 @@
+import {fitChild,turnPage} from './pages.js'
 import {childSignal} from './live.js'
 import {checkBedtime,showBedtime,stopBedtime} from './bedtime.js'
 import {enableAudio} from './narrator.js'
@@ -5,8 +6,8 @@ import {estimatePanel,setupEstimate} from './estimator.js'
 import {setupDesigner} from './designer.js'
 import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
-import {boxSettings,album,lockedBox,reveal} from './box.js'
-import {attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
+import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
+import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
@@ -184,14 +185,14 @@ function describeTap(el){
 function render(values){
  updateSignal()
  document.documentElement.style.removeProperty('--profile-photo')
- if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);return}
+ if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);fitChild(app);return}
  appearance()
  const child=state.role==='child'
  document.documentElement.classList.toggle('personal',!!state.hasArt&&!state.demo&&!offline)
  if(state.hasPhoto&&!state.demo&&!offline)document.documentElement.style.setProperty('--profile-photo','url("/api/day?image=photo&rev='+state.rev+'")')
  app.innerHTML=(offline?`<div class="offline">${t('offline')} ${btn('reload',t('reload'))}</div>`:'')+
  (child?childPage(state,page,now()):adultPage(state,page,now()))+
- (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>${child?installButton():''}`:'')
+ (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>`:'')
  if(child){
   const sound=app.querySelector('[data-do="voice"]')
   if(!f().profile.sound)sound.innerHTML=icon('mute')
@@ -202,6 +203,7 @@ function render(values){
    else app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
   }
  }
+ fitChild(app)
  oldMinute=today().minute
  voiceStatus()
 }
@@ -581,6 +583,9 @@ async function click(action,slotKey){
   if(dirty){flash(t('flexDraft'));break}
   openFlex(f(),now,pop,v,state.me.clock24);break
  case 'page':selectPage(v);break
+ case 'turn':turnPage(+v);break
+ case 'showMovie':pop('movieSet',moviePanel(f()));break
+ case 'showGifts':pop('boxGift',giftCards(f()));break
  case 'movieEdit':pop('movieSet',movieEditor());break
  case 'movieRemove':confirmBox('movieRemove',esc(f().movie.name),'movieDelete');break
  case 'movieDelete':await act({op:'movieSet',id:null,revision:f().movieRevision||0});break
@@ -723,9 +728,14 @@ async function click(action,slotKey){
  case 'handoff':await act({op,key:v},'pending');break
  case 'timer':await act({op:'timer',key:x.key,running:!!x.started},null);break
  case 'swap':await act({op:'swap',date,key:v});break
- case 'choices':
-  if(!canChooseGame(x))throw Error('EXPIRED')
-  pop(x.choice?'changeGame':'choose',`<p>${t('same')}</p><div class="game-buttons">${gameButtons(x,c)}</div>`);break
+ case 'choices':{
+  if(!canChooseGame(x)||slotKey&&x.key!==slotKey){close();throw Error('EXPIRED')}
+  const count=Math.ceil(x.options.length/15)
+  const n=Math.min(count-1,Math.max(0,v===undefined?Math.floor(x.options.indexOf(x.choice)/15):Number(v)))
+  const turn=(to,label,cls)=>btn('choices:'+to,icon('arrow'),'soft '+cls,
+   `data-slot="${esc(x.key)}" aria-label="${t(label)}" ${to<0||to>=count?'disabled':''}`)
+  const controls=count>1?`<div class="game-turns">${turn(n-1,'pageBack','prev')}<bdi dir="ltr">${n+1} / ${count}</bdi>${turn(n+1,'pageForward','next')}</div>`:''
+  pop(x.choice?'changeGame':'choose',`<div class="game-buttons game-library">${gameButtons({...x,options:x.options.slice(n*15,n*15+15)},c)}</div>${controls}`);break}
  case 'choice':
   if(!canChooseGame(x)||x.key!==slotKey){close();throw Error('EXPIRED')}
   if(x.choice===v){close();break}

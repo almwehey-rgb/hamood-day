@@ -1,7 +1,7 @@
 import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
-import {moviePanel} from './movie.js'
+import {moviePanel,movieEnabled} from './movie.js'
 import {greetingPanel} from './companion.js'
-import {dailyBox} from './box.js'
+import {dailyBox,giftCards} from './box.js'
 import {gameList,gameIcons,canChooseGame,sideGoal,goalPoints,guestReport,guestTask,dayTiming,rewardIcons,bonusIcons,moods,consoleCue,isConsole,icons,sideTasks,remaining,local,hm,plus,choices,colors,slot,prepare} from './model.js'
 import {lang,t,stars} from './lang.js'
 import {star,icon} from './icons.js'
@@ -122,9 +122,11 @@ export function gameButtons(x,c={}){
 function playPicker(x,c){
  if(!canChooseGame(x)||x.choice&&new Set(x.options).size<2)return ''
  const label=t(x.choice?'changeGame':'choose')
+ const preview=x.options.slice(0,3)
+ if(x.choice&&!preview.includes(x.choice))preview[2]=x.choice
  return `<div class="play-picker" role="group" aria-label="${label}">
-  <strong>${icon(x.choice?'switchGame':'play',20)} ${label}</strong>
-  <div class="game-buttons">${gameButtons(x,c)}</div>
+  <div class="game-buttons">${gameButtons({...x,options:preview},c)}
+   ${x.options.length>3?btn('choices',icon('switchGame',23)+'<span>'+t('allGames')+'</span>','soft all-games','aria-haspopup="dialog"'):''}</div>
  </div>`
 }
 export function childPage(s,page,now){
@@ -142,6 +144,8 @@ export function childPage(s,page,now){
  const hint=x?.steps?t('morningHint'):sideGoal(x)?(x.state==='approved'?'':stars(goalPoints(x))+' '+t('nowStar')):x?.goal?txt(x.goal):x?.options.length?t('same'):''
  const note=x?.state==='approved'&&sideGoal(x)?t('nowEarned')+' '+stars(goalPoints(x))+'!':x&&x.state!=='open'?t(x.state==='done'?'finished':x.state):''
  const activity=x?title(x):t(!f.published?'empty':bedtime?'flexSleep':'free')
+ const gifts=giftCards(f)
+ const inbox=(s.voices||[]).filter(v=>['open','retry'].includes(v.status)).length+(s.greetings?.length||0)
  const main=`<div class="grid">
  <section class="maincard">
  <div class="scene" data-say="${t('home')}. ${activity}. ${hint}">
@@ -153,19 +157,20 @@ export function childPage(s,page,now){
  <div class="picture">${x?.choice&&(pic!=='ball'||x.customChoice)?gameArt(pic):pic==='ball'||!pic?`<img src="${s.hasArt&&!s.demo?'/api/day?image=kick':'/football.png'}" alt="">`:art(pic)}</div>
  </div>
  <div class="actions">${playPicker(x,c)}${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
- <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}</div>
- ${btn('break',icon('pause',22)+t('break'),'rest')}</div></section>
+ <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}
+ ${btn('break',icon('pause',22)+t('break'),'rest')}</div></div></section>
  <aside><section class="side nextcard" data-say="${t('next')}. ${upcoming?title(upcoming):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
  <h3>${upcoming?title(upcoming):t(f.published?'endDay':'empty')}</h3>${upcoming?`<div class="time">${icon('clock',20)}<bdi>${clock(upcoming.start)}</bdi></div>`:''}</div>
  <div class="smallpic">${art(upcoming?.icon||'moon')}</div></section>
  <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
- <h3>${prize?txt(prize):t('noRewards')}</h3>
- ${prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
- </div><div class="smallpic">${art(rewardIcon(prize))}</div></button></aside></div>
- ${order?btn('page:rewards',art(rewardIcon(order.reward))+txt(order.reward)+' · '+t(order.state)+(order.date?' · '+order.date:''),'orderline'):''}
- ${dailyBox(f,rows)}
- <div class="extras">${btn('feel',s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy')+t('feel'):icon('heart')+t('feel'))}${btn('profile',icon('user')+t('profile'))}</div>`
- const day=()=>`<section class="panel"><h2>${t('day')}</h2>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${r.choice?gameArt(r.customChoice?.icon||r.choice):art(r.icon)}<b>${title(r)}${activityStars(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${r===x?playPicker(r,c):''}${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
+ <h3>${order?txt(order.reward):prize?txt(prize):t('noRewards')}</h3>
+ ${order?`<span class="left">${t(order.state)}</span>`:prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
+ </div><div class="smallpic">${art(rewardIcon(order?.reward||prize))}</div></button></aside></div>
+ <div class="child-dock">${dailyBox(f,rows)}
+ ${gifts?btn('showGifts',icon('gift')+t('boxGift'),'dock-btn'):''}
+ ${btn('feel',(s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy'):icon('heart'))+t('feel'),'dock-btn')}
+ ${f.movie&&movieEnabled?btn('showMovie',art('cinema')+t('watchClip'),'dock-btn'):''}</div>`
+ const day=()=>`<section class="panel day-list" data-pages>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${r.choice?gameArt(r.customChoice?.icon||r.choice):art(r.icon)}<b>${title(r)}${activityStars(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${r===x?playPicker(r,c):''}${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)
@@ -181,17 +186,16 @@ export function childPage(s,page,now){
  }
  const rewards=()=>`<section class="panel reward-panel">
  <div class="reward-head"><h2>${t('rewards')}</h2><div>${icon('clock',19)}${t('scheduled')} <bdi>${slot(f,now)}</bdi> <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div></div>
- ${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
- <div class="reward-grid">${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
- return header(page,true)+`<main class="wrap child"><div class="welcome">
+ <div class="reward-grid" data-pages>${gifts}${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
+ ${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
+ return header(page,true)+`<main class="wrap child" data-view="${page}" data-unread="${inbox}"><div class="welcome">
  ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
  <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">${reaction?emotion(reaction):'👋'}</span></h1>
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>
  ${cue?`<div class="console-cue" role="status">${icon('clock')}<b>${t(cue.ended?'consoleEnd':'consoleSoon')}</b>${cue.ended?btn('handoff:'+cue.row.key,t('returned'),'primary'):''}</div>`:''}
- ${page==='home'||page==='extrasTitle'?greetingPanel(s):''}
- ${page==='extrasTitle'?guestPanel(s,now)+voiceTasks(s):page==='day'?day():page==='rewards'?rewards():main}
- ${page==='home'||page==='extrasTitle'?moviePanel(f):''}
- ${(page==='home'||page==='day')&&s.voices?.length&&!s.demo?voiceTasks(s):''}
- ${page!=='home'?btn('page:home',icon('home')+t('home'),'primary return'):''}
+ ${page==='extrasTitle'?`<section class="task-list" data-pages>${greetingPanel(s)+moviePanel(f)+voiceTasks(s)+guestPanel(s,now)}</section>`:page==='day'?day():page==='rewards'?rewards():main}
+ ${page!=='home'?`<div class="page-controls">${btn('turn:-1',icon('arrow'),'soft prev',`aria-label="${t('pageBack')}"`)}
+ ${btn('page:home',icon('home')+t('home'),'primary return')}<bdi dir="ltr" aria-live="polite"></bdi>
+ ${btn('turn:1',icon('arrow'),'soft next',`aria-label="${t('pageForward')}"`)}</div>`:''}
  <small class="voice-note">${t('voiceNote')}</small></main>`
 }

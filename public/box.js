@@ -35,15 +35,17 @@ const medal=i=>`<span class="medal">${art(badgeIcons[i])}</span>`
 const meter=b=>`<span class="box-meter">${Array.from({length:b.goal},(_,i)=>star(b.opened||i<b.count)).join('')}<bdi>${b.opened?b.goal:Math.min(b.count,b.goal)} / ${b.goal}</bdi></span>`
 const albumButton=counts=>btn('album',icon('gift',20)+t('boxBook')+' <bdi>'+counts.filter(Boolean).length+' / '+counts.length+'</bdi>','album-btn')
 const giftCard=activity=>btn('hearGift:'+activity,art(activity==='park'?'slide':activity)+`<span><small>${t('boxGift')}</small>${t('gift_'+activity)}</span>`+icon('sound'),'treat-card')
+export function giftCards(f){
+ return (f.waitingTreats||waitingTreats(f)).map(x=>giftCard(x.activity)).join('')
+}
 export function dailyBox(f,rows){
  const b=boxStatus(f,rows),{counts}=medalBook(f)
- const gifts=f.waitingTreats||waitingTreats(f)
- if(!f.published||!rows.length)return gifts.map(x=>giftCard(x.activity)).join('')+(counts.some(Boolean)?albumButton(counts):'')
+ if(!f.published||!rows.length)return counts.some(Boolean)?albumButton(counts):''
  const action=b.opened?t('boxAgain'):b.ready?t('openBox'):b.pending>=b.left?t('boxWait'):t('boxEarn')
  return `<section class="box-strip ${b.ready?'unlocked':''}">
  ${btn('surprise',(b.opened?medal(b.pick):chest('homeChest'))+
  `<span class="box-copy"><strong>${t('boxTitle')}</strong>${meter(b)}<small>${action}</small></span>`+icon(b.ready?'arrow':'lock'),'day-box')}
- ${albumButton(counts)}</section>${gifts.map(x=>giftCard(x.activity)).join('')}`
+ ${albumButton(counts)}</section>`
 }
 export function lockedBox(b,counts){
  return `<div class="box-stage">${chest('waitChest')}${meter(b)}

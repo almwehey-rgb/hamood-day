@@ -227,6 +227,10 @@ KEY|ملف التفعيل غير صالح|Invalid activation file
 machboos|مجبوس دجاج|Chicken machboos
 brand|يوم حمود|Hamood’s Day
 home|الحين|Now
+allGames|كل الألعاب|All games
+pageBack|الصفحة السابقة|Previous page
+pageForward|الصفحة التالية|Next page
+watchClip|مقطعي|My video
 morningSteps|خطوات الصباح|Morning routine
 morningStars|نجمة لكل خطوة بعد اعتماد الأهل|One star per step after parent approval
 morningHint|اضغط على كل خطوة تخلّصها|Tap each step when you finish

@@ -1,0 +1,366 @@
+/* The child's dashboard follows the visible browser viewport, including browser bars. */
+#app:has(> .child){
+ --gap:clamp(8px,1.6dvh,18px);
+ display:flex;flex-direction:column;min-height:0;height:100vh;height:100dvh;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
+#app:has(> .child) header{flex:none}
+#app:has(> .child) .bar{min-height:0;padding:6px 0;gap:6px 10px}
+#app:has(> .child) .logo{font-size:clamp(17px,2.3vw,24px)}
+#app:has(> .child) .logo img{width:clamp(32px,5vw,48px)}
+#app:has(> .child) .tools{gap:6px}
+#app:has(> .child) nav{gap:4px}
+#app:has(> .child) nav button{position:relative;min-height:44px;gap:6px;padding:5px 11px;font-size:clamp(14px,1.4vw,17px)}
+.inbox-count{position:absolute;inset-inline-end:-2px;top:-2px;background:#b13d39;color:#fff;border-radius:20px;font-size:12px;min-width:19px}
+.child{display:flex;flex-direction:column;gap:var(--gap);flex:1;min-height:0;padding:var(--gap) 0}
+.child .welcome{padding:0;gap:12px}
+.child .welcome .player{width:clamp(44px,8dvh,72px);height:auto;aspect-ratio:1}
+.child .welcome h1{min-width:0;font-size:clamp(20px,3.8dvh,33px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.child .welcome .expression{width:1.36em;font-size:1em}
+.child .balance{min-height:44px;flex:none;padding:4px 14px;font-size:clamp(14px,2.4dvh,18px)}
+.child .balance strong{font-size:1.2em}
+.child .console-cue{padding:4px 10px;margin:0;font-size:14px;gap:5px}
+.child .console-cue b{flex:1;line-height:1.3}
+.child .console-cue button{min-height:40px;padding:6px 10px}
+.child .voice-note{font-size:11px;margin:0;line-height:1.15}
+.child .grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-rows:1fr;gap:var(--gap)}
+.child .maincard,.child .side{border-radius:clamp(16px,2.9dvh,28px)}
+.child .maincard{overflow:visible;min-width:0}
+.child .scene{min-height:0;flex:1;border-start-start-radius:inherit;border-start-end-radius:inherit;container-type:size}
+.child .copy{max-width:58%;padding:8px 0;padding-inline-start:clamp(12px,4cqw,30px)}
+.child .copy h2{font-size:clamp(20px,min(7cqw,15cqh),42px);line-height:1.26;margin:6px 0 0}
+.child .copy p{font-size:clamp(13px,5.6cqh,19px);line-height:1.35}
+.child .picture{width:46%;height:94%;bottom:3%;inset-inline-end:1%;grid-template-rows:minmax(0,1fr)}
+.child .picture img{max-height:100%;object-fit:contain}
+.child .picture .tile{width:min(90%,85cqh);height:auto}
+.child .picture .emoji{font-size:min(28cqw,60cqh)}
+.child .badge,.child .tag{font-size:clamp(14px,2.1dvh,18px);min-height:0;padding:3px 12px;line-height:1.4}
+.child #timer{gap:6px;margin-top:clamp(5px,4cqh,16px)}
+.child .counter{font-size:clamp(19px,min(6cqw,12cqh),33px);gap:8px;padding:5px 10px;border-radius:17px}
+.child .dial{width:1.45em;height:1.45em}
+.child .dial:before{width:75%;height:75%}
+.child .dial svg{width:.75em}
+.child #timer button{padding:4px 9px;min-height:42px}
+.child .actions{padding:var(--gap) var(--gap) calc(var(--gap) + 3px)}
+.child .two{gap:var(--gap)}
+.child .two button{margin:0;min-height:clamp(46px,8dvh,72px);padding:6px;gap:6px;font-size:clamp(15px,2.45dvh,22px);line-height:1.35}
+.child .two .rest{background:var(--soft);color:var(--green)}
+.child .status{margin:0 0 5px;font-size:16px}
+.child .play-picker,.child .actions .morning{margin:0 0 var(--gap)}
+.child .play-picker .game-buttons{display:flex;gap:6px}
+.child .play-picker button{padding:5px;gap:3px;justify-content:center;font-size:clamp(13px,2dvh,17px)}
+.child .play-picker .game-art{width:clamp(38px,6dvh,56px);height:auto}
+.child .play-picker .all-games{border-color:var(--green)}
+.child .step-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:5px}
+.child .step{min-height:48px;line-height:1.25;padding:6px;gap:6px;font-size:clamp(14px,2.2dvh,18px)}
+.child .step small{font-size:.8em}
+.child .step>span:first-child{font-size:24px}
+.child aside{gap:var(--gap);grid-template-rows:repeat(2,minmax(0,1fr));min-height:0}
+.child .side{min-height:0;padding:clamp(10px,2.4dvh,22px);container-type:size}
+.child .side h3{font-size:clamp(16px,min(7cqw,15cqh),28px);line-height:1.32;margin:6px 0}
+.child .side .smallpic{width:min(37%,85cqh);inset-inline-end:3%;top:auto}
+.child .smallpic .emoji{font-size:min(20cqw,60cqh)}
+.child .side .stars{margin:3px 0;gap:2px}
+.child .side .star{width:min(7cqw,30px)}
+.child .side .left,.child .time{font-size:clamp(13px,5cqw,17px);line-height:1.35}
+.child-dock{display:flex;gap:var(--gap);justify-content:center}
+.child-dock .box-strip{margin:0;flex:1;min-width:0;flex-direction:row;align-items:center;gap:6px;padding:5px 12px;border-radius:18px}
+.child-dock .day-box{gap:10px}
+.child-dock .day-box :is(.chest,.medal){width:clamp(56px,10dvh,98px)}
+.child-dock .box-copy{gap:1px}
+.child-dock .box-copy strong{font-size:clamp(15px,2.4dvh,21px)}
+.child-dock .box-meter .star{width:clamp(15px,2.45dvh,22px)}
+.child-dock .box-copy small{font-size:14px}
+.dock-btn{flex:0 1 140px;color:var(--green);background:var(--soft);flex-direction:column;padding:4px 10px;gap:2px;font-size:16px;line-height:1.35}
+.dock-btn :is(.expression,.tile){width:clamp(34px,6dvh,58px);font-size:28px}
+.dock-btn .heart{color:#bf4861}
+.child+footer{margin:0;min-height:0;gap:4px;font-size:12px}
+.child+footer button{min-height:30px;padding:3px 5px;font-size:12px}
+
+/* Bounded list area. Use page-sized groups, with a safe fallback for unusually tall items. */
+.child [hidden]{display:none!important}
+.child :is(.reward-panel,.day-list,.task-list){flex:1;min-height:0;margin:0}
+.child .reward-panel{display:flex;flex-direction:column}
+.child [data-pages]{display:grid;align-items:stretch;align-content:start;grid-auto-rows:max-content;min-height:0;overflow:auto}
+.child .reward-grid{flex:1}
+.child .reward-grid>.pad{margin:0}
+.child .task-list{gap:10px}
+.task-list :is(.voice-tasks,.inbox){display:contents}
+.task-list :is(.panel,.voice-item,.voice-access,.voice-tasks>.row){margin:0;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:18px}
+.task-list .voice-tasks>.row h2{margin:0}
+.child .page-controls{display:flex;gap:12px;align-items:center;justify-content:center}
+.child .page-controls button{min-width:50px;min-height:46px;margin:0;padding:5px 14px}
+.child .page-controls .prev .arrow{transform:scaleX(-1)}
+[dir=ltr] .child .page-controls .prev .arrow{transform:none}
+.child .page-controls .next .arrow{transform:none}
+[dir=ltr] .child .page-controls .next .arrow{transform:scaleX(-1)}
+dialog:has(.game-library){width:min(92vw,760px);max-height:96dvh;padding:14px}
+.game-library{margin-top:8px}
+.game-library button{padding:4px;gap:2px;font-size:clamp(13px,2.2dvh,17px)}
+.game-library .tile.game-art{width:clamp(32px,9dvh,68px);height:auto}
+
+@media(min-width:840px){
+ #app:has(> .child) .bar{flex-wrap:nowrap}
+ #app:has(> .child) nav{order:0;width:auto}
+ .child .play-picker button{flex-direction:row}
+ .child .play-picker .ico.check{width:16px;height:16px}
+}
+@media(max-width:1000px){
+ #app:has(> .child) .logo{font-size:17px;gap:5px}
+ #app:has(> .child) .logo img{width:35px}
+ #app:has(> .child) .tools button{font-size:14px;min-height:40px;gap:4px}
+ #app:has(> .child) .tools .round{width:40px}
+ #app:has(> .child) .tools .parents{padding:4px 8px}
+ #app:has(> .child) nav button{padding-inline:6px}
+ .child-dock .box-copy small,.child-dock .day-box>.ico,.child-dock .album-btn bdi{display:none}
+ .child-dock .dock-btn{flex-basis:86px;padding-inline:5px}
+ .child .two button{flex-direction:column;gap:1px}
+ .child .two .ico{height:22px}
+}
+@media(max-width:839px) and (orientation:portrait){
+ .child .grid{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) clamp(110px,19dvh,200px)}
+ .child aside{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ .child .side{padding:10px}
+ .child .side .smallpic{width:33%}
+ .child .side>div:first-child{max-width:67%}
+}
+@media(max-width:660px){
+ #app:has(> .child){--gap:clamp(6px,1.1dvh,12px)}
+ #app:has(> .child) .wrap{width:95%}
+ #app:has(> .child) .bar{padding:4px 0;gap:4px}
+ #app:has(> .child) .tools button{font-size:12px}
+ #app:has(> .child) nav button{font-size:clamp(11px,3.3vw,14px);padding:4px 1px;gap:3px;line-height:1.25}
+ #app:has(> .child) nav .ico{height:19px}
+ .child .welcome{gap:9px}
+ .child .welcome h1{font-size:clamp(18px,5vw,24px)}
+ .child .balance{padding:4px 9px;gap:5px}
+ .child .badge,.child .tag{font-size:13px;padding:3px 8px;gap:4px}
+ .child .tag .ico,.child .time .ico{width:16px;height:16px}
+ .child .side{padding:8px}
+ .child .side h3{font-size:clamp(14px,3.75vw,17px);margin:4px 0}
+ .child .side .left{font-size:12px}
+ .child .side .stars{display:none}
+ .child .side .time{gap:3px;font-size:13px}
+ .child .play-picker button{font-size:12px;line-height:1.25;padding:4px 1px}
+ .child .play-picker .game-art{width:40px}
+ .child .actions .morning>.row{display:none}
+ .child .step-list{margin-top:0}
+ .child .step{font-size:13px;padding:4px;gap:4px}
+ .child .step>span:first-child{font-size:20px}
+ .child .step>span svg{width:22px}
+ .child .step>.ico,.child .step .star{width:16px}
+ .child .two button{padding:4px;font-size:clamp(13px,3.65vw,17px);min-height:50px}
+ .child-dock .box-strip{padding:4px 6px}
+ .child-dock .day-box{gap:5px;padding:0}
+ .child-dock .day-box :is(.chest,.medal){width:clamp(38px,12vw,60px)}
+ .child-dock .box-copy strong{font-size:13px}
+ .child-dock .box-meter{gap:2px;font-size:12px}
+ .child-dock .box-meter .star{width:15px}
+ .child-dock .box-meter:has(.star:nth-child(5)) .star{display:none}
+ .child-dock .album-btn,.child-dock .dock-btn{font-size:12px;flex:0 0 54px;gap:1px;flex-direction:column;padding:4px 2px}
+ .child-dock .dock-btn :is(.expression,.tile){width:30px;font-size:20px}
+ .child-dock:has(.dock-btn:nth-child(4)) .box-copy strong{display:none}
+ .child .day-list{padding:8px}
+ .child .line{font-size:15px;padding:6px;min-height:54px}
+ .child .voice-note{font-size:10px}
+ .child .page-controls{gap:8px}
+ .child .reward-head h2{display:none}
+ .child .reward-head{margin-bottom:5px}
+ .child .reward-head>div{font-size:12px}
+ .child .reward-panel{padding:10px}
+ .child .reward{padding:8px}
+ .child .reward-main{grid-template-columns:72px minmax(0,1fr)}
+ .child .reward-copy h3{font-size:16px;min-height:0}
+ .child .reward-cost{font-size:13px}
+ .child .reward-actions{gap:5px;font-size:14px}
+ .child .reward-actions button,.child .goal-mark{padding:4px 7px}
+ .child+footer{font-size:10px}
+ .child+footer button{font-size:11px}
+}
+@media(max-height:730px){
+ #app:has(> .child){--gap:7px}
+ .child .welcome .player{width:42px}
+ .child .box-copy small,.child .voice-note{display:none}
+ .child .play-picker .tile{width:36px}
+ .child .actions .morning>.row{display:none}
+ .child .copy p{font-size:13px}
+ .child .status{font-size:13px}
+ .child .step-list{margin-top:0}
+ .child .copy h2{font-size:clamp(18px,13cqh,34px)}
+}
+@media(orientation:portrait) and (max-height:730px){
+ .child .grid{grid-template-rows:minmax(0,1fr) 100px}
+ .child .play-picker button{font-size:12px}
+ .child:has(.morning) .copy p{display:none}
+}
+@media(orientation:landscape) and (max-width:999px){
+ #app:has(> .child) .bar{flex-wrap:nowrap;min-height:0;gap:3px;padding:4px 0}
+ #app:has(> .child) .logo{font-size:0;gap:0}
+ #app:has(> .child) nav{width:auto;order:0;flex:1}
+ #app:has(> .child) nav button{padding:3px;font-size:13px;min-height:40px;flex-direction:row;gap:3px}
+ #app:has(> .child) .bar nav .ico{width:18px}
+ #app:has(> .child) .language svg{display:none}
+ .child .side{padding:10px}
+ .child .play-picker button{font-size:13px}
+ .child .grid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+}
+
+/* Short phones share the header with the avatar and balance. */
+@media(max-height:550px),(max-height:660px) and (orientation:portrait){
+ #app:has(> .child){--gap:5px}
+ #app:has(> .child) .logo,.child .welcome h1{display:none}
+ #app:has(> .child) .bar{padding-inline-start:109px}
+ .child .welcome{position:absolute;top:calc(5px + env(safe-area-inset-top));inset-inline-start:calc(3% + env(safe-area-inset-right));gap:8px;z-index:2}
+ .child .welcome .player{width:36px}
+ .child .welcome .jersey{width:20px;height:19px;bottom:-4px;inset-inline-end:-4px;font-size:9px}
+ .child .welcome .balance{min-height:38px;font-size:0;gap:2px;padding:3px 6px}
+ .child .welcome .balance strong{font-size:15px}
+ .child .welcome .balance .star{width:18px}
+ .child .side{padding:6px}
+ .child .side h3{margin:3px 0;font-size:15px}
+ .child .side .stars,.child .actions .morning>.row{display:none}
+ .child .side .left,.child .time{font-size:12px}
+ .child .status{font-size:12px;margin-bottom:2px}
+ .child .tag{font-size:13px;padding:2px 7px;gap:3px}
+ .child .tag .ico{height:16px;width:16px}
+ .child .two button{min-height:43px;font-size:14px;padding:3px;gap:2px}
+ .child .two .ico{width:20px;height:20px}
+ .child-dock .box-strip{padding:3px 6px}
+ .child-dock .day-box :is(.chest,.medal){width:42px}
+ .child-dock .box-copy strong{font-size:12px}
+ .child-dock .dock-btn,.child-dock .album-btn{min-height:40px;font-size:12px}
+ .child-dock .dock-btn :is(.tile,.expression){width:26px}
+ .child .reward-panel{padding:7px}
+ .child .reward-head{margin-bottom:4px}
+ .child .reward-head h2{display:none}
+ .child .reward-head>div{font-size:12px}
+ .child .reward-grid{gap:8px}
+ .child .reward{padding:7px;gap:4px}
+ .child .reward-main{grid-template-columns:65px minmax(0,1fr)}
+ .child .reward-actions{min-height:38px}
+ .child .reward-actions button,.child .goal-mark{min-height:38px;padding:5px;font-size:13px}
+ .child .reward-copy h3{min-height:0;font-size:15px}
+ .child .reward-cost{margin-top:3px}
+ .child .day-list{padding:6px}
+ .child .day-list .morning{margin:0}
+ .child .page-controls button{min-height:40px}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #app:has(> .child) .bar{padding-inline-start:0;justify-content:flex-end}
+ #app:has(> .child) nav{width:100%}
+ .child .grid{grid-template-rows:minmax(0,1fr) 96px}
+}
+@media(max-width:365px){
+ .child-dock .day-box{gap:2px}
+ .child-dock .box-meter .star{display:none}
+ .child-dock .box-copy strong{font-size:11px}
+ .child-dock .album-btn,.child-dock .dock-btn{flex-basis:46px;font-size:11px}
+ .child .side h3{font-size:13px}
+ .child .tag{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #app:has(> .child) .wrap{width:96%}
+ .child .two button{flex-direction:row}
+ .child .actions .step-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .child .actions .step{flex-direction:column;font-size:12px;align-items:center;text-align:center;gap:2px;padding:3px;position:relative}
+ .child .actions .step>span:first-child,.child .actions .step>span svg{font-size:19px;height:23px}
+ .child .actions .step>.ico,.child .actions .step .star{position:absolute;top:4px;inset-inline-end:4px;width:14px;height:14px}
+ .child .step small{font-size:10px}
+ .child .play-picker button{flex-direction:row;font-size:12px;padding:3px;line-height:1.15}
+ .child .play-picker .game-art{width:32px;flex:none}
+ .child .tag,.child .time,.child .side .left{line-height:1.1}
+ .child-dock .dock-btn{flex-direction:row;gap:5px}
+ .child .console-cue{font-size:12px;padding:2px 8px}
+ .child .console-cue button{min-height:30px}
+ .child-dock .day-box{min-height:42px}
+ .child-dock .box-copy small{display:none}
+ .child .reward-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ dialog:has(.game-library){padding:8px 14px}
+ dialog .game-library{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ dialog .game-library button{font-size:12px}
+}
+@media(orientation:landscape) and (max-width:770px){
+ #app:has(> .child) nav button{flex-direction:column;line-height:1.1;gap:0;font-size:11px;padding:1px}
+ #app:has(> .child) .bar .language{font-size:11px}
+ #app:has(> .child) .tools .parents{font-size:0;gap:0}
+ .child .side .tag{font-size:11px}
+}
+@container (max-height:195px){
+ .child .copy{padding-block:2px}
+ .child .copy .badge{display:none}
+ .child .copy h2{margin:0;font-size:clamp(17px,15cqh,24px)}
+ .child .copy #timer{margin-top:4px}
+ .child .copy .counter{font-size:18px;padding:3px 8px}
+ .child .copy p{margin-top:2px}
+ .child .copy:has(#timer button){max-width:67%}
+ .child .copy #timer button{min-height:35px;padding:2px 5px;gap:3px;font-size:13px}
+ .child .copy #timer button svg{width:16px}
+}
+@container (max-height:103px){
+ .child .copy p{display:none}
+ .child .side h3{font-size:13px;line-height:1.16}
+}
+
+.game-turns{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
+.game-turns button{min-height:38px}
+.game-turns .prev .arrow{transform:scaleX(-1)}
+[dir=ltr] .game-turns .prev .arrow{transform:none}
+@media(max-width:560px){
+ dialog:has(.game-library){width:96vw;padding:10px}
+ dialog .game-library{gap:5px}
+ dialog .game-library button{line-height:1.25;font-size:13px;padding:4px 2px}
+ dialog .game-library .tile.game-art{width:clamp(34px,7.4dvh,55px)}
+ dialog:has(.game-turns) .game-library .tile.game-art{width:clamp(29px,6.3dvh,48px)}
+}
+@media(max-height:400px) and (orientation:landscape){
+ dialog:has(.game-turns) .game-library button{flex-direction:row;line-height:1.15;min-height:40px}
+ dialog:has(.game-turns) .game-library .tile.game-art{width:24px;flex:none}
+}
+
+/* Keep the time and star status legible even with long custom titles. */
+.child .side h3,.child .copy h2,.child .copy p,.child .play-picker button>span:last-of-type{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+.child .side h3{line-height:1.4}
+.child .side .left{display:block}
+@container (max-height:125px){
+ .child .side h3{font-size:13px;margin:2px 0}
+ .child .side .stars{display:none}
+ .child .side .tag{font-size:12px;line-height:1.15;padding:3px 6px}
+ .child .side .left,.child .time{font-size:12px}
+ .child .copy h2{font-size:17px}
+}
+@container (max-height:90px){
+ .child .side h3{line-height:1.2}
+ .child .copy h2{-webkit-line-clamp:1}
+}
+@media(max-height:550px) and (orientation:landscape){
+ dialog:has(.mood-picker){max-height:96dvh;width:min(95vw,720px);padding:10px}
+ .options.mood-picker{margin:6px 0;gap:5px}
+ .options.mood-picker button{flex-direction:row;min-height:48px;font-size:14px;padding:4px}
+ .mood-picker .expression{width:min(12dvh,55px);font-size:30px}
+}
+
+.child .play-picker button>span:last-of-type{line-height:1.42}
+@container (max-height:105px){
+ .child .copy p{display:none}
+ .child .copy h2{font-size:16px;-webkit-line-clamp:1}
+ .child .side h3{margin:1px 0;line-height:1.22}
+}
+@media(orientation:landscape) and (max-height:350px){
+ .child .actions:has(.all-games){display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+ .child .actions:has(.play-picker) .two{flex:1}
+ .child .actions .play-picker:has(.all-games){margin:0;flex:0 0 64px}
+ .child-dock .dock-btn{flex-basis:78px}
+ .child .actions .all-games span{font-size:11px}
+ .child .actions .play-picker:has(.all-games) button:not(.all-games){display:none}
+ .child .actions .all-games{flex-direction:column;line-height:1;padding:2px}
+ .child .actions .all-games svg{height:17px}
+ .child .actions:has(.play-picker) .status{order:3;flex-basis:100%}
+ .child .two button{font-size:12px;gap:1px}
+ .child .two .ico{width:16px;height:16px}
+ .child .side{padding:4px}
+ .child .side .tag{padding:1px 4px}
+ .child .console-cue{padding-block:0}
+ .child .actions .step small{display:none}
+}
