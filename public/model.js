@@ -503,7 +503,9 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(o&&['requested','scheduled'].includes(o.state)&&a.state===o.state,'ALREADY_REVIEWED')
     if(a.value==='approve'){
      assert(o.state==='requested'&&c.rewards.some(r=>r.active&&r.id===o.reward.id),'EXPIRED')
-     money('redeem',-o.reward.cost,o.id);o.date=slot(f,now);o.state='scheduled';o.by=actor;o.approved=now
+     money('redeem',-o.reward.cost,o.id,o.reward.ar)
+     o.paidBalance=f.balance
+     o.date=slot(f,now);o.state='scheduled';o.by=actor;o.approved=now
     }else if(a.value==='cancel'){
      o.reason=reason();if(o.state==='scheduled')money('refund',o.reward.cost,o.id,o.reason)
      o.state='cancelled'
@@ -538,7 +540,7 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved})=>({id,reward,state,date,paidBalance,approved}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

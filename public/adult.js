@@ -157,8 +157,16 @@ export function adultPage(s,page,now){
  const name=actor=>esc(s.members.find(m=>m.uid===actor)?.name||'—')
  const row=(a,b)=>`<div class="line"><b>${a}</b>${b}</div>`
  const reviews=x=>row((x.goal.emoji?stepIcon(x.goal)+' ':'')+txt(x.goal)+' · '+x.key.slice(0,10),btn('review:'+x.key+':approved',sideGoal(x)?t('voiceReview')+' · '+stars(goalPoints(x)):t('review'),'primary')+btn('review:'+x.key+':needs_help',t('assist'),'soft')+(x.state==='pending'?btn('review:'+x.key+':withdrawn',t('withdraw')):''))
+ const rewardRequests=f.orders.filter(o=>o.state==='requested').map(o=>{
+  const {cost}=o.reward
+  return `<div class="parent-prize">
+   <div class="row">${art(rewardIcon(o.reward))}<b>${txt(o.reward)}</b><span>${star()} ${stars(cost)}</span></div>
+   <div class="row">${btn('order:'+o.id+':approve',t('approve'),'primary',f.balance<cost?'disabled':'')}${btn('order:'+o.id+':cancel',t('cancel'),'danger')}</div>
+   <small>${f.balance>=cost?t('afterReward')+' · '+stars(f.balance-cost):t('INSUFFICIENT_STARS')}</small>
+  </div>`
+ }).join('')
  const requests=f.help.filter(h=>!['guest','movieRequest'].includes(h.type)&&!h.closed).map(h=>row(t(h.type)+' · '+stamp(h.at,c.zone),btn('close:'+h.id,t('close'),'blue'))).join('')+opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')+
- f.orders.filter(o=>['requested','scheduled'].includes(o.state)).map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),(o.state==='requested'?btn('order:'+o.id+':approve',t('approve'),'primary'):btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
+ f.orders.filter(o=>o.state==='scheduled').map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft')+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
   const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day).filter(x=>x.goal))
   return weekly(f,date)+pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
@@ -166,7 +174,9 @@ export function adultPage(s,page,now){
    return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' <bdi dir="ltr">'+l.amount+'</bdi> · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
- const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong><div class="star-actions">${btn('giveStars','＋ '+t('giveStars'),'soft')}${btn('deduct','− '+t('deduct'),'danger',f.balance?'':'disabled')}</div></div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
+ const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong><div class="star-actions">${btn('giveStars','＋ '+t('giveStars'),'soft')}${btn('deduct','− '+t('deduct'),'danger',f.balance?'':'disabled')}</div></div>
+ ${rewardRequests?`<section class="reward-requests"><h3>${t('rewardRequests')}</h3>${rewardRequests}</section>`:''}
+ <p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
  ${f.published&&(playTarget(rows,minute)||regularPlay(c))?btn('gamePlan',gameArt('blocks')+t('gamePlan'),'soft game-launch'):''}
  ${bedtimeControl(f,date,s.me.clock24)}${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${f.published?startButton()+btn('flex',t('flex'),'soft'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
  ${moviePanel(f,true)}${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>

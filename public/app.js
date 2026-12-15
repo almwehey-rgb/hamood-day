@@ -1,3 +1,4 @@
+import {approvedRewards,showReceipts,stopReceipt} from './reward-spend.js'
 import {fitChild,turnPage} from './pages.js'
 import {childSignal} from './live.js'
 import {checkBedtime,showBedtime,stopBedtime} from './bedtime.js'
@@ -183,6 +184,7 @@ function describeTap(el){
  speak(label)
 }
 function render(values){
+ if(mode||state?.role!=='child')stopReceipt()
  updateSignal()
  document.documentElement.style.removeProperty('--profile-photo')
  if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);fitChild(app);return}
@@ -246,7 +248,11 @@ function syncVoices(s){
 }
 function load(s,refresh=false){
  const before=state
+ const previous=s.role!=='child'?null:before?.role==='child'?before:get(s.demo?'demoChildOrders':'cache')
+ const paid=approvedRewards(previous,s)
+ if(s.demo&&s.role==='child')put('demoChildOrders',{role:s.role,session:s.session,now:s.now,data:{orders:s.data.orders.map(({id,state})=>({id,state}))}})
  const changed=!before||s.session!==before.session||s.role!==before.role
+ if(changed||s.data?.balance!==before?.data?.balance)stopReceipt()
  if(changed){stopBedtime();profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
  const incomingActivity=!changed&&s.role==='child'&&!s.demo&&s.rev!==before.rev&&!modal.open
   &&prepare(s.data,s.now).current
@@ -276,8 +282,12 @@ function load(s,refresh=false){
   flash(t('newTask'))
   if(f().profile.sound)speak(t('newTask'),lang,['voiceTask'])
  }
- incoming(s)
- if(refresh&&s.role==='child'&&s.data.balance>before?.data?.balance){
+ if(paid.length&&!modal.open){
+  showReceipts(app,paid,s.data.balance,reward=>{
+   if(s.data.profile.sound)speak(reward[lang])
+  })
+ }else incoming(s)
+ if(!paid.length&&refresh&&s.role==='child'&&s.data.balance>before?.data?.balance){
   const earned=s.data.balance-before.data.balance
   celebrate()
   const ready=boxStatus(f(),today().rows).ready&&!boxStatus(before.data,prepare(before.data,before.now).rows).ready
@@ -289,6 +299,7 @@ function startDemo(role='child'){
  let s=get('demo')
  if(!s||Date.now()-s.saved>3600000)s=demo()
  else s.now+=Math.max(0,Date.now()-s.saved)
+ clearTimeout(notice);message.textContent=''
  s.role=role;offline=false;load(s)
 }
 async function api(body){
@@ -755,7 +766,7 @@ async function click(action,slotKey){
  case 'order':{
   const o=f().orders.find(a=>a.id===v)
   if(['cancel','delay'].includes(w))pop(w,form('reason:'+v+':'+w,field('reason')))
-  else await act({op,id:v,state:o.state,value:w})
+  else await act({op,id:v,state:o.state,value:w},w==='approve'?'rewardPaid':'saved')
   break}
  case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
  case 'device':await api({op,id:v});await sync();break

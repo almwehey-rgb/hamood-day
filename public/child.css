@@ -364,3 +364,30 @@ dialog:has(.game-library){width:min(92vw,760px);max-height:96dvh;padding:14px}
  .child .console-cue{padding-block:0}
  .child .actions .step small{display:none}
 }
+
+/* Reward requests and the child's confirmation after approval. */
+.child-order{display:grid;grid-template-columns:clamp(50px,14vw,78px) minmax(0,1fr);gap:12px;align-items:center;padding:12px;border-radius:19px;overflow-wrap:anywhere}
+.child-order .reward-art,.receipt-art{display:grid;place-items:center;background:#fff;border-radius:18px;aspect-ratio:1;padding:4px}
+.child-order .reward-art .tile,.receipt-art .tile{width:100%;height:auto;aspect-ratio:1}
+.child-order .reward-art .emoji,.receipt-art .emoji{font-size:clamp(35px,10vw,48px)}
+.child-order strong{color:var(--ink);font-size:17px}
+.child-order>div+div>span,.receipt-copy>strong,.receipt-cost,.receipt-total{display:flex;gap:5px;align-items:center}
+.child-order>div+div>span{font-size:14px;color:var(--green)}
+.child-order small,.child-order .order-cost{font-size:13px;color:var(--muted)}
+.child-order .star,.receipt-cost .star{width:19px;height:19px}
+.spend-receipt{position:fixed;z-index:50;bottom:max(6dvh,env(safe-area-inset-bottom));inset-inline:0;margin-inline:auto;width:min(94vw,420px);display:grid;grid-template-columns:clamp(60px,20vw,96px) minmax(0,1fr);align-items:center;gap:14px;padding:15px;background:var(--soft);color:var(--ink);border:2px solid var(--green);border-radius:24px;box-shadow:0 10px 36px #082b2640}
+.receipt-copy{overflow-wrap:anywhere;font-size:17px}
+.receipt-copy>strong,.receipt-total b{color:var(--green)}
+.receipt-copy>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.receipt-cost{gap:2px;font-weight:600}
+.receipt-cost .star{flex:0 1 auto;min-width:0}
+.receipt-cost bdi{margin-inline-end:4px}
+.receipt-total{font-size:16px;gap:8px;font-variant-numeric:tabular-nums}
+.receipt-total b{font-size:25px}
+.receipt-total .star{width:25px;height:25px}
+@media(prefers-reduced-motion:no-preference){
+ .spend-receipt{animation:receipt-in .24s ease-out}
+ .receipt-cost .star{transition:fill .18s,transform .18s}
+ .receipt-cost .star:not(.lit){transform:scale(.8)}
+}
+@keyframes receipt-in{from{opacity:0;transform:translateY(18px)}}

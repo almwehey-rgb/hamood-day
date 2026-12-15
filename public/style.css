@@ -405,3 +405,16 @@ form:has(.game-checks){grid-template-columns:minmax(0,1fr)}
 .game-buttons .tile,.game-buttons .emoji{display:grid;place-items:center;width:52px;height:52px;font-size:38px;line-height:1}
 .game-buttons .ico.check{position:absolute;inset-block-start:4px;inset-inline-end:4px;padding:2px;border-radius:50%;color:white;background:#11694f}
 .game-buttons button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+
+.reward-requests{margin-block:16px;padding:12px 14px;background:var(--soft);border-radius:18px}
+.reward-requests h3{margin:0;color:var(--green)}
+.parent-prize{display:grid;gap:8px;padding-top:8px}
+.parent-prize+.parent-prize{border-top:1px solid var(--border);margin-top:12px}
+.parent-prize .tile{width:54px}
+.parent-prize .emoji{font-size:32px}
+.parent-prize .row{gap:8px}
+.parent-prize b{flex:1 1 95px}
+.parent-prize .row>span:last-child{display:inline-flex;align-items:center;gap:4px;font-size:15px}
+.parent-prize .star{width:22px}
+.parent-prize small{color:var(--muted)}
+.parent-prize .primary{flex:1;padding-inline:10px}

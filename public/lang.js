@@ -471,7 +471,15 @@ review|اعتماد نجمة|Award star
 assist|نحاول معًا|Try together
 withdraw|سحب الطلب|Withdraw
 close|تمت المتابعة|Handled
-approve|حجز وخصم|Book and spend
+rewardRequests|طلبات المكافآت|Reward requests
+afterReward|رصيده بعد الموافقة|Balance after approval
+rewardApproved|وافقوا على مكافأتك!|Reward approved!
+rewardSpent|انخصمت النجوم|Stars spent
+rewardPaid|تمت الموافقة وخصم النجوم|Approved and stars spent
+rewardAgain|أطلبها مرة ثانية|Request again
+nextRewardSlot|موعد الطلب الجديد|New reward time
+rewardCost|سعر المكافأة|Reward cost
+approve|أوافق وأخصم النجوم|Approve and spend stars
 delay|تأجيل|Postpone
 deliver|تسليم|Deliver
 reason|اذكر السبب العملي|Give a practical reason

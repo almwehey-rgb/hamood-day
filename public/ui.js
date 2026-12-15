@@ -134,7 +134,11 @@ export function childPage(s,page,now){
  const cue=consoleCue(rows,minute)
  const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
- const order=f.orders.find(o=>o.state==='scheduled'||o.state==='requested'||o.state==='delivered'&&o.date===date)
+ const activeOrders=f.orders.filter(o=>['scheduled','requested'].includes(o.state)||o.state==='delivered'&&o.date===date)
+  .sort((a,b)=>(b.approved||0)-(a.approved||0))
+ const order=activeOrders[0]
+ const when=o=>o.date===date?t('today'):o.date===plus(date,1)?t('tomorrow'):esc(o.date)
+ const orderState=o=>o.state==='scheduled'?t('rewardApproved'):t(o.state)
  const bed=dayTiming(f,date).bed??rows.at(-1)?.end??1440
  const bedtime=f.published&&minute>=bed
  const upcoming=next||(!bedtime&&f.published&&rows.length?{start:bed,icon:'moon',[lang]:t('flexSleep')}:null)
@@ -164,7 +168,7 @@ export function childPage(s,page,now){
  <div class="smallpic">${art(upcoming?.icon||'moon')}</div></section>
  <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
  <h3>${order?txt(order.reward):prize?txt(prize):t('noRewards')}</h3>
- ${order?`<span class="left">${t(order.state)}</span>`:prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
+ ${order?`<span class="left">${orderState(order)}</span>`:prize?score(prize.cost,f.balance)+`<span class="left">${f.balance>=prize.cost?t('ready'):stars(prize.cost-f.balance,true)}</span>`:''}
  </div><div class="smallpic">${art(rewardIcon(order?.reward||prize))}</div></button></aside></div>
  <div class="child-dock">${dailyBox(f,rows)}
  ${gifts?btn('showGifts',icon('gift')+t('boxGift'),'dock-btn'):''}
@@ -174,9 +178,10 @@ export function childPage(s,page,now){
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)
+  const requestLabel=t(activeOrders.some(o=>o.reward.id===r.id&&o.state!=='requested')?'rewardAgain':'requestPrize')
   const goal=selected?`<span class="goal-mark">${icon('check',21)}${t('myGoal')}</span>`:btn('target:'+r.id,t('target'),'pick-goal',`aria-label="${t('target')} · ${txt(r)}"`)
   const action=waiting?`<span class="reward-wait">${icon('clock',18)}${t('requested')}</span>`:
-   available?btn('request:'+r.id,t('requestPrize'),'primary',`aria-label="${t('requestPrize')} · ${txt(r)}"`):`<span>${stars(r.cost-f.balance,true)}</span>`
+   available?btn('request:'+r.id,requestLabel,'primary',`aria-label="${requestLabel} · ${txt(r)}"`):`<span>${stars(r.cost-f.balance,true)}</span>`
   const title=r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
   return `<article class="reward${selected?' selected':''}" data-say="${txt(r)}. ${stars(r.cost)}. ${waiting?t('requested'):available?t('ready'):stars(r.cost-f.balance,true)}">
    <div class="reward-main"><div class="reward-art" aria-hidden="true">${art(rewardIcon(r))}</div>
@@ -185,8 +190,13 @@ export function childPage(s,page,now){
   </article>`
  }
  const rewards=()=>`<section class="panel reward-panel">
- <div class="reward-head"><h2>${t('rewards')}</h2><div>${icon('clock',19)}${t('scheduled')} <bdi>${slot(f,now)}</bdi> <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div></div>
- <div class="reward-grid" data-pages>${gifts}${f.orders.filter(o=>['requested','scheduled'].includes(o.state)||o.state==='delivered'&&o.date===date).map(o=>`<p class="soft pad">${txt(o.reward)} · ${t(o.state)} ${o.date||''}</p>`).join('')}
+ <div class="reward-head"><h2>${t('rewards')}</h2>${activeOrders.some(o=>o.date)?'':`<div>${icon('clock',19)}${t('nextRewardSlot')} <bdi>${slot(f,now)}</bdi> <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div>`}</div>
+ <div class="reward-grid" data-pages>${activeOrders.map(o=>`<div class="child-order soft" data-say="${txt(o.reward)}. ${orderState(o)}">
+   <div class="reward-art">${art(rewardIcon(o.reward))}</div>
+   <div><strong>${txt(o.reward)}</strong><span>${icon(o.state==='requested'?'clock':'check',18)}${orderState(o)}</span>
+   ${o.date?`<small>${when(o)} · <bdi>${clock(dayTiming(f,o.date).from)} – ${clock(dayTiming(f,o.date).to)}</bdi></small>`:''}
+   <span class="order-cost">${star()}<bdi dir="ltr">${o.state==='requested'?'':'−'}${o.reward.cost}</bdi> ${t(o.state==='requested'?'rewardCost':'rewardSpent')}</span></div>
+  </div>`).join('')}${gifts}
  ${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
  return header(page,true)+`<main class="wrap child" data-view="${page}" data-unread="${inbox}"><div class="welcome">
  ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
