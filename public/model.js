@@ -30,9 +30,28 @@ export const goalPoints=x=>sideGoal(x)?x.goal.points??1:1
 export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons,...sideTasks.map(r=>r.icon)]
 // Changing games never changes the slot, its completion or any review.
 export const canChooseGame=x=>!!x?.options?.length&&(
- ['open','needs_help','withdrawn'].includes(x.state)||x.state==='done'&&!x.goal&&!!x.choice
+ ['open','needs_help','withdrawn'].includes(x.state)||x.state==='done'&&!x.goal
 )
-export const choices={ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم','Drawing'],car:['سيارات','Cars']}
+// Order matches the 4 × 4 play sheet. The last cell is the custom-game icon.
+export const choices={
+ ball:['كرة القدم','Football'],blocks:['مكعبات','Blocks'],art:['رسم وتلوين','Colouring'],car:['سيارات','Cars'],
+ bike:['السيكل','Bike'],scooter:['السكوتر','Scooter'],puzzle:['البازل','Puzzle'],figures:['اللعب بالشخصيات','Action figures'],
+ basketball:['كرة السلة','Basketball'],tent:['بناء خيمة','Build a tent'],bubbles:['فقاعات الصابون','Bubbles'],jump:['النط والحركة','Jump around'],
+ ps5:['السوني','PlayStation'],dad:['ألعب مع بابا','Play with Dad'],mom:['ألعب مع ماما','Play with Mum']
+}
+export const gameKeys=Object.keys(choices)
+export const gameIcons=[...gameKeys,'robot']
+export const gameList=c=>[...gameKeys.map(id=>({id,icon:id,ar:choices[id][0],en:choices[id][1]})),...c.games||[]]
+export const gameOptions=x=>x.id==='play'&&!x.gameSet&&x.options?.join(',')==='ball,blocks,art'?[...gameKeys]:x.options
+export const gameNames=(f,now)=>{
+ const {date}=local(now,f.config.zone)
+ const enabled=new Set([...(f.config.school||[]),...(f.config.holiday||[]),...(f.days?.[date]||[])].flatMap(r=>gameOptions(r)||[]))
+ return gameList(f.config).filter(g=>enabled.has(g.id)).map(g=>g.ar)
+}
+export function playTarget(rows,minute){
+ const slots=rows.filter(x=>x.end>minute&&canChooseGame(x))
+ return slots.find(x=>x.id==='play')||slots[0]
+}
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
 export function local(now,zone){
@@ -47,7 +66,7 @@ export function item(id,start,end,icon,ar,en,extra={}){
  return {id,start,end,icon,ar,en,mode:'fixed',options:[],goal:'',group:'',remind:0,...extra}
 }
 export function defaults(){
- const school=[item('ready',390,435,'sun','أجهّز نفسي','Get ready'),item('school',435,810,'bag','المدرسة والمواصلات','School and travel'),item('lunch',810,870,'machboos','غدا وراحة','Lunch and rest'),item('play',870,945,'ball','وقت اللعب','Play time',{options:['ball','blocks','art']}),item('tidy',945,960,'toys','أرتّب ألعابي','Tidy my toys',{mode:'duration',duration:10,goal:'tidy'}),item('snack',960,990,'food','وقت السناك','Snack time'),item('screen',990,1020,'screen','وقت الشاشة','Screen time',{remind:5,goal:'return'}),item('reward',1020,1035,'gift','وقت المكافأة','Reward time'),item('dinner',1035,1110,'food','لعب وعشا','Play and dinner'),item('sleep',1110,1170,'moon','أستعد للنوم','Get ready for bed')]
+ const school=[item('ready',390,435,'sun','أجهّز نفسي','Get ready'),item('school',435,810,'bag','المدرسة والمواصلات','School and travel'),item('lunch',810,870,'machboos','غدا وراحة','Lunch and rest'),item('play',870,945,'ball','وقت اللعب','Play time',{options:[...gameKeys],gameSet:true}),item('tidy',945,960,'toys','أرتّب ألعابي','Tidy my toys',{mode:'duration',duration:10,goal:'tidy'}),item('snack',960,990,'food','وقت السناك','Snack time'),item('screen',990,1020,'screen','وقت الشاشة','Screen time',{remind:5,goal:'return'}),item('reward',1020,1035,'gift','وقت المكافأة','Reward time'),item('dinner',1035,1110,'food','لعب وعشا','Play and dinner'),item('sleep',1110,1170,'moon','أستعد للنوم','Get ready for bed')]
  const holiday=[item('ready',480,540,'sun','فطور وتجهيز','Breakfast and getting ready'),item('build',540,570,'blocks','أبني برج','Build a tower',{group:'pair'}),item('paint',570,600,'art','أرسم','Draw',{group:'pair'}),...structuredClone(school.slice(2))]
  return {zone:'Asia/Kuwait',deviceType:'tablet',nap:false,week:[0,1,2,3,4],school,holiday,bed:1170,from:1020,to:1035,
  goals:[{id:'tidy',ar:'حط خمس ألعاب بالسلة',en:'Put five toys in the basket',help:'',active:true},{id:'return',ar:'سلّم الجهاز بعد التنبيه',en:'Hand back the device after the alert',help:'',active:true}],
@@ -74,6 +93,7 @@ export const morningSteps=[
 ]
 export const opportunities=rows=>rows.flatMap(x=>x.steps||[x])
 export function checkRows(rows,c){
+ const enabledGames=new Set(gameList(c).map(g=>g.id))
  assert(Array.isArray(rows)&&rows.length<=40&&unique(rows))
  let end=0
  for(const x of rows){
@@ -81,7 +101,7 @@ export function checkRows(rows,c){
   assert(x.start>=end,'OVERLAP');end=x.end
   assert(x.mode==='fixed'||(x.mode==='duration'&&Number.isInteger(x.duration)&&x.duration>0&&x.duration<=x.end-x.start))
   assert(time(x.remind)&&x.remind<=x.end-x.start)
-  assert(Array.isArray(x.options)&&x.options.length<=3&&x.options.every(o=>Object.hasOwn(choices,o)))
+  assert(Array.isArray(x.options)&&new Set(x.options).size===x.options.length&&x.options.every(o=>enabledGames.has(o)))
   assert(!x.goal||c.goals.some(g=>g.id===x.goal))
   if(['screen','moon','food','machboos','bag'].includes(x.icon))assert(!x.group&&!x.options.length&&x.mode==='fixed')
   if(x.morning)assert(x.morning===true&&x.id==='ready'&&!x.goal&&!x.options.length&&!x.group&&x.mode==='fixed')
@@ -96,11 +116,12 @@ export function validate(c){
  assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
  assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
  assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||x.icon==='footballPS5'||isBadge(x.icon)||isPicture(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
+ if(c.games!==undefined)assert(Array.isArray(c.games)&&unique(c.games)&&c.games.every(g=>/^game-[a-f0-9-]{36}$/.test(g.id)&&valid(g.ar,32)&&g.en===g.ar&&gameIcons.includes(g.icon)))
  checkRows(c.school,c);checkRows(c.holiday,c)
 }
 function occurrence(row,config,date){
  const goal=config.goals.find(g=>g.active&&g.id===row.goal)
- return {id:row.id,morning:!!row.morning,key:date+'_'+row.id,ar:row.ar,en:row.en,icon:row.icon,start:row.start,end:row.end,options:row.options,group:row.group,mode:row.mode,duration:row.mode==='duration'?row.duration:null,remind:row.remind,goal:goal?{ar:goal.ar,en:goal.en,id:goal.id}:null,state:'open',elapsed:0}
+ return {id:row.id,morning:!!row.morning,key:date+'_'+row.id,ar:row.ar,en:row.en,icon:row.icon,start:row.start,end:row.end,options:[...gameOptions(row)],gameSet:true,group:row.group,mode:row.mode,duration:row.mode==='duration'?row.duration:null,remind:row.remind,goal:goal?{ar:goal.ar,en:goal.en,id:goal.id}:null,state:'open',elapsed:0}
 }
 export function prepare(f,now){
  const c=f.config,{date,minute,weekday}=local(now,c.zone)
@@ -114,6 +135,10 @@ export function prepare(f,now){
  for(const days of [f.days,f.exceptions])for(const d of Object.keys(days))if(d<cutoff)delete days[d]
  f.help=f.help.filter(h=>!h.closed||h.at>now-90*86400000)
  const rows=f.days[date]||[]
+ // Upgrade only the old stock trio. Explicit parent selections and past slots stay intact.
+ for(const x of rows)if(x.end>minute&&x.id==='play'&&!x.gameSet){
+  x.options=gameOptions(x);x.gameSet=true
+ }
  for(const x of rows)if(x.morning){
   if(!x.steps)x.steps=morningSteps.map(goal=>({key:x.key+'.'+goal.id,goal,state:'open'}))
   for(const step of x.steps)step.start=x.start
@@ -123,7 +148,7 @@ export function prepare(f,now){
 }
 export function asSchedule(rows){
  return rows.map(({id,start,end,icon,ar,en,options,group,mode,duration,remind,goal,morning})=>
-  item(id,start,end,icon,ar,en,{options,group,mode,duration,remind,morning:!!morning,goal:goal?.id||''}))
+  item(id,start,end,icon,ar,en,{options,gameSet:true,group,mode,duration,remind,morning:!!morning,goal:goal?.id||''}))
 }
 // A template can also retime upcoming activities, but only with explicit confirmation.
 export function todayTimes(f,config,now){
@@ -246,6 +271,9 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     const x=deferred()||active()
     assert(canChooseGame(x)&&x.options.includes(a.value),'FORBIDDEN')
     x.choice=a.value
+    const custom=c.games?.find(g=>g.id===a.value)
+    if(custom)x.customChoice={...custom}
+    else delete x.customChoice
     break}
    case 'swap':{
     const pair=rows.filter(x=>x.group==='pair')
@@ -312,6 +340,36 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
    }
+   case 'gamePlan':{
+    same()
+    const target=playTarget(rows,minute)
+    assert(a.date===date&&a.slot===(target?.key||''),'EXPIRED')
+    assert(typeof a.regular==='boolean'&&(target||a.regular),'EXPIRED')
+    const library=gameList(c)
+    assert(Array.isArray(a.ids)&&new Set(a.ids).size===a.ids.length&&a.ids.every(id=>library.some(g=>g.id===id)))
+    const ids=[...a.ids]
+    let extra
+    if(a.name){
+     assert(valid(a.name,32)&&gameIcons.includes(a.icon)&&/^[a-f0-9-]{36}$/.test(request))
+     const name=a.name.trim().replace(/\s+/g,' ')
+     const key=s=>normal(s)||s.toLowerCase().trim()
+     assert(!library.some(g=>[g.ar,g.en].some(s=>key(s)===key(name))),'gameExists')
+     extra={id:'game-'+request,ar:name,en:name,icon:a.icon}
+     ids.push(extra.id)
+    }
+    assert(ids.length,'gameRequired')
+    const templates=[...c.school,...c.holiday].filter(x=>x.id==='play'&&x.options.length)
+    if(a.regular)assert(templates.length,'EXPIRED')
+    if(extra)(c.games??=[]).push(extra)
+    if(a.regular)for(const row of templates){row.options=[...ids];row.gameSet=true}
+    if(target){
+     target.options=ids;target.gameSet=true
+     if(target.choice&&!ids.includes(target.choice)){
+      delete target.choice;delete target.customChoice
+     }
+    }
+    f.version++
+    break}
    case 'bedAlarm':
     same()
     assert(typeof a.enabled==='boolean')
@@ -474,7 +532,7 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
 export function childView(f,now){
  const {date,rows}=prepare(f,now)
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
+ return {child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date})=>({id,reward,state,date}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

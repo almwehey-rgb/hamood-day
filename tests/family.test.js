@@ -25,7 +25,8 @@ test('A03 A40 child cannot approve or see private parent fields',()=>{
 })
 test('A07 A08 A42 options are scoped and routine completion is separate',()=>{
  const {child,x,f}=fixture(now-3600000)
- assert.throws(()=>child({op:'choice',key:x.key,value:'car'}),/FORBIDDEN/)
+ child({op:'choice',key:x.key,value:'car'})
+ assert.throws(()=>child({op:'choice',key:x.key,value:'unlisted'}),/FORBIDDEN/)
  child({op:'choice',key:x.key,value:'blocks'})
  child({op:'profile',profile:{...f.profile,locale:'en',balance:50}})
  child({op:'done',key:x.key})
@@ -173,7 +174,7 @@ test('game picker on Now and My day changes the active game without resetting ti
  assert.equal(x.request,request)
  assert.equal(f.balance,0)
  assert.deepEqual([x.start,x.end,x.elapsed],[start,end,elapsed])
- assert.throws(()=>choose('car'),/FORBIDDEN/)
+ assert.throws(()=>choose('unlisted'),/FORBIDDEN/)
  assert.throws(()=>apply(f,{op:'choice',key:x.key,value:'ball'},'child','c',now,'after'),/EXPIRED/)
  assert.equal(x.choice,'art')
 })

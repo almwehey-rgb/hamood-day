@@ -4,10 +4,10 @@ import {designerPanel} from './designer.js'
 import {isBadge,isPicture,rewardIcon} from './badges.js'
 import {familyBox} from './box.js'
 import {weekly,greetingPanel,deviceSummary} from './companion.js'
-import {sideGoal,goalPoints,dayTiming,opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,sideTasks,choices,item,plus} from './model.js'
+import {sideGoal,goalPoints,dayTiming,opportunities,morningSteps,asSchedule,prepare,local,hm,minutes,icons,sideTasks,gameOptions,gameList,gameIcons,playTarget,item,plus} from './model.js'
 import {t,stars,lang} from './lang.js'
 import {icon,star} from './icons.js'
-import {activityStars,guestPanel,voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
+import {gameArt,activityStars,guestPanel,voiceTasks,stepIcon,btn,esc,art,player,emotion,txt,clock,title,header,tabs,langBtn,logo,installButton} from './ui.js'
 export const field=(k,value='',type='text',label=k,extra='')=>`<label>${t(label)}<input name="${k}" type="${type}" value="${esc(value)}" ${['email','time','number','date','password'].includes(type)?'dir="ltr"':'dir="auto"'} ${extra} required></label>`
 const box=(k,on,label)=>`<label class="checkline"><input name="${k}" type="checkbox" ${on?'checked':''}>${label}</label>`
 const select=(k,v,label,pairs)=>`<label>${t(label)}<select name="${k}">${pairs.map(([key,name])=>`<option value="${esc(key)}" ${v===key?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -25,6 +25,9 @@ const pane=(k,body)=>`<section class="panel"><h2>${t(k)}</h2>${body}</section>`
 export const edit={type:'school',date:null,config:null,version:null,rows:null}
 export function startEdit(f,date){
  edit.config=structuredClone(f.config);edit.version=f.version;edit.date=date
+ for(const row of [...edit.config.school,...edit.config.holiday])if(row.id==='play'){
+  row.options=gameOptions(row);row.gameSet=true
+ }
  loadDay(f)
 }
 export function loadDay(f){
@@ -36,19 +39,39 @@ const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" r
 const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')],['footballPS5','⚽ 🎮 '+t('footballPS5')]]:[]),...(reward&&isPicture(k)?[[k,t('rewardCustom')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰',...sideTasks.map(s=>s.emoji+' '+txt(s))][i]])])}
  ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
+function gameChecks(c,selected){
+ return `<div class="row game-tools">${btn('gameAll',t('gameAll'),'soft')}${btn('gameClear',t('gameClear'),'outline')}</div>
+ <div class="game-checks">${gameList(c).map(g=>`<label><input type="checkbox" name="play-${esc(g.id)}" ${selected.includes(g.id)?'checked':''}>${gameArt(g.icon)}<span>${txt(g)}</span></label>`).join('')}</div>`
+}
+const regularPlay=c=>[...c.school,...c.holiday].find(r=>r.id==='play'&&r.options.length)
+export function gameForm(f,date,rows,minute){
+ const c=f.config,slot=playTarget(rows,minute),regular=regularPlay(c)
+ if(!slot&&!regular)throw Error('EXPIRED')
+ const stock=gameList(c)
+ return form('gamePlan',`<p>${t(slot?'gameToday':'gameFuture')}</p>
+ <input type="hidden" name="date" value="${date}"><input type="hidden" name="slot" value="${esc(slot?.key||'')}">
+ <input type="hidden" name="version" value="${f.version}">
+ ${gameChecks(c,gameOptions(slot||regular))}
+ <details class="new-game"><summary>＋ ${t('gameNew')}</summary>
+ <label>${t('gameName')}<input name="name" maxlength="32" dir="auto" autocomplete="off"></label>
+ <p>${t('gameIcon')}</p>
+ <div class="game-icons">${gameIcons.map((id,i)=>`<label><input type="radio" name="gameIcon" value="${id}" aria-label="${stock[i]?.id===id?txt(stock[i]):t('gameRobot')}" ${id==='robot'?'checked':''}>${gameArt(id)}</label>`).join('')}</div>
+ <small>${t('gameSaveHint')}</small></details>
+ ${!slot?'<input type="hidden" name="regular" value="1">':regular?box('regular',false,t('gameRegular')):''}`)
+}
 export function rowForm(i){
  const c=edit.config,r=editing()[i]||item(crypto.randomUUID(),0,30,'ball','','')
  return form('row:'+i,`<div class="fields">${pair(r.ar,r.en)}${tm('start',r.start)}${tm('end',r.end)}${pic(r.icon)}
  ${select('mode',r.mode,'mode',[['fixed',t('fixed')],['duration',t('duration')]])}
  ${field('duration',r.duration||r.end-r.start,'number','mins','min="1"')}${field('remind',r.remind,'number','remind','min="0"')}
  ${select('goal',r.goal,'task',[['',t('noneGoal')],...c.goals.map(x=>[x.id,txt(x)])])}</div>
- <p>${t('options')}</p><div class="row">${Object.entries(choices).map(([k,v])=>box(k,r.options.includes(k),v[lang==='ar'?0:1])).join('')}</div>
+ <details class="row-games" ${r.options.length?'open':''}><summary>${t('options')}</summary>${gameChecks(c,gameOptions(r))}</details>
  ${box('pair',r.group,t('pair'))}
  ${r.id==='ready'?box('morning',!!r.morning,t('morningSteps'))+`<p>${t('morningStars')}</p>`:''}`,'reviewChanges')
 }
 export function saveRow(i,d){
  const rows=editing()
- rows[i]=item(rows[i]?.id||crypto.randomUUID(),minutes(d.start),minutes(d.end),d.icon,d.ar,d.en,{duration:+d.duration,mode:d.mode,goal:d.goal,remind:+d.remind,group:d.pair?'pair':'',options:Object.keys(choices).filter(k=>d[k])})
+ rows[i]=item(rows[i]?.id||crypto.randomUUID(),minutes(d.start),minutes(d.end),d.icon,d.ar,d.en,{duration:+d.duration,mode:d.mode,goal:d.goal,remind:+d.remind,group:d.pair?'pair':'',options:gameList(edit.config).map(g=>g.id).filter(k=>d['play-'+k]),gameSet:true})
  const saved=rows[i]
  if(saved.id==='ready')saved.morning=!!d.morning
  if(saved.id==='auto-nap'&&edit.type!=='exception'){
@@ -144,6 +167,7 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' '+l.amount+' · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong>${btn('giveStars','＋ '+t('giveStars'),'soft bonus-give')}</div><p>${t('home')} · ${current?title(current):t(f.published?'free':'empty')}</p><p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
+ ${f.published&&(playTarget(rows,minute)||regularPlay(c))?btn('gamePlan',gameArt('blocks')+t('gamePlan'),'soft game-launch'):''}
  ${bedtimeControl(f,date,s.me.clock24)}${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${f.published?startButton()+btn('flex',t('flex'),'soft'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
  ${moviePanel(f,true)}${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>{

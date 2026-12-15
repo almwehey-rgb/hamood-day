@@ -15,7 +15,8 @@ for(const action of ['feel','page:day','page:rewards','page:extrasTitle','profil
 }
 const config=defaults()
 for(const r of [...config.school,...config.holiday,...morningSteps])add(r.ar==='فطور وتجهيز'?'breakfast':r.id,r.ar)
-for(const [id,[label]]of Object.entries(choices))add(id,label)
+for(const [id,[label]]of Object.entries(choices))if(Object.hasOwn(clips,id))add(id,label)
+add('art','رسم')
 const names={
  ready:'أجهّز نفسي',next:'بعدين',now:'الحين',emptyVoice:'ما عندك مهام الحين',morning:'خطوات الصباح|اضغط على كل خطوة تخلّصها',review:'خل ماما أو بابا يشوفونها',waiting:'بانتظار الأهل|وصل، خلّ أحد من أهلك يشوف',earned:'كسبت نجمة',again:'أحاول مرة ثانية',nap:'قيلولة',ps5:'وقت السوني|سوني|وقت السوني نص ساعة|بلايستيشن|PS5',free:'لعب حر',rest:'وقت الراحة',endDay:'خلص جدول اليوم',empty:'ما فيه جدول للحين',start:'ابدأ',stop:'توقّف',resume:'نكمل',swap:'نبدّل الترتيب',football:'وقت الكورة',warmup:'أبني بالمكعبات',
  racers:'سباق السيارات',bricks:'تحدّي المكعبات',paintkit:'لوحة بالألوان',penalty:'تحدّي بلنتيات مع بابا',toys:'أختار لعبة نلعبها مع بعض',tent:'نسوي خيمة بالمخدات',treasure:'ندور على كنز بالبيت',cinema:'أختار فيلم العائلة',park:'نطلع الحديقة ونلعب',sony:'نلعب سوني|ألعب سوني',extraSony:'وقت زيادة على السوني|وقت سوني إضافي|سوني إضافي',choosePrize:'أبي هذي',request:'أطلبها',available:'تقدر تختارها الحين',left:'باقي لك',zero:'يلّا نجمع نجوم',myGoal:'مكافأتي|هدفي',

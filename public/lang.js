@@ -504,6 +504,20 @@ mins|المدة بالدقائق|Minutes
 remind|التنبيه قبل النهاية بالدقائق|Reminder minutes
 pair|نشاطان متتاليان بنفس المدة، يمكن تبديلهما|Allow swapping two equal adjacent slots
 options|بدائل اللعب|Play options
+gamePlan|ألعاب حمود|Play library
+gameAll|اختيار الكل|Select all
+gameClear|إلغاء الكل|Clear all
+gameToday|اختار الألعاب المتاحة اليوم. يقدر يبدّل بينها لين يخلص وقت اللعب.|Pick today’s games. Switching keeps the same end time.
+gameRegular|اعتمدها بعد لأيام المدرسة والعطلة|Also use these for school days and holidays
+gameFuture|هالاختيارات حق وقت اللعب بأيام المدرسة والعطلة الجاية.|These choices apply to future school days and holidays.
+gameNew|أضف لعبة من عندك|Add your own game
+gameName|اسم اللعبة|Game name
+gameIcon|اختار صورة للعبة|Pick a game picture
+gameRobot|روبوت|Robot
+gameSaved|انحفظت الألعاب|Games saved
+gameRequired|اختار لعبة وحدة على الأقل|Choose at least one game
+gameExists|اللعبة موجودة، اختارها من القائمة|That game is already in the list
+gameSaveHint|لما تحفظ، تنضاف اللعبة للقائمة وتقدر تختارها مرّة ثانية.|Saving adds the game to your library for next time.
 noneGoal|بدون هدف|No goal
 task|هدف التدريب|Training goal
 add|إضافة|Add

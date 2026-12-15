@@ -12,12 +12,12 @@ import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './m
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
 import {clearVoice,record,samples,playVoice} from './voice.js'
-import {canChooseGame,moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,remaining} from './model.js'
+import {gameNames,gameList,canChooseGame,moods,isConsole,consoleCue,apply,opportunities,todayTimes,prepare,local,hm,minutes,validate,checkRows,profile,colors,remaining} from './model.js'
 import {demo,runDemo} from './demo.js'
 import {lang,t,language,stars} from './lang.js'
 import {icon,star} from './icons.js'
 import {gameButtons,childPage,btn,esc,txt,art,emotion,player,timer,symbol,title,installButton} from './ui.js'
-import {adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
+import {gameForm,adultPage,authView,activation,form,field,edit,startEdit,applyNap,readTimings,editing,rowList,rowForm,saveRow,loadDay,trainForm} from './adult.js'
 const app=document.querySelector('#app'),modal=document.querySelector('dialog'),message=document.querySelector('#message')
 const query=new URLSearchParams(location.search),code=query.get('code')
 let installPrompt
@@ -156,7 +156,7 @@ function describeTap(el){
   if(op==='pick'&&v==='avatar')return say(['one','two','three','four','five'][avatarList().indexOf(+w)])
   if(op==='pick'&&v==='color')return say(['green','blue','red','purple'][+w])
   if(op==='wizard')return say(['avatar','color','number','language','voice','goal'][+v])
-  if(op==='choice')return say(v)
+  if(op==='choice')return speak(label)
   if(op==='target'||op==='request')return say(op==='target'?'choosePrize':'request',...narration(f().config.rewards.find(r=>r.id===v)?.ar||''))
   if(op==='done'&&today().current?.options.length&&!today().current.choice)return say('choices')
   if(op==='voiceLogin'||op==='auth'||op==='demoParent')return say('voiceLogin')
@@ -210,7 +210,7 @@ function syncVoices(s){
  const enabled=!s.demo&&s.hasArt
  const rows=Object.values(s.data.days||{}).flat().filter(r=>!r.id.startsWith('once-'))
  const labels=enabled&&s.role==='child'?[guestTask,...rows,...rows.map(r=>r.goal),...s.data.config.rewards,...s.data.orders.map(o=>o.reward)].map(r=>r?.ar):[]
- if(enabled&&s.role==='child'&&s.data.movie)labels.push(...movieCues)
+ if(enabled&&s.role==='child')labels.push(...gameNames(s.data,s.now),...(s.data.movie?movieCues:[]))
  useFamilyVoices(enabled?s.session:'',labels,title=>api({op:'narration',action:'listen',title,session:s.session}))
  if(!enabled||s.role!=='adult'){jobKey='';voiceState='';return}
  if(s.data.pauseSpeech){jobKey='';voiceState='speechOff';return}
@@ -533,6 +533,15 @@ async function click(action,slotKey){
   const el=modal.querySelector('.now-form')
   if(el.reportValidity())await act({...el.nowAction(),...el.sideAction(),startNow:true},'sideStarted')
   break}
+ case 'gamePlan':{
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  if(dirty){flash(t('flexDraft'));break}
+  pop('gamePlan',gameForm(f(),date,rows,today().minute))
+  modal.querySelector('form').dataset.rid=crypto.randomUUID()
+  break}
+ case 'gameAll':case 'gameClear':
+  for(const checkbox of modal.querySelectorAll('.game-checks input'))checkbox.checked=op==='gameAll'
+  break
  case 'giveStars':{
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty){flash(t('flexDraft'));break}
@@ -709,7 +718,7 @@ async function click(action,slotKey){
  case 'swap':await act({op:'swap',date,key:v});break
  case 'choices':
   if(!canChooseGame(x))throw Error('EXPIRED')
-  pop(x.choice?'changeGame':'choose',`<p>${t('same')}</p><div class="options">${gameButtons(x)}</div>`);break
+  pop(x.choice?'changeGame':'choose',`<p>${t('same')}</p><div class="game-buttons">${gameButtons(x,c)}</div>`);break
  case 'choice':
   if(!canChooseGame(x)||x.key!==slotKey){close();throw Error('EXPIRED')}
   if(x.choice===v){close();break}
@@ -780,6 +789,10 @@ async function submit(el){
   const id=movieId(d.url)
   if(!id)throw Error('movieInvalid')
   await act({op:'movieSet',id,name:d.name.trim(),revision:f().movieRevision||0});break}
+ case 'gamePlan':{
+  const ids=gameList(f().config).filter(g=>d['play-'+g.id]).map(g=>g.id)
+  await act({op,ids,date:d.date,slot:d.slot,version:+d.version,regular:!!d.regular,name:d.name.trim(),icon:d.gameIcon},'gameSaved',el.dataset.rid)
+  break}
  case 'bonus':await act({op,amount:+d.amount,reason:d.reason.trim()},'bonusAdded',el.dataset.rid);break
  case 'saveSide':await changeSide(el.sideAction());break
  case 'startNow':await act(el.nowAction(),'nowSaved');break
