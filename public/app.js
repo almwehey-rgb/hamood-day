@@ -1,3 +1,4 @@
+import {childSignal} from './live.js'
 import {checkBedtime,showBedtime,stopBedtime} from './bedtime.js'
 import {enableAudio} from './narrator.js'
 import {estimatePanel,setupEstimate} from './estimator.js'
@@ -177,6 +178,7 @@ function describeTap(el){
  speak(label)
 }
 function render(values){
+ updateSignal()
  document.documentElement.style.removeProperty('--profile-photo')
  if(mode){document.documentElement.classList.remove('personal');app.innerHTML=authView(mode,values);return}
  appearance()
@@ -248,11 +250,12 @@ function load(s,refresh=false){
   if(location.search.includes('tasks=voice'))history.replaceState(null,'','/')
  }
  state=s;mode=s.role==='setup'?'create':''
+ updateSignal()
  if(mode){render();return}
  base=s.now-performance.now()
  language(s.role==='child'?s.data.profile.locale:s.me.locale)
  syncVoices(s)
- if(!s.demo)put('cache',s.role==='child'?s:null)
+ if(!s.demo)put('cache',s.role==='child'?{...s,live:undefined}:null)
  if(s.demo)put('demo',{...s,saved:Date.now()})
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute||s.greetings?.map(g=>g.id).join()!==before.greetings?.map(g=>g.id).join())render()
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
@@ -342,7 +345,7 @@ async function act(action,msg='saved',rid=crypto.randomUUID()){
    if(['choice','done','handoff','feel'].includes(action.op))apply(f(),action,'child',state.session,now(),rid)
    put('queue',[...queued(),body]);offline=true
    if(action.op==='profile'){f().profile=action.profile;language(action.profile.locale)}
-   put('cache',state);close();render();flash(t('queued'));return
+   put('cache',{...state,live:undefined});close();render();flash(t('queued'));return
   }
   close();dirty=false;await sync()
  }
@@ -670,7 +673,7 @@ async function click(action){
    const task=state.voices.find(item=>item.id===v)
    if(!task)throw Error('EXPIRED')
    put('queue',[...queued(),{...body,rid:crypto.randomUUID()}])
-   task.status='pending';offline=true;put('cache',state);render();flash(t('queued'));break
+   task.status='pending';offline=true;put('cache',{...state,live:undefined});render();flash(t('queued'));break
   }
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}${installButton()}`);else{mode='login';render()}break
@@ -898,20 +901,42 @@ setInterval(()=>{
  }
 },1000)
 function canRefresh(){return !state?.demo&&!busy&&!mode&&!modal.open&&!document.hidden}
-function refresh(){if(canRefresh())sync(true)}
+let signalTimer,needsRead=false,lastSignal=0
+const live=childSignal(probe=>{
+ if(!probe)needsRead=true
+ clearTimeout(signalTimer)
+ signalTimer=setTimeout(readSignal,Math.max(0,lastSignal+250-performance.now()))
+})
+function updateSignal(){
+ const config=state?.role==='child'&&!state.demo&&!mode&&!document.hidden&&navigator.onLine!==false?state.live:null
+ live.update(config)
+ if(!config){clearTimeout(signalTimer);needsRead=false}
+}
+function readSignal(){
+ if(!state?.live||state.role!=='child'||state.demo||mode||document.hidden||modal.open)return
+ if(busy||updating){signalTimer=setTimeout(readSignal,100);return}
+ const probe=!needsRead&&!queued().length&&!offline
+ needsRead=false;lastSignal=performance.now()
+ sync(true,probe)
+}
+function refresh(){
+ updateSignal()
+ if(canRefresh())sync(true)
+}
 // Full sync also handles scheduled greetings, last-seen updates and offline recovery.
 let ticks=0
 setInterval(()=>{
  ticks=(ticks+1)%6
  if(!ticks)return refresh()
- if(!canRefresh()||updating||offline||state?.role!=='child'||!state.data?.published||queued().length)return
- const {date,minute}=today()
- if(minute<dayTiming(f(),date).bed)sync(true,true)
+ if(!canRefresh()||updating||offline||state?.role!=='child'||queued().length||live.ready())return
+ sync(true,true)
 },2000)
 modal.addEventListener('close',()=>{
  if(state?.role==='child'&&!busy)refresh()
 })
 window.addEventListener('storage',e=>{if(e.key==='day.switch'&&!state?.demo)location.reload()})
+window.addEventListener('offline',updateSignal)
+window.addEventListener('pagehide',()=>live.update(null))
 window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if('serviceWorker'in navigator){

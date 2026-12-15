@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import cryptoNode from 'node:crypto'
 import test from 'node:test'
 import {apply,childView,dayTiming,family,nowPlan,prepare,sideTasks,sideEstimate} from '../public/model.js'
 import {titles} from '../lib/narration.js'
@@ -254,7 +255,7 @@ test('quick checks use the session cookie and only a changed revision returns a 
  const env={...process.env},savedFetch=global.fetch
  try{
   process.env.SUPABASE_URL='https://mock.invalid'
-  process.env.SUPABASE_PUBLISHABLE_KEY='test'
+  process.env.SUPABASE_PUBLISHABLE_KEY='sb_publishable_test'
   process.env.HAMOOD_SERVER_KEY='b'.repeat(64)
   delete process.env.VERCEL
   const handler=(await import('../api/day.js?revision-test')).default
@@ -280,6 +281,9 @@ test('quick checks use the session cookie and only a changed revision returns a 
   assert.deepEqual(calls,['hamood_child_current'])
   const fresh=await read({knownRev:7})
   assert.equal(fresh.role,'child')
+  const digest=x=>cryptoNode.createHash('sha256').update(x).digest('hex')
+  assert.deepEqual(fresh.live,{key:'sb_publishable_test',channel:'hd-'+digest('hamood-live-v1:'+digest('test')+':child-session')})
+  assert.ok(!JSON.stringify(fresh).includes(digest('test')))
   assert.equal(fresh.data.customSides,undefined)
   assert.ok(calls.includes('hamood_companion'))
   assert.equal((await read({knownRev:8,session:'other'})).role,'child')

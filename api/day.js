@@ -254,7 +254,11 @@ export default async function handler(req,res){
     prepare(data,now)
     if(JSON.stringify(data)!==before){await rpc('prepare',{rev,data});state.rev++}
     const hasArt=!!data.artKey,hasPhoto=!!data.photo;delete data.artKey;delete data.photo;delete data.lastMovieStart;delete data.movieHistory
-    if(role==='child')return send({...features,role,now,hasArt,hasPhoto,voices:state.voices,session:state.session,rev:state.rev,data:childView(data,now)})
+    if(role==='child'){
+     // Only send the publishable browser key. The opaque topic rotates with the child session.
+     const live=apiKey.startsWith('sb_publishable_')?{key:apiKey,channel:'hd-'+hash('hamood-live-v1:'+token+':'+state.session)}:undefined
+     return send({...features,role,now,hasArt,hasPhoto,voices:state.voices,session:state.session,rev:state.rev,data:childView(data,now),live})
+    }
     delete state.email
     return send({...state,...features,hasArt,hasPhoto,now})
    }
