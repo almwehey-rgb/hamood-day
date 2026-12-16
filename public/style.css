@@ -495,3 +495,33 @@ dialog:has(.night-book) h2{margin:0;font-size:19px}
  .passage{font-size:18px;line-height:1.7}
  .child .actions .night-link{min-height:37px;font-size:14px;padding:4px}
 }
+
+.mode-link{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;width:100%;background:var(--soft);color:var(--green);font-size:15px;padding:12px;margin-top:14px}
+.mode-status{display:block;color:var(--muted);margin-top:5px}
+.mode-list{display:grid;gap:6px}
+.calendar-settings label{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:45px;border:1px solid var(--border);padding:9px;border-radius:14px;font-size:16px}
+.calendar-settings label:has(:checked){color:var(--green);background:var(--soft);border-color:var(--green)}
+.calendar-settings label input{margin:0;flex:none;width:20px;height:20px;accent-color:var(--green)}
+.asa-note,.asa-settings{padding:12px;background:var(--soft);color:var(--green);border-radius:14px;font-size:14px}
+.asa-settings a,.asa-settings small{display:block;color:inherit;margin-block:8px}
+.asa-settings>div,.calendar-settings .flex-preview>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.asa-settings bdi{font-size:13px}
+.calendar-settings summary{font-size:16px;font-weight:600;cursor:pointer}
+.calendar-settings .flex-preview bdi{margin-inline-start:auto}
+
+.night-book .passage{white-space:pre-line;line-height:1.72;font-size:clamp(18px,2.8dvh,23px)}
+.story-links:not([hidden]),.story-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-block:10px}
+.story-links button{padding:6px;font-size:15px;line-height:1.4}
+.book-shelf{display:grid;gap:7px;margin-top:14px}
+.book-shelf button{justify-content:flex-start;text-align:start;font-size:16px}
+.story-values button{font-size:17px}
+@media(max-height:790px){
+ .night-book .story-sky{height:68px;margin-block:6px}
+ .night-book .story-sky b{font-size:42px}
+ .night-book h3{font-size:19px}
+ .night-book .passage{font-size:18px;padding-bottom:7px}
+}
+@media(max-height:690px){
+ .night-book .story-sky{display:none}
+ dialog:has(.night-book){padding:12px}
+}

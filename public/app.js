@@ -9,7 +9,8 @@ import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
-import {forecast,openBook} from './family-days.js'
+import {makeStory,values,variations} from './story-library.js'
+import {forecast,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
@@ -146,7 +147,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
- if(op==='story'||modal.querySelector('.night-book'))return
+ if(['story','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.book-shelf,.story-values'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
@@ -523,6 +524,10 @@ function watchMovie(confirmed){
  },12000)
  activeMovie={dispose,poll,playback}
 }
+function recentStories(){
+ const saved=get('stories')
+ return Array.isArray(saved)?saved.filter(n=>Number.isInteger(n)&&n>=0&&n<values.length*variations):[]
+}
 async function click(action,slotKey){
  const [op,v,w]=action.split(':')
  if(op==='installApp')return installApp()
@@ -598,9 +603,23 @@ async function click(action,slotKey){
   pop('sideRemove',`<p><b>${name}</b></p><p>${t('sideKeep')}</p><div class="row">${btn('removeSide:'+id+':'+version,t('removeRow'),'danger')}${btn('startNow',t('cancel'),'soft')}</div>`)
   break}
  case 'removeSide':await changeSide({op,id:v,version:+w});break
+ case 'calendarMode':
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  openModes(f(),date,pop,state.me.clock24);break
  case 'forecast':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   pop('forecast',forecast(f(),date,+v,state.me.clock24));break
+ case 'storyShelf':showLibrary(pop,recentStories());break
+ case 'newStory':storyMaker(pop);break
+ case 'book':openBook(pop,date,null,+v);break
+ case 'createdBook':openBook(pop,date,null,makeStory(+v));break
+ case 'makeStory':{
+  const prior=recentStories()
+  const choices=Array.from({length:variations},(_,i)=>+v*variations+i)
+  const unseen=choices.filter(n=>!prior.includes(n))
+  const n=unseen.length?unseen[Math.floor(Math.random()*unseen.length)]:prior.findLast(n=>choices.includes(n))
+  put('stories',[n,...prior.filter(id=>id!==n)].slice(0,12))
+  openBook(pop,date,null,makeStory(n));break}
  case 'story':
   hush()
   openBook(pop,v,w);break
@@ -853,6 +872,7 @@ async function submit(el){
  case 'bonus':await act({op,amount:+d.amount,reason:d.reason.trim()},'bonusAdded',el.dataset.rid);break
  case 'saveSide':await changeSide(el.sideAction());break
  case 'startNow':await act(el.nowAction(),'nowSaved');break
+ case 'calendarMode':await act(el.modeAction(),'modeSaved',el.dataset.rid);break
  case 'adjustTime':await act(el.timeAction(),'timeSaved',el.dataset.rid);break
  case 'flex':await act(el.flexAction(),'flexSaved');break
  case 'boxPlan':

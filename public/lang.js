@@ -261,6 +261,11 @@ weekBefore|الأسبوع السابق|Previous week
 weekAfter|الأسبوع الياي|Next week
 emptyDay|ما فيه أنشطة بهاليوم|No activities for this day
 bedStory|قصة قبل النوم|Bedtime story
+storyShelf|مكتبة القصص|Story library
+newStory|ولّد قصة|Create a story
+savedStories|آخر قصص ولّدتوها على هالجهاز|Recent stories on this device
+pickValue|شنو القيمة اللي تبيها بقصة حمّود الليلة؟|Pick a value for tonight’s story
+localStories|قصص لعمر ٥ و٦ سنوات، نركّبها من مشاهد مكتوبة على جهازك مجانًا.|Stories for ages 5–6, assembled on this device for free.
 storyBack|السابق|Previous
 storyNext|نكمل|Next
 storyEnd|تصبح على خير|Good night
@@ -531,6 +536,20 @@ history|سجل التعديلات|Activity log
 sync|آخر مزامنة|Last sync
 school|المدرسة|School
 holiday|العطلة|Holiday
+calendarMode|وضع العطلة|Holiday mode
+modeRegular|الجدول العادي|Regular week
+modeManual|عطلة لين أطفّيها|Holiday until I turn it off
+modeAsa|تلقائي حسب عطل ASA|Automatic on ASA holidays
+modeHint|اليدوي يشغّل جدول العطلة كل يوم. التلقائي يرجع للجدول العادي عقب الإجازة. أي يوم خصصت له جدول يظل مثل ما هو.|Manual uses the holiday routine every day. Automatic returns to the regular week after each break. Custom dates stay as planned.
+earlyWinter|عطلتنا بلشت من ١٦ ديسمبر ٢٠٢٦|Start our winter break on 16 December 2026
+asaInfo|تقويم ASA المنشور ٢٠٢٦–٢٠٢٧|Published ASA calendar 2026–27
+asaNote|المواعيد حسب النسخة المنشورة وتقدر المدرسة تغيّرها. العطل المبدئية ما تتفعّل تلقائيًا.|Dates may change. Tentative holidays are excluded from automatic scheduling.
+asaTentative|مبدئي، بدون تفعيل تلقائي|Tentative, no automatic switch
+modePlan|جدول العطلة المتوازن|Holiday routine
+modeKeep|أول تفعيل يضيف الأنشطة في الأوقات الفاضية بجدول العطلة. تقدر تعدّله من «الجدول» ثم «العطلة».|First activation adds activities in free holiday slots. You can edit them in Schedule, then Holiday.
+modeSaved|انحفظ وضع الجدول|Schedule mode saved
+modeCustom|جدول اليوم مخصّص ومحفوظ. التغيير يطبّق على الأيام العادية.|Today has a custom plan. Changes apply to other dates.
+noSportGap|ما فيه نص ساعة فاضية للرياضة. عدّل وقت في جدول العطلة.|No free half hour for sports. Adjust the holiday schedule.
 exception|يوم محدد|Specific date
 specific|التعديل يشمل المواعيد القادمة فقط|Changes affect future activities only
 weekdays|أيام المدرسة|School days

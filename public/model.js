@@ -1,5 +1,6 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
 import {isBadge,isPicture,rememberRewards,normal} from './badges.js'
+import {dayType} from './asa.js'
 import {taskEstimate} from './pricing.js'
 export const rewardIcons=['paintkit','bricks','penalty','treasure']
 export const bonusIcons=['tent','cinema','slide','robot','wheel','racers']
@@ -124,8 +125,8 @@ function occurrence(row,config,date){
  return {id:row.id,morning:!!row.morning,key:date+'_'+row.id,ar:row.ar,en:row.en,icon:row.icon,start:row.start,end:row.end,options:[...gameOptions(row)],gameSet:true,group:row.group,mode:row.mode,duration:row.mode==='duration'?row.duration:null,remind:row.remind,goal:goal?{ar:goal.ar,en:goal.en,id:goal.id}:null,state:'open',elapsed:0}
 }
 export function prepare(f,now){
- const c=f.config,{date,minute,weekday}=local(now,c.zone)
- if(f.published&&!f.days[date]&&c.week) f.days[date]=(f.exceptions[date]||c[c.week.includes(weekday)?'school':'holiday']).map(x=>occurrence(x,c,date))
+ const c=f.config,{date,minute}=local(now,c.zone)
+ if(f.published&&!f.days[date]&&c.week) f.days[date]=(f.exceptions[date]||c[dayType(f,date)]).map(x=>occurrence(x,c,date))
  if(f.feeling?.until<=now)delete f.feeling
  if(!f.profile.medals){
   const legacy=medalBook(f)
@@ -152,10 +153,10 @@ export function asSchedule(rows){
 }
 // A template can also retime upcoming activities, but only with explicit confirmation.
 export function todayTimes(f,config,now){
- const {date,minute,weekday}=local(now,f.config.zone)
- const rows=f.days[date],type=config.week.includes(weekday)?'school':'holiday'
+ const {date,minute}=local(now,f.config.zone)
+ const rows=f.days[date],type=dayType(f,date,config)
  if(!f.published||!rows||f.exceptions[date]||config.zone!==f.config.zone||
-    config.week.includes(weekday)!==f.config.week.includes(weekday))return null
+    type!==dayType(f,date))return null
  const changes=[]
  const updated=rows.map(x=>{
   const old=f.config[type].find(r=>r.id===x.id),next=config[type].find(r=>r.id===x.id)
@@ -328,6 +329,26 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  }else{
   assert(adult,'FORBIDDEN')
   switch(a.op){
+   case 'calendarMode':{
+    same()
+    assert(a.date===date,'EXPIRED')
+    assert(f.published&&['regular','manual','asa'].includes(a.mode)&&typeof a.early==='boolean')
+    const next={...f,calendarMode:a.mode,earlyWinter:a.mode==='asa'&&a.early}
+    const before=dayType(f,date),after=dayType(next,date)
+    const upgrade=!f.holidayPrepared&&a.mode!=='regular'
+    const config=upgrade?{...c,holiday:balancedHoliday(c)}:c
+    if(upgrade)checkRows(config.holiday,config)
+    if(!f.exceptions[date]&&(before!==after||upgrade&&after==='holiday')){
+     const updated=switchToday(rows,config[after],config,date,minute)
+     checkRows(asSchedule(updated),{...config,goals:updated.map(r=>r.goal).filter(Boolean)})
+     f.days[date]=updated
+    }
+    f.calendarMode=next.calendarMode
+    f.earlyWinter=next.earlyWinter
+    if(upgrade){f.config=config;f.holidayPrepared=true}
+    f.version++
+    prepare(f,now)
+    break}
    case 'publish':{
     same();validate(a.config);assert(a.confirm===true)
     if(a.today){
@@ -751,4 +772,50 @@ export function adjustTimePlan(f,a,now){
  const plan=checkedFlex(f,date,rows,updated,index,bed,fit)
  if(later.length)plan.timeBase={key:x.key,version:f.version+1,later}
  return plan
+}
+
+// Add a holiday morning once, retaining family edits on subsequent switches.
+export function balancedHoliday(config){
+ const rows=structuredClone(config.holiday)
+ const ready=rows.find(x=>x.id==='ready')
+ if(ready&&!ready.goal&&!ready.options.length&&!ready.group&&ready.mode==='fixed'&&config.school.some(x=>x.morning))ready.morning=true
+ const clear=(start,end)=>end<=config.bed&&!rows.some(x=>x.start<end&&start<x.end)
+ const add=x=>{
+  if(rows.length<40&&!rows.some(r=>r.id===x.id)&&clear(x.start,x.end))rows.push(x)
+ }
+ if(!rows.some(r=>r.id==='sport'||/رياضه|تمارين|exercise|sport/.test(normal(r.ar)))){
+  // Prefer 10am, then the closest free half hour after breakfast.
+  const first=ready?.end??480
+  const times=[600,first,...rows.map(r=>r.end)].filter(n=>n>=first&&clear(n,n+30))
+  const start=times.sort((a,b)=>Math.abs(a-600)-Math.abs(b-600))[0]
+  if(start!==undefined)add(item('sport',start,start+30,'ball','وقت الرياضة','Sports time',
+   {options:['ball','basketball','jump','bike'],gameSet:true}))
+ }
+ add(item('fruit',630,660,'food','سناك وماي','Snack and water'))
+ add(item('quiet',660,690,'blocks','وقت هادي وبازل','Quiet puzzle time'))
+ add(item('free-play',690,750,'toys','لعب حر','Free play'))
+ add(item('family-time',750,810,'tent','وقت مع الأهل','Family time'))
+ return rows.sort((a,b)=>a.start-b.start)
+}
+
+// Leave elapsed slots, stars, requests, chosen games and running timers intact.
+function switchToday(rows,template,config,date,minute){
+ const kept=rows.filter(r=>r.end<=minute||!movable(r)||r.badge!=null||r.boxTreat||r.instant)
+ const updated=[...kept]
+ for(const row of template){
+  if(row.end<=minute||kept.some(r=>r.id===row.id))continue
+  const start=Math.max(row.start,...kept.filter(r=>r.start<row.end).map(r=>r.end))
+  if(start>=row.end)continue
+  const slot=occurrence(row,config,date)
+  slot.start=start
+  slot.remind=Math.min(slot.remind,slot.end-start)
+  if(slot.mode==='duration')slot.duration=Math.min(slot.duration,slot.end-start)
+  updated.push(slot)
+ }
+ updated.sort((a,b)=>a.start-b.start)
+ const pair=updated.filter(r=>r.group==='pair')
+ if(pair.length&&(pair.length!==2||pair[0].end!==pair[1].start||pair[0].end-pair[0].start!==pair[1].end-pair[1].start)){
+  return updated.map(r=>r.group?{...r,group:''}:r)
+ }
+ return updated
 }

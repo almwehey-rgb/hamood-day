@@ -5,17 +5,17 @@ import {plus,item,childView} from '../public/model.js'
 import {childPage} from '../public/ui.js'
 import {adultPage} from '../public/adult.js'
 import {scheduleFor,forecast} from '../public/family-days.js'
-import {storyFor} from '../public/stories.js'
+import {bookOfDay as storyFor} from '../public/family-days.js'
 
-test('seven distinct written stories rotate on the local calendar, even across New Year',()=>{
- const week=Array.from({length:7},(_,i)=>storyFor(plus('2026-12-30',i)))
- assert.equal(new Set(week.map(x=>x[1])).size,7)
+test('ten distinct written stories rotate on the local calendar, even across New Year',()=>{
+ const week=Array.from({length:10},(_,i)=>storyFor(plus('2026-12-30',i)))
+ assert.equal(new Set(week.map(x=>x[1])).size,10)
  for(const [symbol,title,...pages] of week){
   assert.ok(symbol&&title)
-  assert.equal(pages.length,4)
-  assert.ok(pages.every(page=>page.length>60))
+  assert.ok(pages.length>=4)
+  assert.ok(pages.every(page=>page.length>35))
  }
- assert.deepEqual(storyFor('2026-12-30'),storyFor('2027-01-06'))
+ assert.deepEqual(storyFor('2026-12-30'),storyFor('2027-01-09'))
 })
 
 test('the parent gets upcoming days and the same story that the child sees during bedtime prep',()=>{

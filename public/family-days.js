@@ -1,11 +1,25 @@
-import {dayTiming,plus} from './model.js'
+import {calendarSource,dayType,earlyWinter,inRange,schoolBreak,schoolBreaks} from './asa.js'
+import {dayTiming,plus,balancedHoliday} from './model.js'
 import {btn,title,clock,art} from './ui.js'
 import {lang,t} from './lang.js'
 import {icon} from './icons.js'
-import {storyFor,bedtimeRow} from './stories.js'
+import {stories,bedtimeRow} from './stories.js'
+import {familyStories,values,variations,makeStory} from './story-library.js'
+
+const shelf=[...familyStories,...stories]
+export const bookOfDay=date=>shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
+const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}</div>`
+export function showLibrary(pop,recent){
+ const books=shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
+ const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
+ pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}</div>`)
+}
+export function storyMaker(pop){
+ pop('newStory',`<p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
+}
 
 export function familyLinks(date){
- const [symbol,name]=storyFor(date)
+ const [symbol,name]=bookOfDay(date)
  return `<div class="family-days">
   ${btn('forecast:1',icon('calendar',24)+t('forecast'),'soft')}
   ${btn('story:'+date,`<span aria-hidden="true">${symbol}</span><span>${t('bedStory')}<small lang="ar" dir="rtl">${name}</small></span>`,'night-link')}
@@ -14,8 +28,7 @@ export function familyLinks(date){
 
 // A preview must never create future occurrences or overwrite a date exception.
 export function scheduleFor(f,date){
- const weekday=new Date(date).getUTCDay()
- const type=f.exceptions[date]?'exception':f.config.week.includes(weekday)?'school':'holiday'
+ const type=f.exceptions[date]?'exception':dayType(f,date)
  const rows=f.days[date]??f.exceptions[date]??f.config[type]
  return {type,rows,bed:dayTiming(f,date).bed}
 }
@@ -23,6 +36,7 @@ export function scheduleFor(f,date){
 export function forecast(f,today,offset,h24){
  const date=plus(today,offset),first=offset-offset%7
  const {type,rows,bed}=scheduleFor(f,date)
+ const event=schoolBreak(date,f.earlyWinter)
  const fmt=(d,opt)=>new Intl.DateTimeFormat(lang==='ar'?'ar-KW-u-nu-latn':'en-US',{...opt,timeZone:'UTC'}).format(new Date(d))
  const full=d=>fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})
  const select=(n,label,extra='')=>btn('forecast:'+n,label,'',extra)
@@ -40,18 +54,20 @@ export function forecast(f,today,offset,h24){
   <div class="week-jump">${select(Math.max(0,first-7),t('weekBefore'),first?'':'disabled')}${select(0,t('today'))}${select(first+7,t('weekAfter'))}</div>
   <div class="week-dates">${days}</div>
   <div class="day-caption"><strong>${full(date)}</strong><small>${t(type)}</small></div>
+  ${event?`<div class="asa-note">${event===earlyWinter?'🌴':'ASA'} · ${event[lang]}${event.tentative?' · '+t('asaTentative'):''}</div>`:''}
   ${rows.map(line).join('')||`<p>${t('emptyDay')}</p>`}
   <div class="today-row">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed,h24)}</bdi></div>
  </section>`
 }
 
-export function openBook(pop,date,back){
- const [symbol,name,...pages]=storyFor(date)
+export function openBook(pop,date,back,pick){
+ const [symbol,name,...pages]=pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick
  let index=0
  const done=back==null?'closeModal':'forecast:'+back
  pop('bedStory',`<article class="night-book">
   <div class="story-sky" aria-hidden="true"><span>✧</span><i>✦</i><b>${symbol}</b><i>✧</i><span>✦</span></div>
   <h3 lang="ar" dir="rtl">${name}</h3>
+  ${bookLinks()}
   <div class="passage" lang="ar" dir="rtl" aria-live="polite"></div>
   <div class="book-turn">
    <button type="button" class="soft" data-turn="-1">${t('storyBack')}</button>
@@ -68,6 +84,10 @@ export function openBook(pop,date,back){
   find('[data-turn="-1"]').disabled=index===0
   find('[data-turn="1"]').hidden=index===pages.length-1
   find('.book-finish').hidden=index!==pages.length-1
+  const links=find('.story-links')
+  if(index===pages.length-1)find('.book-turn').after(links)
+  else find('h3').after(links)
+  links.hidden=index!==0&&index!==pages.length-1
  }
  book.onclick=e=>{
   const turn=e.target.closest('[data-turn]')
@@ -77,4 +97,38 @@ export function openBook(pop,date,back){
   book.closest('dialog').scrollTop=0
  }
  show()
+}
+
+const modes={regular:'modeRegular',manual:'modeManual',asa:'modeAsa'}
+export function modeButton(f,date){
+ const type=scheduleFor(f,date).type
+ return btn('calendarMode',`<span>🌴 ${t('calendarMode')}</span><b>${t(modes[f.calendarMode||'regular'])}</b>${icon('edit',18)}`,'mode-link','aria-haspopup="dialog"')+
+  `<small class="mode-status">${t('today')} · ${t(type)}</small>`
+}
+
+export function openModes(f,date,pop,h24){
+ const mode=f.calendarMode||'regular'
+ const plan=f.holidayPrepared?f.config.holiday:balancedHoliday(f.config)
+ const early=inRange(date,earlyWinter)
+ const labels=Object.entries(modes).map(([key,value])=>`<label><input type="radio" name="mode" value="${key}" ${key===mode?'checked':''} required>${t(value)}</label>`).join('')
+ const dates=schoolBreaks.filter(r=>r.end>=date).map(r=>`<div><span>${r[lang]}</span><bdi dir="ltr">${r.start}${r.start===r.end?'':' – '+r.end}</bdi></div>`).join('')
+ const sport=plan.find(r=>r.id==='sport')
+ pop('calendarMode',`<form data-form="calendarMode" class="calendar-settings flex-form">
+  <div class="mode-list">${labels}</div>
+  <div class="asa-settings">
+   ${early?`<label><input type="checkbox" name="early" ${mode!=='asa'||f.earlyWinter?'checked':''}>${t('earlyWinter')}</label>`:''}
+   <a href="${calendarSource}" target="_blank" rel="noopener noreferrer">${t('asaInfo')} ↗</a>
+   <small>${t('asaNote')}</small>${dates}</div>
+  <small>${t(f.exceptions[date]?'modeCustom':'modeHint')}</small>
+  ${sport?`<strong>⚽ ${title(sport)} · <bdi dir="ltr">${clock(sport.start,h24)} – ${clock(sport.end,h24)}</bdi></strong>`:plan.some(r=>/رياض|تمارين/.test(r.ar))?'':'<small>'+t('noSportGap')+'</small>'}
+  <details class="flex-preview"><summary>${t('modePlan')}</summary>
+   ${plan.map(x=>`<div><span>${art(x.icon)}${title(x)}</span><bdi dir="ltr">${clock(x.start,h24)} – ${clock(x.end,h24)}</bdi></div>`).join('')}</details>
+  ${!f.holidayPrepared?'<small>'+t('modeKeep')+'</small>':''}
+  <div class="flex-save">${btn('closeModal',t('cancel'),'soft')}<button class="primary" type="submit">${t('save')}</button></div>
+ </form>`)
+ const form=document.querySelector('.calendar-settings')
+ form.dataset.rid=crypto.randomUUID()
+ form.modeAction=()=>({op:'calendarMode',version:f.version,date,mode:form.elements.mode.value,early:!!form.elements.early?.checked})
+ form.onchange=()=>{form.querySelector('.asa-settings').hidden=form.elements.mode.value!=='asa'}
+ form.onchange()
 }

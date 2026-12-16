@@ -1,4 +1,5 @@
-import {familyLinks} from './family-days.js'
+import {dayType} from './asa.js'
+import {familyLinks,modeButton} from './family-days.js'
 import {currentTimeCard} from './today.js'
 import {moviePanel} from './movie.js'
 import {estimatePanel} from './estimator.js'
@@ -34,7 +35,7 @@ export function startEdit(f,date){
 }
 export function loadDay(f){
  const d=edit.date
- edit.rows=structuredClone(f.days[d]?asSchedule(f.days[d]):f.exceptions[d]||edit.config[edit.config.week.includes(new Date(d).getUTCDay())?'school':'holiday'])
+ edit.rows=structuredClone(f.days[d]?asSchedule(f.days[d]):f.exceptions[d]||edit.config[dayType(f,d,edit.config)])
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
@@ -177,7 +178,7 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' <bdi dir="ltr">'+l.amount+'</bdi> · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong><div class="star-actions">${btn('giveStars','＋ '+t('giveStars'),'soft')}${btn('deduct','− '+t('deduct'),'danger',f.balance?'':'disabled')}</div></div>
- ${f.published?familyLinks(date):''}
+ ${f.published?modeButton(f,date)+familyLinks(date):''}
  ${rewardRequests?`<section class="reward-requests"><h3>${t('rewardRequests')}</h3>${rewardRequests}</section>`:''}
  ${current?currentTimeCard(current,minute,dayTiming(f,date).bed,s.me.clock24):`<p>${t('home')} · ${t(f.published?'free':'empty')}</p>`}<p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
  ${f.published&&(playTarget(rows,minute)||regularPlay(c))?btn('gamePlan',gameArt('blocks')+t('gamePlan'),'soft game-launch'):''}
