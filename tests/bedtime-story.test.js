@@ -6,6 +6,10 @@ import {childView,family} from '../public/model.js'
 const now=Date.parse('2026-12-16T09:00:00Z')
 const book={title:'حَمّود والضوء',pages:Array.from({length:9},(_,i)=>'قال فلفول لحمّود يا هلا '+i)}
 const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(b)}]}]})
+function withCatalog(generate,models=['gpt-5.4-mini']){
+ return async (url,init)=>url==='https://api.openai.com/v1/models'
+  ?Response.json({data:models.map(id=>({id}))}):generate(url,init)
+}
 function setup(){
  const state={data:family('Private','KidName'),owner:true,role:'adult',rev:8,session:'test'}
  state.data.published=true
@@ -22,7 +26,7 @@ function setup(){
   requests.push({url,data:JSON.parse(init.body)})
   return Response.json(complete(book))
  }
- return {state,body,key:'fake',rpc,request,now,production:true,requests,calls}
+ return {state,body,key:'fake',rpc,request:withCatalog(request),now,production:true,requests,calls}
 }
 test('no external calls from children, nonowners, demo, expired grants, unconfirmed billing or over-limit accounts',async()=>{
  for(const change of [{role:'child'},{owner:false},{demo:true},{session:'other'}]){
@@ -58,6 +62,8 @@ test('one fixed-value call saves to the parents only and tolerates simultaneous 
  assert.equal(a.requests.length,1)
  const [{url,data}]=a.requests
  assert.equal(data.store,false)
+ assert.equal(data.model,'gpt-5.4-mini')
+ assert.equal(data.reasoning,undefined)
  assert.equal(url,'https://api.openai.com/v1/responses')
  assert.doesNotMatch(JSON.stringify(data),/Private|KidName/)
  assert.equal(a.state.data.note,'new')
@@ -76,11 +82,11 @@ test('no regeneration for duplicate claims, failed balance or uncertain delivery
  assert.equal(a.requests.length,0)
  let sent=0
  const request=async()=>{sent++;return Response.json({error:{code:'credit_balance_exhausted'}},{status:429})}
- assert.equal((await generateStory({...a,request})).reason,'storyPaused')
+ assert.equal((await generateStory({...a,request:withCatalog(request)})).reason,'storyPaused')
  assert.equal(a.state.data.storyQuota.paused,true)
  assert.equal(sent,1)
  const b=setup()
- assert.equal((await generateStory({...b,request:async()=>{sent++;throw Error('timeout')}})).reason,'storyFailed')
+ assert.equal((await generateStory({...b,request:withCatalog(async()=>{sent++;throw Error('timeout')})})).reason,'storyFailed')
  assert.equal(sent,2)
 })
 test('incomplete, malformed or unsafe HTML is never displayed as a book',()=>{
@@ -98,4 +104,16 @@ test('Arabic titles with kashida or the hero named only in the text keep all pag
  b.output[0].content.push({type:'refusal'})
  assert.equal(parseStory(b),null)
  assert.equal(parseStory(complete({...book,title:'قصة',pages:book.pages.map((_,i)=>'سلام '+i)})),null)
+})
+
+test('check project model access before reserving or sending any story',async()=>{
+ const a=setup()
+ const request=withCatalog(a.request,['audio-only','other-model'])
+ assert.equal((await generateStory({...a,request})).reason,'storyAccess')
+ assert.deepEqual(a.calls,[])
+ assert.equal(a.requests.length,0)
+ const available=withCatalog(a.request,['gpt-4.1-mini'])
+ assert.equal((await generateStory({...a,request:available})).saved,true)
+ assert.equal(a.requests.length,1)
+ assert.equal(a.requests[0].data.model,'gpt-4.1-mini')
 })
