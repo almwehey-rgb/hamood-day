@@ -89,3 +89,13 @@ test('incomplete, malformed or unsafe HTML is never displayed as a book',()=>{
  assert.equal(parseStory(complete({...book,pages:['واحد']})),null)
  assert.equal(parseStory(complete({...book,pages:[...book.pages,'https://example.com/قصة']})),null)
 })
+
+test('Arabic titles with kashida or the hero named only in the text keep all pages',()=>{
+ const a=complete({...book,title:'حمّـود والليل'})
+ assert.equal(parseStory(a)[1],'حمّـود والليل')
+ const b=complete({...book,title:'سوق الفقاعات'})
+ assert.equal(parseStory(b)[1],'حمّود في سوق الفقاعات')
+ b.output[0].content.push({type:'refusal'})
+ assert.equal(parseStory(b),null)
+ assert.equal(parseStory(complete({...book,title:'قصة',pages:book.pages.map((_,i)=>'سلام '+i)})),null)
+})
