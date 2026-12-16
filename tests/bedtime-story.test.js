@@ -30,14 +30,14 @@ function setup(){
  }
  return {state,body,key:'fake',rpc,request:withCatalog(request),now,production:true,requests,calls}
 }
-test('no external calls from children, nonowners, demo, expired grants, unconfirmed billing or over-limit accounts',async()=>{
+test('no external calls from children, nonowners, demo, expired grants, unconfirmed billing or paused accounts',async()=>{
  for(const change of [{role:'child'},{owner:false},{demo:true},{session:'other'}]){
   const a=setup()
   Object.assign(a.state,change)
   await assert.rejects(generateStory(a),/FORBIDDEN/)
   assert.deepEqual(a.calls,[]);assert.deepEqual(a.requests,[])
  }
- for(const patch of [{now:grantEnd-20000},{production:false},{key:null},{quota:{paused:true}},{quota:{at:now}},{quota:{day:'2026-12-16',count:6}},{consent:false}]){
+ for(const patch of [{now:grantEnd-20000},{production:false},{key:null},{quota:{paused:true}},{consent:false}]){
   const a=setup()
   a.state.data.storyQuota=patch.quota
   a.body.grantOnly=patch.consent??true
@@ -74,13 +74,13 @@ test('one fixed-value call saves to the parents only and tolerates simultaneous 
  const child=childView(a.state.data,now)
  assert.equal(child.aiBooks,undefined)
  assert.equal(child.storyQuota,undefined)
- assert.equal((await generateStory({...a,now:now+60000})).reason,'storyLimit')
+ assert.equal((await generateStory({...a,now:now+60000})).reason,'storyDuplicate')
  assert.equal(a.requests.length,1)
 })
 test('no regeneration for duplicate claims, failed balance or uncertain delivery',async()=>{
  const a=setup()
  const duplicate=await generateStory({...a,rpc:async()=>({ok:true,duplicate:true})})
- assert.equal(duplicate.reason,'storyLimit')
+ assert.equal(duplicate.reason,'storyDuplicate')
  assert.equal(a.requests.length,0)
  let sent=0
  const request=async()=>{sent++;return Response.json({error:{code:'credit_balance_exhausted'}},{status:429})}
@@ -184,8 +184,41 @@ test('a rejected response does not retry, replace saved books or reuse a generat
  let sent=0
  const request=withCatalog(async()=>{sent++;return Response.json(complete({...book,own:null}))})
  assert.equal((await generateStory({...a,request})).reason,'storyFormat')
- assert.equal((await generateStory({...a,request,now:now+60000})).reason,'storyLimit')
+ assert.equal((await generateStory({...a,request,now:now+60000})).reason,'storyDuplicate')
  assert.equal(sent,1)
  assert.deepEqual(a.state.data.aiBooks,saved)
- assert.equal(a.state.data.storyQuota.count,1)
+ assert.equal(a.state.data.storyQuota.rid,a.body.rid)
+})
+
+test('new requests ignore old daily caps and cooldowns, even after failures',async()=>{
+ const a=setup()
+ a.state.data.storyQuota={day:'2026-12-16',count:6,at:now,scene:0,rid:crypto.randomUUID()}
+ const failed=withCatalog(async()=>Response.json(complete({...book,own:null})))
+ assert.equal((await generateStory({...a,request:failed})).reason,'storyFormat')
+ for(let i=0;i<8;i++){
+  a.body.rid=crypto.randomUUID()
+  assert.equal((await generateStory(a)).saved,true)
+  assert.equal((await generateStory(a)).reason,'storyDuplicate')
+ }
+ assert.equal(a.requests.length,8)
+ assert.equal(a.state.data.aiBooks.length,8)
+ assert.deepEqual(Object.keys(a.state.data.storyQuota).sort(),['rid','scene'])
+})
+
+test('credit exhaustion stops further requests, unlike ordinary provider throttling',async()=>{
+ for(const [status,error,paused] of [
+  [429,{type:'credit_balance_exhausted'},true],
+  [429,{code:'insufficient_quota'},true],
+  [402,{},true],
+  [429,{code:'rate_limit_exceeded'},false]
+ ]){
+  const a=setup()
+  const request=withCatalog(async()=>Response.json({error},{status}))
+  const first=await generateStory({...a,request})
+  assert.equal(first.reason,paused?'storyPaused':'storyRate')
+  a.body.rid=crypto.randomUUID()
+  const next=await generateStory(a)
+  assert.equal(paused?next.reason:next.saved,paused?'storyPaused':true)
+  assert.equal(a.requests.length,paused?0:1)
+ }
 })

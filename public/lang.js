@@ -289,13 +289,14 @@ storyTopicInvalid|اكتب موضوع قصير بدون رابط أو بيانا
 storyOpenAI|إنت تقرا وحمّود ينقّي ٣ مرات. نختار لك موضوع إذا تركته فاضي.|6 scenes with 3 decisions. Read together. Leave the topic blank for a surprise.
 localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
 storyPrivacy|نرسل الموضوع والسلوك وتعليمات السلسلة لـOpenAI بعد التأكيد. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the topic, behaviour and series instructions on confirmation. Omit personal data. The latest 12 stories appear at bedtime.
-storyBilling|بعد المنحة ممكن يُستخدم رصيد مدفوع. لا تولّد إذا عندك رصيد مشتَرى أو شحن تلقائي. نتوقف ١١ يناير ٢٠٢٧ للمراجعة.|OpenAI may use paid funds after the grant. Do not generate with paid credits or auto-recharge. Pauses on 11 Jan 2027 for review.
+storyBilling|ما فيه حد يومي للقصص. كل طلب يستهلك من الرصيد. لا تولّد إذا فعّلت الدفع أو الشحن التلقائي أو شريت رصيد. نتوقف ١١ يناير ٢٠٢٧ لمراجعة المنحة.|No daily story cap. Requests use credits. Do not generate with paid billing, purchased credits or auto-recharge. Pauses on 11 Jan 2027 for grant review.
 storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
 storyGo|ولّد قصة واحدة|Generate one story
 storyWait|قاعدين نكتب القصة، انتظر شوي…|Writing your story, please wait…
 storyChanged|تغيّرت بيانات اليوم قبل التوليد. تقدر تحاول مرة ثانية.|Your day changed before generation. You can try again.
-storyLimit|انتظر ٤٥ ثانية بين المحاولات. الحد ٦ محاولات باليوم.|Wait 45 seconds between attempts. Limit of 6 per day.
+storyDuplicate|هالطلب وصل من قبل. شيّك مكتبة القصص، ما أرسلناه مرّة ثانية.|This request was already received. Check the library. We did not send it again.
+storyRate|OpenAI طلب الانتظار شوي. جرّب بعدين، ما كرّرنا الطلب.|OpenAI is rate limiting requests. Try later. We did not retry.
 storyAccess|توليد OpenAI غير متاح لهالحساب.|OpenAI generation is unavailable for this account.
 storyPaused|التوليد متوقف لحين التحقق من رصيد الاشتراك.|Generation paused until subscription credit is verified.
 storyFailed|ما وصلتنا قصة كاملة. ما كرّرنا الطلب تلقائيًا.|No complete story arrived. We did not retry.
