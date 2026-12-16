@@ -178,7 +178,7 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' <bdi dir="ltr">'+l.amount+'</bdi> · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong><div class="star-actions">${btn('giveStars','＋ '+t('giveStars'),'soft')}${btn('deduct','− '+t('deduct'),'danger',f.balance?'':'disabled')}</div></div>
- ${f.published?modeButton(f,date)+familyLinks(date):''}
+ ${f.published?modeButton(f,date)+familyLinks(date,f):''}
  ${rewardRequests?`<section class="reward-requests"><h3>${t('rewardRequests')}</h3>${rewardRequests}</section>`:''}
  ${current?currentTimeCard(current,minute,dayTiming(f,date).bed,s.me.clock24):`<p>${t('home')} · ${t(f.published?'free':'empty')}</p>`}
  ${f.published?`<div class="activity-actions">${startButton()}${minute<dayTiming(f,date).bed?btn('playNow',art('ball')+t('playNow'),'soft'):''}</div>`:''}

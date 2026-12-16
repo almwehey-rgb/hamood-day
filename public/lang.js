@@ -267,6 +267,16 @@ weekBefore|الأسبوع السابق|Previous week
 weekAfter|الأسبوع الياي|Next week
 emptyDay|ما فيه أنشطة بهاليوم|No activities for this day
 bedStory|قصة قبل النوم|Bedtime story
+chooseStory|أنقّي قصتي|Pick a story
+pickTonight|حمّود، شنو قصتك الليلة؟|Hammoud, which story tonight?
+readTogether|نقّي قصة، وبابا أو ماما يقراها لك|Pick one for Mum or Dad to read
+myStory|قصتي الليلة|Tonight’s story
+hisStory|اختيار حمّود الليلة|Hammoud’s pick tonight
+switchStory|أغيّر قصتي|Change story
+moreStories|قصص ثانية|More stories
+hearTitle|اسمع العنوان|Hear the title
+storyOnDevice|القصة مفتوحة هني. ما قدرنا نوصل الاختيار لجهاز الأهل.|Read here. Could not sync your pick with the parents.
+storyTimeOnly|تقدر تنقّي قصتك وقت الاستعداد للنوم.|Pick your story when you get ready for bed.
 storyShelf|مكتبة القصص|Story library
 newStory|ولّد قصة|Create a story
 storyFamily|قصص الأسرة من OpenAI|Family stories from OpenAI

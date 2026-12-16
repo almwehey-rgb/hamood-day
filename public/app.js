@@ -10,7 +10,9 @@ import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
 import {makeStory,values,variations} from './story-library.js'
-import {forecast,openBook,openModes,showLibrary,storyMaker,storyConfirmation} from './family-days.js'
+import {bedtimeRow} from './stories.js'
+import {bedtimeBooks,tonight} from './bedtime-books.js'
+import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker,storyConfirmation} from './family-days.js'
 import {openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
@@ -147,7 +149,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
- if(['story','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.book-shelf,.story-values'))return
+ if(['story','pickStory','storyPage','hearTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.book-shelf,.story-values,.story-picker'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
@@ -528,6 +530,21 @@ function recentStories(){
  const saved=get('stories')
  return Array.isArray(saved)?saved.filter(n=>Number.isInteger(n)&&n>=0&&n<values.length*variations):[]
 }
+let offeredStory='',booksRequested=''
+function offerStory(){
+ if(modal.open||!f().published||!f().profile.ready||document.hidden||[...app.querySelectorAll('audio')].some(player=>!player.paused))return
+ const {current}=today()
+ if(!bedtimeRow(current)||current.storyId)return
+ const key=state.session+'|'+current.key
+ if(offeredStory===key)return
+ // A timer transition can happen before the next full sync returns the family books.
+ if(!state.demo&&!offline&&!f().bedtimeBooks){
+  if(booksRequested!==key&&!updating){booksRequested=key;refresh()}
+  return
+ }
+ offeredStory=key
+ pop('pickTonight',storyPicker(f()))
+}
 async function click(action,slotKey){
  const [op,v,w]=action.split(':')
  if(op==='installApp')return installApp()
@@ -628,9 +645,35 @@ async function click(action,slotKey){
   const n=unseen.length?unseen[Math.floor(Math.random()*unseen.length)]:prior.findLast(n=>choices.includes(n))
   put('stories',[n,...prior.filter(id=>id!==n)].slice(0,12))
   openBook(pop,date,null,makeStory(n));break}
- case 'story':
+ case 'hearTitle':{
+  const book=bedtimeBooks(f()).find(b=>b.id===v)
+  if(book&&bedtimeRow(x))speak(book.story[1],'ar')
+  break}
+ case 'pickStory':{
+  if(state.role!=='child'||!bedtimeRow(x))throw Error('storyTimeOnly')
+  const book=bedtimeBooks(f()).find(b=>b.id===v)
+  if(!book)throw Error('EXPIRED')
   hush()
-  openBook(pop,v,w);break
+  let synced=true
+  if(x.storyId!==v){
+   try{await act({op:'pickStory',key:x.key,id:v},null)}
+   catch(e){if(e.message!=='OFFLINE')throw e;synced=false}
+  }
+  if(state?.role!=='child'||mode)break
+  openBook(pop,date,null,book.story,true)
+  if(!synced)flash(t('storyOnDevice'))
+  break}
+ case 'storyPage':
+ case 'story':{
+  hush()
+  const selected=op==='story'&&v===date?tonight(f(),date):null
+  if(state.role==='child'){
+   if(!bedtimeRow(x))throw Error('storyTimeOnly')
+   offeredStory=state.session+'|'+x.key
+   if(selected)openBook(pop,date,null,selected.story,true)
+   else pop('pickTonight',storyPicker(f(),x.storyId,op==='storyPage'?+v:0))
+  }else openBook(pop,v,w,selected?.story)
+  break}
  case 'adjustTime':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   openAdjust(f(),now,pop,v,+w,state.me.clock24);break
@@ -1001,6 +1044,7 @@ setInterval(()=>{
  const {current,minute,rows}=today()
  checkBedtime(state,now())
  activityCue()
+ offerStory()
  const cue=consoleCue(rows,minute)
  if(cue&&f().profile.sound&&lastCue!==cue.row.key+cue.ended){
   lastCue=cue.row.key+cue.ended

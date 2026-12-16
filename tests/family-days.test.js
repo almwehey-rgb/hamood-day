@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {demo} from '../public/demo.js'
-import {plus,item,childView} from '../public/model.js'
+import {apply,prepare,plus,item,childView} from '../public/model.js'
 import {childPage} from '../public/ui.js'
 import {adultPage} from '../public/adult.js'
-import {scheduleFor,forecast} from '../public/family-days.js'
+import {bedtimeBooks,tonight} from '../public/bedtime-books.js'
+import {storyPicker,scheduleFor,forecast} from '../public/family-days.js'
 import {bookOfDay as storyFor} from '../public/family-days.js'
 
 test('ten distinct written stories rotate on the local calendar, even across New Year',()=>{
@@ -49,4 +50,52 @@ test('upcoming days show actual, special, school and holiday schedules in order 
  const dates=second.split('class="week-dates"')[1].split('</div>')[0]
  assert.deepEqual([...dates.matchAll(/data-do="forecast:(\d+)"/g)].map(m=>+m[1]),[7,8,9,10,11,12,13])
  assert.deepEqual(f,original)
+})
+
+test('the actual sleep preparation window exposes family stories, without billing or generation controls',()=>{
+ const s=demo(),f=s.data,now=Date.parse('2026-12-14T15:35:00Z')
+ const {date,current}=prepare(f,now)
+ f.aiBooks=[{id:'saved-1',story:['🌙','حمّود وسباق السلاحف','صفحة أولى'],privateNote:'never shared'}]
+ f.storyQuota={paused:true}
+ const view=childView(f,now)
+ assert.equal(view.aiBooks,undefined)
+ assert.equal(view.storyQuota,undefined)
+ assert.equal(view.bedtimeBooks[0].privateNote,undefined)
+ assert.deepEqual(bedtimeBooks(view)[0].story,f.aiBooks[0].story)
+ const choices=storyPicker(view)
+ assert.match(choices,/🐢/)
+ assert.match(choices,/حمّود وسباق السلاحف/)
+ assert.match(choices,/hearTitle:saved-1/)
+ assert.doesNotMatch(choices,/newStory|createStory|askStory/)
+ assert.equal((choices.match(/class="pick-cover"/g)||[]).length,4)
+ assert.match(storyPicker(view,null,2),/classic-9/)
+ const before=Date.parse('2026-12-14T15:29:00Z')
+ const after=Date.parse('2026-12-14T16:30:00Z')
+ for(const time of [before,after]){
+  const data=childView(f,time)
+  assert.equal(data.bedtimeBooks,undefined)
+  assert.doesNotMatch(childPage({...s,data},'day',time),/data-do="story:/)
+ }
+ const pick=(id,time=now,key=current.key)=>apply(f,{op:'pickStory',id,key},'child','test',time,'test')
+ assert.throws(()=>pick('saved-1',before),/EXPIRED/)
+ assert.throws(()=>pick('saved-1',after),/EXPIRED/)
+ assert.throws(()=>pick('saved-1',before,prepare(f,before).current.key),/EXPIRED/)
+ assert.throws(()=>pick('other-family'),/INVALID/)
+ const old=[f.balance,current.state,f.version]
+ pick('saved-1')
+ assert.equal(tonight(f,date).story[1],f.aiBooks[0].story[1])
+ assert.match(adultPage({...s,role:'adult'},'dashboard',now),/اختيار حمّود الليلة.*حمّود وسباق السلاحف/)
+ pick('classic-0')
+ assert.equal(tonight(f,date).story[1],'حمّود وفلفول والعملاق الغريب')
+ assert.deepEqual([f.balance,current.state,f.version],old)
+ assert.equal(tonight(f,plus(date,1)),undefined)
+})
+test('a modified bedtime follows its schedule, not a fixed time',()=>{
+ const {data:f}=demo()
+ const time=Date.parse('2026-12-14T15:35:00Z')
+ const {current}=prepare(f,time)
+ current.start+=15
+ f.aiBooks=[]
+ assert.equal(childView(f,time).bedtimeBooks,undefined)
+ assert.deepEqual(childView(f,time+15*60000).bedtimeBooks,[])
 })

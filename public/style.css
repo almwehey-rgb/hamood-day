@@ -550,3 +550,37 @@ dialog:has(.night-book) h2{margin:0;font-size:19px}
 .now-form .flex-preview details>div>span{display:flex;align-items:center;gap:6px}
 .now-form .flex-preview details bdi{margin-inline-start:auto}
 .now-form .flex-preview .flex-selected{font-size:15px;font-weight:600}
+
+/* Bedtime choices stay on a single screen, four books at a time. */
+dialog:has(.story-picker){
+ width:min(94vw,630px);padding:clamp(12px,2.5dvh,22px);max-height:96dvh;
+ color:#fff7dc;background:radial-gradient(ellipse at 0 0,#40497d,transparent 70%),#20284c
+}
+dialog:has(.story-picker) h2{font-size:clamp(18px,3.3dvh,25px);margin:0}
+.story-picker p{text-align:center;margin:4px 0 14px;font-size:clamp(14px,2.4dvh,19px);color:#f8ebc7}
+.cover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.story-tile{display:grid;position:relative;grid-template-rows:1fr auto;border-radius:22px;background:#fff3d4;overflow:hidden;color:#272d51}
+.story-tile:nth-child(2){background:#e2f6e9}
+.story-tile:nth-child(3){background:#ffe5da}
+.story-tile:nth-child(4){background:#e0ecff}
+.story-tile.chosen{box-shadow:inset 0 0 0 4px #f6b43d}
+.story-tile .pick-cover{display:flex;flex-direction:column;gap:5px;color:inherit;padding:10px 7px 5px;background:transparent;line-height:1.45;font-size:clamp(15px,2.5dvh,19px)}
+.pick-cover span{font-size:clamp(40px,9dvh,76px);line-height:1.1;filter:drop-shadow(0 4px 4px #20254926)}
+.story-tile .listen-cover{justify-self:center;color:#303b69;background:#ffffffba;min-height:44px;width:64px;margin-bottom:6px;padding:0}
+.turn-covers{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:14px;margin-top:12px}
+.turn-covers button{min-height:44px;font-size:16px;padding:5px}
+.turn-covers .primary{background:#ffe5a8;color:#232b53}
+.story-links.child-book-links:not([hidden]){grid-template-columns:1fr}
+@media(max-height:620px){
+ dialog:has(.story-picker){padding:9px 14px;width:min(96vw,780px)}
+ .story-picker p{display:none}
+ .cover-grid{margin-top:6px;gap:6px}
+ .story-tile .pick-cover{flex-direction:row;font-size:14px;padding:5px}
+ .story-tile .listen-cover{margin-bottom:3px}
+ .pick-cover span{font-size:35px}
+ .turn-covers{margin-top:6px}
+}
+@media(min-aspect-ratio:3/2) and (max-height:620px){
+ .cover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .story-tile .pick-cover{flex-direction:column}
+}

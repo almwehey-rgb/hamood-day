@@ -1,5 +1,7 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
 import {isBadge,isPicture,rememberRewards,normal} from './badges.js'
+import {bedtimeRow} from './stories.js'
+import {bedtimeBooks} from './bedtime-books.js'
 import {dayType} from './asa.js'
 import {taskEstimate} from './pricing.js'
 export const rewardIcons=['paintkit','bricks','penalty','treasure']
@@ -264,6 +266,12 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
   if(medals)f.profile.medals=medals
  }else if(child){
   switch(a.op){
+   case 'pickStory':{
+    const row=active()
+    assert(f.published&&bedtimeRow(row),'EXPIRED')
+    assert(typeof a.id==='string'&&bedtimeBooks(f).some(book=>book.id===a.id),'INVALID')
+    row.storyId=a.id
+    break}
    case 'surprise':
     assert(date===a.date,'EXPIRED')
     awardBadge(f,rows,date,boxSeed)
@@ -561,9 +569,11 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
  return x
 }
 export function childView(f,now){
- const {date,rows}=prepare(f,now)
+ const {date,rows,current}=prepare(f,now)
+ // Only share the readable books during the actual bedtime preparation slot.
+ const books=f.published&&bedtimeRow(current)?{bedtimeBooks:(f.aiBooks||[]).map(({id,story})=>({id,story}))}:{}
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved})=>({id,reward,state,date,paidBalance,approved}))}
+ return {...books,child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved})=>({id,reward,state,date,paidBalance,approved}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.
