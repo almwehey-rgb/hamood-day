@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "functions": {"api/day.js":{"maxDuration":120,"includeFiles":["sealed/*.bin","public/sports-day.png"]}},
+  "functions": {"api/day.js":{"maxDuration":120,"includeFiles":"{sealed/*.bin,public/sports-day.png}"}},
   "outputDirectory": "public",
   "regions": [
     "sin1"
