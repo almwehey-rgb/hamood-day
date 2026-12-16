@@ -547,7 +547,7 @@ let offeredStory='',booksRequested=''
 function offerStory(){
  if(modal.open||!f().published||!f().profile.ready||document.hidden||[...app.querySelectorAll('audio')].some(player=>!player.paused))return
  const {current}=today()
- if(!bedtimeRow(current)||current.storyId)return
+ if(!bedtimeRow(current)||tonight(f(),today().date))return
  const key=state.session+'|'+current.key
  if(offeredStory===key)return
  // A timer transition can happen before the next full sync returns the family books.
@@ -555,6 +555,7 @@ function offerStory(){
   if(booksRequested!==key&&!updating){booksRequested=key;refresh()}
   return
  }
+ if(!bedtimeBooks(f()).length)return
  offeredStory=key
  pop('pickTonight',storyPicker(f()))
 }
@@ -695,7 +696,8 @@ async function click(action,slotKey){
    offeredStory=state.session+'|'+x.key
    if(selected)openBook(pop,date,null,selected.story,true)
    else pop('pickTonight',storyPicker(f(),x.storyId,op==='storyPage'?+v:0))
-  }else openBook(pop,v,w,selected?.story)
+  }else if(selected)openBook(pop,v,w,selected.story)
+  else showLibrary(pop,recentStories(),f().aiBooks)
   break}
  case 'adjustTime':
   if(state.role!=='adult')throw Error('FORBIDDEN')

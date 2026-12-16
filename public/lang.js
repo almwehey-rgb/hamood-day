@@ -278,6 +278,7 @@ moreStories|قصص ثانية|More stories
 hearTitle|اسمع العنوان|Hear the title
 storyOnDevice|القصة مفتوحة هني. ما قدرنا نوصل الاختيار لجهاز الأهل.|Read here. Could not sync your pick with the parents.
 storyTimeOnly|تقدر تنقّي قصتك وقت الاستعداد للنوم.|Pick your story when you get ready for bed.
+emptyBooks|ما فيه قصص حاليًا|No stories yet
 storyShelf|مكتبة القصص|Story library
 newStory|ولّد قصة|Create a story
 storyFamily|قصص الأسرة من OpenAI|Family stories from OpenAI

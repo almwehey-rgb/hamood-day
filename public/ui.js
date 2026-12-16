@@ -1,3 +1,4 @@
+import {bedtimeBooks} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
 import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
 import {moviePanel,movieEnabled} from './movie.js'
@@ -151,7 +152,7 @@ export function childPage(s,page,now){
  const activity=x?title(x):t(!f.published?'empty':bedtime?'flexSleep':'free')
  const gifts=giftCards(f)
  const inbox=(s.voices||[]).filter(v=>['open','retry'].includes(v.status)).length+(s.greetings?.length||0)
- const story=()=>btn('story:'+date,'<span aria-hidden="true">📖</span>'+t(x?.storyId?'myStory':'chooseStory'),'night-link')
+ const story=()=>!bedtimeBooks(f).length?'':btn('story:'+date,'<span aria-hidden="true">📖</span>'+t(x?.storyId?'myStory':'chooseStory'),'night-link')
  const main=`<div class="grid">
  <section class="maincard">
  <div class="scene" data-say="${t('home')}. ${activity}. ${hint}">

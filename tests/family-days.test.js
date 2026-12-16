@@ -8,15 +8,10 @@ import {bedtimeBooks,tonight} from '../public/bedtime-books.js'
 import {storyPicker,scheduleFor,forecast} from '../public/family-days.js'
 import {bookOfDay as storyFor} from '../public/family-days.js'
 
-test('ten distinct written stories rotate on the local calendar, even across New Year',()=>{
- const week=Array.from({length:10},(_,i)=>storyFor(plus('2026-12-30',i)))
- assert.equal(new Set(week.map(x=>x[1])).size,10)
- for(const [symbol,title,...pages] of week){
-  assert.ok(symbol&&title)
-  assert.ok(pages.length>=4)
-  assert.ok(pages.every(page=>page.length>35))
- }
- assert.deepEqual(storyFor('2026-12-30'),storyFor('2027-01-09'))
+test('removed books cannot return on the next calendar day',()=>{
+ assert.equal(storyFor('2026-12-16'),null)
+ assert.equal(storyFor('2027-01-09'),null)
+ assert.equal(bedtimeBooks({}).some(b=>b.id.startsWith('classic-')),false)
 })
 
 test('the parent gets upcoming days and the same story that the child sees during bedtime prep',()=>{
@@ -24,6 +19,11 @@ test('the parent gets upcoming days and the same story that the child sees durin
  const adult=adultPage({...s,role:'adult'},'dashboard',now)
  assert.match(adult,/data-do="forecast:1"/)
  assert.match(adult,/data-do="story:2026-12-14"/)
+ if(!bedtimeBooks(s.data).length){
+  assert.doesNotMatch(childPage({...s,data:childView(s.data,now)},'home',now),/data-do="story:/)
+  assert.match(storyPicker(s.data),/ما فيه قصص/)
+ }
+ s.data.aiBooks=[{id:'saved-test',story:['🌙','قصة اختبار','البداية']}]
  const child={...s,data:childView(s.data,now)}
  for(const page of ['home','day']){
   const html=childPage(child,page,now)
@@ -67,8 +67,8 @@ test('the actual sleep preparation window exposes family stories, without billin
  assert.match(choices,/حمّود وسباق السلاحف/)
  assert.match(choices,/hearTitle:saved-1/)
  assert.doesNotMatch(choices,/newStory|createStory|askStory/)
- assert.equal((choices.match(/class="pick-cover"/g)||[]).length,4)
- assert.match(storyPicker(view,null,2),/classic-9/)
+ assert.equal((choices.match(/class="pick-cover"/g)||[]).length,Math.min(4,bedtimeBooks(view).length))
+ assert.doesNotMatch(choices,/classic-/)
  const before=Date.parse('2026-12-14T15:29:00Z')
  const after=Date.parse('2026-12-14T16:30:00Z')
  for(const time of [before,after]){
@@ -85,8 +85,9 @@ test('the actual sleep preparation window exposes family stories, without billin
  pick('saved-1')
  assert.equal(tonight(f,date).story[1],f.aiBooks[0].story[1])
  assert.match(adultPage({...s,role:'adult'},'dashboard',now),/اختيار حمّود الليلة.*حمّود وسباق السلاحف/)
- pick('classic-0')
- assert.equal(tonight(f,date).story[1],'حمّود وفلفول والعملاق الغريب')
+ assert.throws(()=>pick('classic-0'),/INVALID/)
+ f.aiBooks=[]
+ assert.equal(tonight(f,date),undefined)
  assert.deepEqual([f.balance,current.state,f.version],old)
  assert.equal(tonight(f,plus(date,1)),undefined)
 })
@@ -105,7 +106,7 @@ test('preview uses the same covers with isolated navigation and no saved choice 
  const html=storyPicker(f,null,0,true)
  assert.match(html,/previewPick:saved-1/)
  assert.match(html,/previewTitle:saved-1/)
- assert.match(html,/previewPage:1/)
+ assert.equal(html.includes('previewPage:1'),bedtimeBooks(f).length>4)
  assert.doesNotMatch(html,/data-do="(pickStory|storyPage|newStory|createStory)/)
  assert.doesNotMatch(storyPicker({},null,0,true),/saved-1|سباق السلاحف/)
  assert.doesNotMatch(storyPicker(f),/previewPick|previewPage/)

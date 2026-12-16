@@ -7,13 +7,13 @@ import {bedtimeBooks,shelf,storyCover,tonight} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
 import {values,variations,makeStory} from './story-library.js'
 
-export const bookOfDay=date=>shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
+export const bookOfDay=date=>!shelf.length?null:shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
 const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}${btn('previewPage:0','👀 '+t('previewStory'),'soft preview-story')}</div>`
 export function showLibrary(pop,recent,aiBooks=[]){
  const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,'🌙 '+esc(story[1]),'soft')).join('')
  const books=shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
  const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
- pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}</div>`)
+ pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
 }
 export function storyMaker(pop,ai=false){
  const action=ai?'askStory:':'makeStory:'
@@ -34,7 +34,7 @@ export function storyConfirmation(pop,index){
 
 export function familyLinks(date,f){
  const pick=f&&tonight(f,date)
- const book=pick?.story||bookOfDay(date),symbol=storyCover(book),name=book[1]
+ const book=pick?.story||bookOfDay(date),symbol=book?storyCover(book):'📚',name=book?.[1]||t('storyShelf')
  return `<div class="family-days">
   ${btn('forecast:1',icon('calendar',24)+t('forecast'),'soft')}
   ${btn('story:'+date,`<span aria-hidden="true">${symbol}</span><span>${t(pick?'hisStory':'bedStory')}<small lang="ar" dir="rtl">${esc(name)}</small></span>`,'night-link')}
@@ -78,6 +78,7 @@ export function forecast(f,today,offset,h24){
 export function storyPicker(f,selected,page=0,preview=false){
  const pick=preview?'previewPick:':'pickStory:',turn=preview?'previewPage:':'storyPage:'
  const books=bedtimeBooks(f),pages=Math.ceil(books.length/4)
+ if(!pages)return '<div class="empty-books">'+t('emptyBooks')+'</div>'
  page=Math.max(0,Math.min(pages-1,page))
  const tiles=books.slice(page*4,page*4+4).map(({id,story})=>{
   const name=esc(story[1])
@@ -88,13 +89,15 @@ export function storyPicker(f,selected,page=0,preview=false){
  }).join('')
  return `<section class="story-picker">
   <p>${t('readTogether')}</p><div class="cover-grid">${tiles}</div>
-  <div class="turn-covers">${btn(turn+Math.max(0,page-1),t('storyBack'),'soft',page?'':'disabled')}
+  ${pages>1?`<div class="turn-covers">${btn(turn+Math.max(0,page-1),t('storyBack'),'soft',page?'':'disabled')}
    <bdi dir="ltr">${page+1} / ${pages}</bdi>
-   ${btn(turn+((page+1)%pages),t('moreStories'),'primary')}</div>
+   ${btn(turn+((page+1)%pages),t('moreStories'),'primary')}</div>`:''}
  </section>`
 }
 export function openBook(pop,date,back,pick,child=false,preview=false){
- const [symbol,name,...pages]=pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick
+ const selected=pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick
+ if(!selected)return pop('storyShelf','<p>'+t('emptyBooks')+'</p>')
+ const [symbol,name,...pages]=selected
  let index=0
  const done=preview?'previewPage:0':back==null?'closeModal':'forecast:'+back
  pop('bedStory',`<article class="night-book">

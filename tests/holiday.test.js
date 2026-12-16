@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {family,apply,prepare,childView,checkRows,asSchedule,balancedHoliday,item} from '../public/model.js'
-import {bookOfDay,scheduleFor,forecast} from '../public/family-days.js'
+import {scheduleFor,forecast} from '../public/family-days.js'
 import {dayType,schoolBreak} from '../public/asa.js'
 import {familyStories,values,variations,makeStory} from '../public/story-library.js'
 const now=Date.parse('2026-12-16T07:05Z')
@@ -67,11 +67,8 @@ test('the holiday routine respects custom dates, gaps, published lunch, screen a
  assert.equal(scheduleFor(f,date).type,'holiday')
  assert.equal(f.balance,0)
 })
-test('the supplied stories open in order and every local story has a complete ending',()=>{
- familyStories.forEach((story,i)=>assert.equal(bookOfDay('2026-12-'+(16+i)),story))
- assert.match(familyStories[0].join(' '),/صدى الصوت/)
- assert.match(familyStories[1].join(' '),/باقي عندي موزتين/)
- assert.match(familyStories[2].at(-1),/توتة توتة/)
+test('clearing supplied books preserves the local story generator',()=>{
+ assert.deepEqual(familyStories,[])
  for(let i=0;i<values.length*variations;i++){
   const story=makeStory(i)
   assert.ok(story.length>=8)
