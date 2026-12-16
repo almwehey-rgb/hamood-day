@@ -7,12 +7,15 @@ import {bedtimeBooks,shelf,storyCover,tonight} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
 import {lessons,mountSeries,seriesId} from './series.js'
 import {values,variations,makeStory} from './story-library.js'
+import {adventures,mountAdventure} from './salem.js'
 
 export const bookOfDay=date=>!shelf.length?null:shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
 const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}${btn('previewPage:0','👀 '+t('previewStory'),'soft preview-story')}</div>`
+const adventureCover=book=>`<span class="tale-cover${book.sports?' sports':''}" data-art="${book.scenes.start.art}" aria-hidden="true"></span>`
 export function showLibrary(pop,recent,aiBooks=[]){
- const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,'🌙 '+esc(story[1]),'soft')).join('')
- const books=shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
+ const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,esc(storyCover(story))+' '+esc(story[1]),'soft')).join('')
+ const books=adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')+
+  shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
  const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
  pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
 }
@@ -85,9 +88,10 @@ export function storyPicker(f,selected,page=0,preview=false){
  if(!pages)return '<div class="empty-books">'+t('emptyBooks')+'</div>'
  page=Math.max(0,Math.min(pages-1,page))
  const tiles=books.slice(page*4,page*4+4).map(({id,story})=>{
-  const name=esc(story[1])
+  const name=esc(story[1]),adventure=adventures.find(book=>book.id===id)
+  const cover=adventure?adventureCover(adventure):`<span aria-hidden="true">${esc(storyCover(story))}</span>`
   return `<div class="story-tile${selected===id?' chosen':''}">
-   ${btn(pick+id,`<span aria-hidden="true">${storyCover(story)}</span><b lang="ar" dir="rtl">${name}</b>`,'pick-cover','aria-pressed="'+(selected===id)+'"')}
+   ${btn(pick+id,`${cover}<b lang="ar" dir="rtl">${name}</b>`,'pick-cover','aria-pressed="'+(selected===id)+'"')}
    ${btn((preview?'previewTitle:':'hearTitle:')+id,icon('sound',20),'listen-cover','aria-label="'+t('hearTitle')+' '+name+'"')}
   </div>`
  }).join('')
@@ -99,10 +103,17 @@ export function storyPicker(f,selected,page=0,preview=false){
  </section>`
 }
 export function openBook(pop,date,back,pick,child=false,preview=false){
+ const links=child||preview?`<div class="story-links child-book-links">${btn(preview?'previewPage:0':'storyPage:0','📚 '+t('switchStory'),'soft')}</div>`:bookLinks()
+ const adventure=adventures.find(book=>book.id===pick||book.story===pick)
+ if(adventure){
+  pop('bedStory','<article class="salem-book" lang="ar" dir="rtl"></article>'+links)
+  mountAdventure(document.querySelector('dialog .salem-book'),adventure)
+  return
+ }
  const selected=pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick
  if(!selected)return pop('storyShelf','<p>'+t('emptyBooks')+'</p>')
  if(selected[2]?.kind===seriesId){
-  pop('bedStory','<article class="night-book series-reader" dir="rtl" lang="ar"></article>'+(child||preview?'<div class="story-links child-book-links">'+btn(preview?'previewPage:0':'storyPage:0','📚 '+t('switchStory'),'soft')+'</div>':bookLinks()))
+  pop('bedStory','<article class="night-book series-reader" dir="rtl" lang="ar"></article>'+links)
   const finish=document.createElement('button')
   finish.type='button';finish.className='primary'
   finish.dataset.do=preview?'previewPage:0':'closeModal'
@@ -116,7 +127,7 @@ export function openBook(pop,date,back,pick,child=false,preview=false){
  pop('bedStory',`<article class="night-book">
   <div class="story-sky" aria-hidden="true"><span>✧</span><i>✦</i><b>${esc(storyCover([symbol,name]))}</b><i>✧</i><span>✦</span></div>
   <h3 lang="ar" dir="rtl">${esc(name)}</h3>
-  ${child||preview?`<div class="story-links child-book-links">${btn(preview?'previewPage:0':'storyPage:0','📚 '+t('switchStory'),'soft')}</div>`:bookLinks()}
+  ${links}
   <div class="passage" lang="ar" dir="rtl" aria-live="polite"></div>
   <div class="book-turn">
    <button type="button" class="soft" data-turn="-1">${t('storyBack')}</button>

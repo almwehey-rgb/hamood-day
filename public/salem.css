@@ -1,0 +1,50 @@
+dialog:has(.salem-book){width:min(1030px,96vw);max-height:96dvh;padding:14px;background:#132545;color:#fdf4db}
+dialog:has(.salem-book) h2{font-size:17px;margin:0}
+dialog:has(.salem-book) .story-links{margin:10px 0 0}
+.salem-book{direction:rtl;overflow:hidden;background:#fff7e6;color:#162948;border-radius:22px;box-shadow:0 16px 60px #06132c42}
+.salem-book *{box-sizing:border-box}
+.tale-cover,.salem-book .illustration{background-image:url('salem.png');background-size:201% 201%;aspect-ratio:3/2;background-position:0 0}
+.tale-cover.sports,.salem-book.sports .illustration{background-image:url('sports-day.png')}
+.tale-cover[data-art="1"],.salem-book [data-art="1"]{background-position:100% 0}
+.tale-cover[data-art="2"],.salem-book [data-art="2"]{background-position:0 100%}
+.tale-cover[data-art="3"],.salem-book [data-art="3"]{background-position:100% 100%}
+.salem-book .leaf{display:flex;flex-direction:column;text-align:start;gap:13px;padding:clamp(16px,3vw,32px)}
+.salem-book header,.salem-book footer{display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;position:static;padding:0;border:none}
+.salem-book header{font-size:14px;font-weight:650;color:#206767}
+.salem-book h3{font:inherit;font-weight:750;font-size:clamp(23px,3.8dvh,31px);line-height:1.5;margin:0 0 6px;color:#142c55}
+.salem-book .tale{font-size:clamp(18px,2.6dvh,22px);line-height:1.75;white-space:pre-line;text-wrap:pretty}
+.salem-book .answers{display:grid;gap:9px;margin-top:auto}
+.salem-book .answers strong{font-size:17px;line-height:1.55;color:#823e23}
+.salem-book button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border:0;border-radius:15px;background:#183864;color:#fff9ed;font:inherit;font-weight:600;font-size:17px;line-height:1.55;cursor:pointer;white-space:normal}
+.salem-book .answers button:nth-of-type(2){background:#176461}
+.salem-book .answers button:hover{filter:brightness(1.16)}
+.salem-book button:focus-visible{outline:3px solid #e39525;outline-offset:2px}
+.salem-book .leaf footer{margin:0;width:100%;border-top:1px solid #e5dac1}
+.salem-book footer button{background:none;color:#294669;padding:5px;font-size:15px;min-height:44px}
+.salem-book button:disabled{opacity:.44;cursor:default}
+.salem-book .dots{display:flex;gap:4px;align-items:center}
+.salem-book .dots i{width:7px;height:7px;background:#d7cdbb;border-radius:12px}
+.salem-book .dots .read{background:#14706b}
+.salem-book .dots .here{width:18px;background:#df8423}
+.salem-book h3:focus{outline:none}
+.pick-cover .tale-cover,.book-shelf .tale-cover{display:block;width:min(100%,15dvh,160px);border-radius:12px;filter:none;flex:none}
+.book-shelf .tale-cover{width:68px}
+@media(max-height:620px){.pick-cover .tale-cover{width:52px}}
+@media(min-width:850px){
+ dialog:has(.salem-book) .story-links:not(.child-book-links){grid-template-columns:repeat(3,1fr)}
+ dialog:has(.salem-book) .preview-story{grid-column:auto}
+ .salem-book{display:grid;grid-template-columns:46% 54%;align-items:center;background:linear-gradient(to left,#fff7e6 46%,#11223e 46%)}
+ .salem-book .illustration{grid-column:2;grid-row:1}
+ .salem-book .leaf{grid-column:1;grid-row:1;min-height:480px}
+}
+@media(max-width:849px){
+ .salem-book .illustration{width:min(100%,54dvh);margin:auto;border-radius:0 0 17px 17px}
+ .salem-book .leaf{gap:8px;padding:14px 16px 4px}
+ .salem-book .answers{gap:7px}
+ .salem-book .answers button{padding:8px 12px}
+ dialog:has(.salem-book){width:96vw;padding:8px}
+ dialog .salem-book .leaf{padding:10px 14px 2px;gap:6px}
+ dialog .salem-book .illustration{width:min(100%,29dvh)}
+ dialog .salem-book h3{font-size:22px}
+ dialog .salem-book .tale{font-size:18px;line-height:1.6}
+}

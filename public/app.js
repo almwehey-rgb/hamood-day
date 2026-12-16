@@ -150,7 +150,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
- if(['story','pickStory','storyPage','hearTitle','previewPick','previewPage','previewTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.book-shelf,.story-values,.story-picker'))return
+ if(['story','pickStory','storyPage','hearTitle','previewPick','previewPage','previewTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.salem-book,.book-shelf,.story-values,.story-picker'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
@@ -647,7 +647,7 @@ async function click(action,slotKey){
   const book=state.role==='adult'&&f().aiBooks?.find(b=>b.id===v)
   if(!book)throw Error('FORBIDDEN')
   openBook(pop,date,null,book.story);break}
- case 'book':openBook(pop,date,null,+v);break
+ case 'book':openBook(pop,date,null,Number.isInteger(+v)?+v:v);break
  case 'createdBook':openBook(pop,date,null,makeStory(+v));break
  case 'makeStory':{
   const prior=recentStories()
