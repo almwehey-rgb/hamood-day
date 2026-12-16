@@ -293,6 +293,14 @@ storyBilling|ما فيه حد يومي للقصص. كل طلب يستهلك من
 storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
 storyGo|ولّد قصة واحدة|Generate one story
+artInclude|غلاف وصورة لكل مشهد واختيار|Cover and artwork for all scenes and branches
+artPrivacy|نرسل نصوص القصة ورسمة مرجعية من المكتبة إلى OpenAI في ٦ طلبات صور إضافية من الرصيد. الصور خاصة بالأسرة. خلّ الصفحة مفتوحة لين تخلص.|Six extra image requests use credits and send the story and a sample library illustration to OpenAI. Artwork stays in your family. Keep this page open.
+artStart|ارسم الصور الناقصة|Draw remaining illustrations
+artBusy|الدفعة قيد المعالجة. افتح المكتبة بعد شوي قبل إعادة المحاولة.|A batch is in progress. Check the library before retrying.
+artFailed|ما اكتملت الرسومات. القصة محفوظة وتقدر تكمّل الصور الناقصة بعدين.|Artwork interrupted. Your story is saved and you can finish the illustrations later.
+artProgress|قاعدين نرسم مغامرتك|Illustrating your adventure
+artDone|تم حفظ الغلاف وكل المشاهد|Cover and all scenes saved
+artStop|وقف بعد هالدفعة|Stop after this batch
 storyWait|قاعدين نكتب القصة، انتظر شوي…|Writing your story, please wait…
 storyChanged|تغيّرت بيانات اليوم قبل التوليد. تقدر تحاول مرة ثانية.|Your day changed before generation. You can try again.
 storyDuplicate|هالطلب وصل من قبل. شيّك مكتبة القصص، ما أرسلناه مرّة ثانية.|This request was already received. Check the library. We did not send it again.

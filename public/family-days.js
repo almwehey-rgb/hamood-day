@@ -5,6 +5,7 @@ import {lang,t} from './lang.js'
 import {icon} from './icons.js'
 import {bedtimeBooks,shelf,storyCover,tonight} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
+import {panelMarkup} from './story-art.js'
 import {lessons,mountSeries,seriesId} from './series.js'
 import {values,variations,makeStory} from './story-library.js'
 import {adventures,mountAdventure} from './salem.js'
@@ -13,7 +14,7 @@ export const bookOfDay=date=>!shelf.length?null:shelf[((Date.parse(date)-Date.pa
 const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}${btn('previewPage:0','👀 '+t('previewStory'),'soft preview-story')}</div>`
 const adventureCover=book=>`<span class="tale-cover${book.sports?' sports':''}" data-art="${book.scenes.start.art}" aria-hidden="true"></span>`
 export function showLibrary(pop,recent,aiBooks=[]){
- const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,esc(storyCover(story))+' '+esc(story[1]),'soft')).join('')
+ const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,(panelMarkup(id,story[2]?.art,'cover')||esc(storyCover(story)))+' '+esc(story[1]),'soft')).join('')
  const books=adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')+
   shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
  const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
@@ -32,6 +33,8 @@ function storyConfirmation(pop){
   <small>${t('storyPrivacy')}</small>
   <div class="pad"><small>${t('storyBilling')}</small>
   <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noreferrer">${t('storyCheck')}</a></div>
+  <label class="checkline"><input type="checkbox" checked name="illustrate">${t('artInclude')}</label>
+  <small>${t('artPrivacy')}</small>
   <label class="checkline"><input type="checkbox" required name="grantOnly">${t('storyConsent')}</label>
   <button type="submit" class="primary">${t('storyGo')}</button>
   <div role="status"></div>
@@ -89,7 +92,7 @@ export function storyPicker(f,selected,page=0,preview=false){
  page=Math.max(0,Math.min(pages-1,page))
  const tiles=books.slice(page*4,page*4+4).map(({id,story})=>{
   const name=esc(story[1]),adventure=adventures.find(book=>book.id===id)
-  const cover=adventure?adventureCover(adventure):`<span aria-hidden="true">${esc(storyCover(story))}</span>`
+  const cover=adventure?adventureCover(adventure):panelMarkup(id,story[2]?.art,'cover')||`<span aria-hidden="true">${esc(storyCover(story))}</span>`
   return `<div class="story-tile${selected===id?' chosen':''}">
    ${btn(pick+id,`${cover}<b lang="ar" dir="rtl">${name}</b>`,'pick-cover','aria-pressed="'+(selected===id)+'"')}
    ${btn((preview?'previewTitle:':'hearTitle:')+id,icon('sound',20),'listen-cover','aria-label="'+t('hearTitle')+' '+name+'"')}
@@ -102,7 +105,7 @@ export function storyPicker(f,selected,page=0,preview=false){
    ${btn(turn+((page+1)%pages),t('moreStories'),'primary')}</div>`:''}
  </section>`
 }
-export function openBook(pop,date,back,pick,child=false,preview=false){
+export function openBook(pop,date,back,pick,child=false,preview=false,id){
  const links=child||preview?`<div class="story-links child-book-links">${btn(preview?'previewPage:0':'storyPage:0','📚 '+t('switchStory'),'soft')}</div>`:bookLinks()
  const adventure=adventures.find(book=>book.id===pick||book.story===pick)
  if(adventure){
@@ -118,8 +121,9 @@ export function openBook(pop,date,back,pick,child=false,preview=false){
   finish.type='button';finish.className='primary'
   finish.dataset.do=preview?'previewPage:0':'closeModal'
   finish.textContent=t('storyEnd')
-  mountSeries(document.querySelector('dialog .series-reader'),selected[2].plan,finish)
-  return
+  const host=document.querySelector('dialog .series-reader')
+  mountSeries(host,selected[2].plan,finish,id,selected[2].art??={})
+  return host
  }
  const [symbol,name,...pages]=selected
  let index=0

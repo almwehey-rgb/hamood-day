@@ -1,5 +1,7 @@
 import {pushKeys,subscription,notify,pinDigest,alertFor,startsActivity} from '../lib/push.js'
 import {isPicture} from '../public/badges.js'
+import {drawSheet,artUsage} from '../lib/story-art.js'
+import {bookId,sheets} from '../public/story-art.js'
 import {generateStory} from '../lib/bedtime-story.js'
 import {designReward} from '../lib/reward-design.js'
 import {handleNarration,speechKey} from '../lib/narration.js'
@@ -42,7 +44,7 @@ export default async function handler(req,res){
    return send({ok:true})
   }
   const image=new URL(req.url||'/',origin).searchParams.get('image')
-  const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo','reward'].includes(image)
+  const imageRequest=req.method==='GET'&&['kick','faces','feelings','photo','reward','story'].includes(image)
   assert(imageRequest||req.method==='POST'&&req.headers.origin===origin&&req.headers['x-day']==='1'&&req.headers['content-type']?.startsWith('application/json'),'FORBIDDEN')
   const b=imageRequest?{op:'image'}:req.body
   assert(b&&typeof b==='object'&&JSON.stringify(b).length<((b.op==='voice'&&b.action==='create'||b.op==='greet')?860000:b.op==='rewardPicture'?110000:64000))
@@ -124,6 +126,7 @@ export default async function handler(req,res){
    if(op==='greet'&&!result.duplicate&&args.due<=Date.now())await alert(s.session,'greeting')
    return send(result)
   }
+  const illustration=(session,args)=>post('/rest/v1/rpc/hamood_story_picture',{p:{...args,token,session}},{'x-hamood-key':gateway})
   const picture=(session,args)=>post('/rest/v1/rpc/hamood_reward_picture',{p:{...args,token,session}},{'x-hamood-key':gateway})
   if(op==='movieStatus'){
    const s=await rpc('read')
@@ -145,6 +148,11 @@ export default async function handler(req,res){
    assert(jpeg.length>=128&&jpeg.length<=80000&&jpeg.readUInt16BE(0)===0xffd8&&jpeg.readUInt16BE(jpeg.length-2)===0xffd9,'PHOTO')
    const id='pic-'+randomBytes(16).toString('hex')
    return send(await picture(s.session,{op:'save',id,sealed:sealPicture(jpeg,gateway,s.me.fid,'reward-'+id)}))
+  }
+  if(op==='storyArt'){
+   const state=await rpc('read')
+   return send(await drawSheet({state,body:b,gateway,key:speechKey(state.data,gateway,process.env.HAMOOD_SPEECH_BOX),
+    picture:args=>illustration(state.session,args)}))
   }
   if(op==='createStory'){
    const state=await rpc('read')
@@ -195,6 +203,20 @@ export default async function handler(req,res){
    }
    if(op==='image'){
     assert(imageRequest&&['adult','child'].includes(role),'FORBIDDEN')
+    if(image==='story'){
+     const query=new URL(req.url,origin).searchParams
+     const book=query.get('id'),sheet=Number(query.get('sheet'))
+     assert(bookId(book)&&Number.isInteger(sheet)&&sheets[sheet])
+     const books=role==='child'?childView(data,now).bedtimeBooks:data.aiBooks
+     assert(books?.some(b=>b.id===book&&b.story?.[2]?.art?.[sheet]),'FORBIDDEN')
+     const sealed=await illustration(state.session,{op:'load',book,sheet})
+     assert(sealed?.box,'FORBIDDEN')
+     const jpeg=openPicture(sealed,gateway,artUsage(book,sheet))
+     res.setHeader('Content-Type','image/jpeg')
+     res.setHeader('X-Content-Type-Options','nosniff')
+     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+     res.end(jpeg);return
+    }
     if(image==='reward'){
      const id=new URL(req.url,origin).searchParams.get('id')
      assert(isPicture(id))

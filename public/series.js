@@ -1,3 +1,4 @@
+import {panelMarkup,sceneKey} from './story-art.js'
 // The book contains all routes. Only the current scene is mounted.
 // A child's own idea lives only in this open reader.
 export const lessons=['اختَر لي سلوك واحد','انتظار الدور','تهدئة الاندفاع','اللعب النظيف','احترام كلمة «بس»','الاعتذار بعد المزح','التعاون','الصدق','الاستئذان','الصبر','المشاركة','اللطف']
@@ -14,7 +15,7 @@ export function sceneAt(book,step,path,idea=''){
   case 6:return {text:path[2]==='a'?route.endA:route.endB,ask:route.question,idea:own}
  }
 }
-export function mountSeries(host,book,finish){
+export function mountSeries(host,book,finish,id,art){
  let step=1,idea='',path=[]
  const el=(tag,text,cls='')=>{
   const node=document.createElement(tag)
@@ -38,6 +39,17 @@ export function mountSeries(host,book,finish){
   const bar=el('div','','series-progress')
   bar.append(el('strong','حمّود وربعه'),el('bdi',step+' / 6'))
   host.replaceChildren(bar,el('h3',book.title))
+  const frame=el('div','','scene-frame')
+  host.append(frame)
+  host.refreshArt=()=>{
+   const key=sceneKey(step,path)
+   const html=panelMarkup(id,art,key)
+   if(html&&!frame.firstChild){
+    frame.innerHTML=html
+    frame.querySelector('img').onerror=()=>frame.replaceChildren()
+   }
+  }
+  host.refreshArt()
   if(scene.idea)host.append(el('div','فكرة حمّود «'+scene.idea+'»','series-idea'))
   host.append(el('div',scene.text,'passage'))
   if(scene.ask)host.append(el('strong',scene.ask,'series-ask'))

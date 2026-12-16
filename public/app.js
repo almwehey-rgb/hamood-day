@@ -11,6 +11,7 @@ import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
 import {makeStory,values,variations} from './story-library.js'
 import {bedtimeRow} from './stories.js'
+import {missingSheets,sheets} from './story-art.js'
 import {bedtimeBooks,tonight} from './bedtime-books.js'
 import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {openAdjust,timeChangeNotice} from './today.js'
@@ -326,7 +327,7 @@ function startDemo(role='child'){
 async function api(body){
  let result
  try{
- const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(['rewardDesign','createStory'].includes(body.op)?115000:body.op==='narration'?35000:16000)})
+ const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(['rewardDesign','createStory','storyArt'].includes(body.op)?115000:body.op==='narration'?35000:16000)})
  result=await r.json()
  }catch{throw Error('OFFLINE')}
  if(result.configured===false)throw Error('UNCONFIGURED')
@@ -646,7 +647,7 @@ async function click(action,slotKey){
  case 'aiBook':{
   const book=state.role==='adult'&&f().aiBooks?.find(b=>b.id===v)
   if(!book)throw Error('FORBIDDEN')
-  openBook(pop,date,null,book.story);break}
+  familyBook(book);break}
  case 'book':openBook(pop,date,null,Number.isInteger(+v)?+v:v);break
  case 'createdBook':openBook(pop,date,null,makeStory(+v));break
  case 'makeStory':{
@@ -664,7 +665,7 @@ async function click(action,slotKey){
   if(op==='previewTitle'){speak(book.story[1],'ar');break}
   hush()
   modal.dataset.previewPick=v
-  openBook(pop,date,null,book.story,true,true)
+  openBook(pop,date,null,book.story,true,true,book.id)
   break}
  case 'hearTitle':{
   const book=bedtimeBooks(f()).find(b=>b.id===v)
@@ -681,7 +682,7 @@ async function click(action,slotKey){
    catch(e){if(e.message!=='OFFLINE')throw e;synced=false}
   }
   if(state?.role!=='child'||mode)break
-  openBook(pop,date,null,book.story,true)
+  openBook(pop,date,null,book.story,true,false,book.id)
   if(!synced)flash(t('storyOnDevice'))
   break}
  case 'storyPage':
@@ -691,9 +692,9 @@ async function click(action,slotKey){
   if(state.role==='child'){
    if(!bedtimeRow(x))throw Error('storyTimeOnly')
    offeredStory=state.session+'|'+x.key
-   if(selected)openBook(pop,date,null,selected.story,true)
+   if(selected)openBook(pop,date,null,selected.story,true,false,selected.id)
    else pop('pickTonight',storyPicker(f(),x.storyId,op==='storyPage'?+v:0))
-  }else if(selected)openBook(pop,v,w,selected.story)
+  }else if(selected)familyBook(selected,false,w)
   else showLibrary(pop,recentStories(),f().aiBooks)
   break}
  case 'adjustTime':
@@ -914,6 +915,51 @@ async function click(action,slotKey){
   selectPage('dashboard');break}
  }
 }
+// Only explicit owner actions start generation. Closing the reader stops the
+// sequence after the current batch. Each completed batch is saved server-side.
+function familyBook({id,story},draw=false,back=null){
+ const host=openBook(pop,today().date,back,story,false,false,id)
+ if(!host||state.demo||state.role!=='adult'||!state.owner||!state.hasArt)return
+ const art=story[2].art,session=state.session
+ if(!missingSheets(art).length)return
+ const box=document.createElement('section')
+ box.className='art-job'
+ host.before(box)
+ const current=()=>box.isConnected&&state?.session===session&&state?.role==='adult'
+ function offer(reason){
+  box.innerHTML='<details><summary>🎨 '+t('artStart')+' · '+missingSheets(art).length+'/'+sheets.length+'</summary>'+
+   '<small>'+t('artPrivacy')+'</small><label class="checkline"><input type="checkbox">'+t('storyConsent')+'</label>'+
+   '<button class="primary" type="button" disabled>'+t('artStart')+'</button></details>'
+  if(reason){
+   const msg=document.createElement('strong')
+   msg.textContent=t(reason)
+   box.prepend(msg)
+  }
+  const check=box.querySelector('input'),start=box.querySelector('button')
+  check.onchange=()=>{start.disabled=!check.checked}
+  start.onclick=()=>{if(check.checked&&current())paint()}
+ }
+ async function paint(){
+  let stop=false
+  box.innerHTML='<div role="status"></div><progress max="'+sheets.length+'"></progress><button class="soft" type="button">'+t('artStop')+'</button>'
+  const status=box.firstChild,bar=box.querySelector('progress'),cancel=box.querySelector('button')
+  cancel.onclick=()=>{stop=true;cancel.disabled=true}
+  for(const sheet of missingSheets(art)){
+   if(!current())return
+   if(stop)return offer()
+   bar.value=sheets.length-missingSheets(art).length
+   status.textContent=t('artProgress')+' · '+(bar.value+1)+' / '+sheets.length
+   const result=await api({op:'storyArt',session,book:id,sheet,claim:crypto.randomUUID(),grantOnly:true}).catch(()=>({reason:'artFailed'}))
+   if(result.ready)art[sheet]=true
+   if(!current())return
+   if(!result.ready)return offer(result.reason||'artFailed')
+   host.refreshArt()
+  }
+  box.textContent='✓ '+t('artDone')
+ }
+ if(draw)paint()
+ else offer()
+}
 async function submit(el){
  const [op,v,w]=el.dataset.form.split(':'),d=Object.fromEntries(new FormData(el))
  if(['login','signup','recover','reset','create','accept'].includes(op)){
@@ -948,7 +994,8 @@ async function submit(el){
    break
   }
   if(result.saved)f().aiBooks=[{id,story:result.story},...(f().aiBooks||[]).filter(x=>x.id!==id)].slice(0,12)
-  openBook(pop,today().date,null,result.story)
+  if(result.saved)familyBook(f().aiBooks[0],!!d.illustrate)
+  else openBook(pop,today().date,null,result.story)
   if(!result.saved)flash(t('storyUnsaved'))
   break}
  case 'movieEdit':{
