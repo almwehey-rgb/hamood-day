@@ -180,9 +180,11 @@ export function adultPage(s,page,now){
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong><div class="star-actions">${btn('giveStars','＋ '+t('giveStars'),'soft')}${btn('deduct','− '+t('deduct'),'danger',f.balance?'':'disabled')}</div></div>
  ${f.published?modeButton(f,date)+familyLinks(date):''}
  ${rewardRequests?`<section class="reward-requests"><h3>${t('rewardRequests')}</h3>${rewardRequests}</section>`:''}
- ${current?currentTimeCard(current,minute,dayTiming(f,date).bed,s.me.clock24):`<p>${t('home')} · ${t(f.published?'free':'empty')}</p>`}<p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
+ ${current?currentTimeCard(current,minute,dayTiming(f,date).bed,s.me.clock24):`<p>${t('home')} · ${t(f.published?'free':'empty')}</p>`}
+ ${f.published?`<div class="activity-actions">${startButton()}${minute<dayTiming(f,date).bed?btn('playNow',art('ball')+t('playNow'),'soft'):''}</div>`:''}
+ <p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
  ${f.published&&(playTarget(rows,minute)||regularPlay(c))?btn('gamePlan',gameArt('blocks')+t('gamePlan'),'soft game-launch'):''}
- ${bedtimeControl(f,date,s.me.clock24)}${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${f.published?startButton()+btn('flex',t('flex'),'soft'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
+ ${bedtimeControl(f,date,s.me.clock24)}${f.feeling?`<p>${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</p>`:''}<div class="row">${f.published?btn('flex',t('flex'),'soft'):''}${btn('page:schedule',t('schedule'),'soft')}</div>`)}
  ${moviePanel(f,true)}${guestPanel(s,now,true)}${voiceTasks(s,true)}${pane('requests',requests||t('none'))}${pane('observe',Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([,day])=>opportunities(day)).filter(x=>x.goal&&(x.key.slice(0,10)<date||x.start<=minute)&&!['approved','pending'].includes(x.state)).map(reviews).join('')||t('none'))}</div>
  <div>${pane('day',rows.map(x=>{
   const status=sideGoal(x)&&x.state==='approved'?t('voiceApproved'):x===current?t('home'):x.state==='open'?(x.end<=minute?t('late'):''):x.state==='done'?t('finished'):t(x.state)

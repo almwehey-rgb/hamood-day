@@ -525,3 +525,28 @@ dialog:has(.night-book) h2{margin:0;font-size:19px}
  .night-book .story-sky{display:none}
  dialog:has(.night-book){padding:12px}
 }
+
+.story-confirm{font-size:16px;line-height:1.65}
+.story-confirm small,.story-confirm .checkline{font-size:15px}
+.story-confirm input{flex:none}
+.story-confirm a{display:block;margin-top:6px;color:inherit;font-weight:600}
+.story-confirm [role=status]:empty{display:none}
+.story-confirm [role=status]{text-align:center;font-weight:600}
+.activity-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.activity-actions button{padding:8px 5px;font-size:15px;gap:5px}
+.activity-actions .tile{width:32px;height:32px;flex:none}
+.now-form .quick-times{grid-template-columns:repeat(2,minmax(0,1fr))}
+.now-form.browsing :is(.now-length,.now-times,.flex-save,.flex-preview){display:none}
+.now-form .now-picked,.now-form .now-length{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.now-form .now-picked strong{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.now-picked .tile{height:38px;width:38px;flex:none}
+.now-picked button{flex:none;font-size:14px;padding:6px 10px}
+.now-length input{width:6em;text-align:center}
+.now-times{grid-template-columns:repeat(5,minmax(0,1fr))}
+.now-form summary{cursor:pointer;padding-block:8px;font-weight:600}
+.now-form .side-tools{display:flex;flex-wrap:wrap}
+.now-form .side-tools button{flex:1}
+.now-form .flex-preview details>div{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:6px}
+.now-form .flex-preview details>div>span{display:flex;align-items:center;gap:6px}
+.now-form .flex-preview details bdi{margin-inline-start:auto}
+.now-form .flex-preview .flex-selected{font-size:15px;font-weight:600}

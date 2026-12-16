@@ -10,7 +10,7 @@ import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
 import {makeStory,values,variations} from './story-library.js'
-import {forecast,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
+import {forecast,openBook,openModes,showLibrary,storyMaker,storyConfirmation} from './family-days.js'
 import {openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
@@ -317,7 +317,7 @@ function startDemo(role='child'){
 async function api(body){
  let result
  try{
- const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(body.op==='rewardDesign'?115000:body.op==='narration'?35000:16000)})
+ const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(['rewardDesign','createStory'].includes(body.op)?115000:body.op==='narration'?35000:16000)})
  result=await r.json()
  }catch{throw Error('OFFLINE')}
  if(result.configured===false)throw Error('UNCONFIGURED')
@@ -609,8 +609,16 @@ async function click(action,slotKey){
  case 'forecast':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   pop('forecast',forecast(f(),date,+v,state.me.clock24));break
- case 'storyShelf':showLibrary(pop,recentStories());break
- case 'newStory':storyMaker(pop);break
+ case 'storyShelf':showLibrary(pop,recentStories(),state.role==='adult'?f().aiBooks:[]);break
+ case 'newStory':storyMaker(pop,!state.demo&&state.role==='adult'&&state.owner&&state.hasArt);break
+ case 'localStory':storyMaker(pop);break
+ case 'askStory':
+  if(state.demo||state.role!=='adult'||!state.owner||!values[+v])throw Error('FORBIDDEN')
+  storyConfirmation(pop,+v);break
+ case 'aiBook':{
+  const book=state.role==='adult'&&f().aiBooks?.find(b=>b.id===v)
+  if(!book)throw Error('FORBIDDEN')
+  openBook(pop,date,null,book.story);break}
  case 'book':openBook(pop,date,null,+v);break
  case 'createdBook':openBook(pop,date,null,makeStory(+v));break
  case 'makeStory':{
@@ -626,9 +634,9 @@ async function click(action,slotKey){
  case 'adjustTime':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   openAdjust(f(),now,pop,v,+w,state.me.clock24);break
- case 'startNow':
+ case 'playNow':case 'startNow':
   if(dirty){flash(t('flexDraft'));break}
-  openNow(f(),now,pop,state.me.clock24);break
+  openNow(f(),now,pop,state.me.clock24,undefined,op==='playNow');break
  case 'flex':
   if(dirty){flash(t('flexDraft'));break}
   openFlex(f(),now,pop,v,state.me.clock24);break
@@ -852,6 +860,18 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'createStory':{
+  const status=el.querySelector('[role=status]'),id=el.dataset.rid
+  status.textContent=t('storyWait')
+  el.querySelector('[type=submit]').disabled=true
+  el.elements.grantOnly.disabled=true
+  const result=await api({op,session:state.session,rid:id,value:+el.dataset.value,grantOnly:!!d.grantOnly}).catch(()=>({reason:'storyUnknown'}))
+  if(!el.isConnected)break
+  if(!result.story){status.textContent=t(result.reason||'storyFailed');break}
+  if(result.saved)f().aiBooks=[{id,story:result.story},...(f().aiBooks||[]).filter(x=>x.id!==id)].slice(0,12)
+  openBook(pop,today().date,null,result.story)
+  if(!result.saved)flash(t('storyUnsaved'))
+  break}
  case 'movieEdit':{
   const id=movieId(d.url)
   if(!id)throw Error('movieInvalid')

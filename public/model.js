@@ -51,7 +51,7 @@ export const gameNames=(f,now)=>{
 }
 export function playTarget(rows,minute){
  const slots=rows.filter(x=>x.end>minute&&canChooseGame(x))
- return slots.find(x=>x.id==='play')||slots[0]
+ return slots.find(x=>x.start<=minute&&(['play','play-am','free-play'].includes(x.id)||x.id.startsWith('once-')))||slots.find(x=>x.id==='play')||slots[0]
 }
 export const colors=['#127555','#2468a7','#b13d39','#7548a7']
 export const assert=(ok,code='INVALID')=>{if(!ok)throw Error(code)}
@@ -409,7 +409,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     const saved={id,ar:name,en:name,icon:a.icon,mins:a.mins}
     // Validate both operations before changing either the family list or the day.
     if(a.startNow===true){
-     const plan=nowPlan(f,{...a,key:undefined,preset:undefined,label:name,length:a.mins},now,request)
+     const plan=nowPlan(f,{...a,play:false,key:undefined,preset:undefined,label:name,length:a.mins},now,request)
      f.days[date]=plan.updated
      f.exceptions[date]=plan.schedule
      f.flex=plan.timing
@@ -632,6 +632,12 @@ export function nowPlan(f,a,now,request='preview'){
   const source=rows.find(r=>r.key===a.key)
   assert(movable(source)&&source!==current,'flexLocked')
   first=structuredClone(source)
+ }else if(a.play===true&&a.op==='startNow'){
+  assert(rows.length<40,'nowFull')
+  // Respect the games enabled for today's play slot, ignoring client-supplied options.
+  const play=rows.find(r=>r.id==='play'&&r.options.length)||f.config.school.find(r=>r.id==='play'&&r.options.length)
+  const options=play?gameOptions(play):gameKeys
+  first=occurrence(item('once-'+request,minute,end,'ball','وقت اللعب','Play time',{options:[...options],gameSet:true}),f.config,date)
  }else{
   assert(rows.length<40,'nowFull')
   const preset=sideList(f).find(r=>sideKey(r)===a.preset)

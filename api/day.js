@@ -1,5 +1,6 @@
 import {pushKeys,subscription,notify,pinDigest,alertFor,startsActivity} from '../lib/push.js'
 import {isPicture} from '../public/badges.js'
+import {generateStory} from '../lib/bedtime-story.js'
 import {designReward} from '../lib/reward-design.js'
 import {handleNarration,speechKey} from '../lib/narration.js'
 import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
@@ -144,6 +145,11 @@ export default async function handler(req,res){
    assert(jpeg.length>=128&&jpeg.length<=80000&&jpeg.readUInt16BE(0)===0xffd8&&jpeg.readUInt16BE(jpeg.length-2)===0xffd9,'PHOTO')
    const id='pic-'+randomBytes(16).toString('hex')
    return send(await picture(s.session,{op:'save',id,sealed:sealPicture(jpeg,gateway,s.me.fid,'reward-'+id)}))
+  }
+  if(op==='createStory'){
+   const state=await rpc('read')
+   assert(state.role==='adult'&&state.owner===true&&state.session===b.session,'FORBIDDEN')
+   return send(await generateStory({state,body:b,rpc,key:speechKey(state.data,gateway,process.env.HAMOOD_SPEECH_BOX)}))
   }
   if(op==='rewardDesign'){
    const s=await rpc('read')

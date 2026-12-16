@@ -58,6 +58,12 @@ sideDuplicate|هالاسم موجود. اختَر البطاقة أو غيّر �
 sideInfo|اختَر «حفظ وابدأ الحين» عشان تظهر عنده، أو احفظها لوقت ثاني.|Save and start now to show it on the child’s screen, or save for later.
 sideLate|تقدر تضيف وتعدّل الشغلات الحين. وقت النوم وصل، فما نقدر نبدأ نشاط اليوم.|You can save and edit activities after bedtime. Start them another day.
 nowSide|شغلات جانبية|Quick activities
+playNow|لعب يختاره حمّود|Let Hammoud choose
+nowPlay|خلّه ينقّي اللعبة|Let him pick
+nowPlayHelp|حمّود يختار اللعبة من جهازه ويقدر يبدّلها. اللعب بدون نجوم.|He can choose and switch games on his device. No stars for play.
+nowOther|تغيير الشغلة|Change activity
+nowLater|شوف باقي اليوم|See the rest of today
+nowPickSide|اختَر شغلة، بعدها تحدّد المدة والنجوم.|Pick an activity, then set the time and stars.
 nowPick|من جدول اليوم|From today
 nowWrite|أكتب شغلة|Write my own
 nowWhich|اختَر نشاط ما خلّصه|Choose an unfinished activity
@@ -66,7 +72,7 @@ nowExample|مثلاً، أرتّب غرفتي|For example, tidy my room
 nowStar|بعد اعتماد الأهل|after parent approval
 nowPoints|نجوم الشغلة|Activity stars
 nowZero|بدون نجوم|No stars
-nowRemember|نحفظ اختيارك لهالشغلة لما تبدأها. «تلقائي» يحسبها حسب المدة والجهد.|Starting saves this choice for this activity. Automatic uses time and effort.
+nowRemember|نحفظ اختيارك. النجوم بعد اعتماد الأهل.|Starting saves this choice for this activity. Automatic uses time and effort.
 nowSuggested|اقتراح الحاسبة|Suggested
 nowEarned|كسبت|Earned
 nowHint|يظهر في «الحين» و«يومي» لليوم بس. موعد النوم ما يتغيّر.|Shown in Now and My day for today only. Bedtime stays the same.
@@ -76,7 +82,7 @@ nowFull|جدول اليوم فيه ٤٠ نشاط. اختَر نشاط موجود
 nowEmpty|ما بقى نشاط تقدر تنقله. تقدر تكتب شغلة جديدة.|No activities can be moved. You can write a new activity.
 nowUntil|لغاية|until
 nowWait|تسجّل إنجاز بهالدقيقة. افتح «نشاط الحين» بعد دقيقة عشان نحفظ وقته.|Progress recorded this minute. Reopen Activity now in a minute to keep its time.
-nowSave|ابدأ الحين لليوم بس|Start now for today only
+nowSave|ابدأ الحين|Start now
 nowSaved|تم، النشاط صار في «الحين» و«يومي»|Started in Now and My day
 nowBed|وصل وقت النوم. تقدر تعدّله من «وقت مرن لليوم».|Bedtime has arrived. Change it in Flexible time today.
 flex|وقت مرن لليوم|Flexible time today
@@ -263,6 +269,22 @@ emptyDay|ما فيه أنشطة بهاليوم|No activities for this day
 bedStory|قصة قبل النوم|Bedtime story
 storyShelf|مكتبة القصص|Story library
 newStory|ولّد قصة|Create a story
+storyFamily|قصص الأسرة من OpenAI|Family stories from OpenAI
+storyOpenAI|نكتبها بأسلوب قصص حمّود لعمر ٥ و٦ سنين. نحتفظ بآخر ١٢ قصة للأهل.|Stories for ages 5–6 in Hammoud’s style. Parents can revisit the last 12.
+localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
+storyPrivacy|نرسل القيمة ومكان وشخصيات خيالية فقط. اقرا القصة قبل ما تحكيها لحمّود.|Only the value, setting and fictional characters are sent. Review before reading aloud.
+storyBilling|إذا خلصت المنحة، OpenAI ممكن تستخدم رصيد مدفوع. لا تولّد إذا عندك رصيد مشتَرى أو شحن تلقائي. يتوقف التوليد يوم ١١ يناير ٢٠٢٧ لمراجعة الرصيد.|OpenAI may use paid funds after the grant. Do not generate with paid credits or auto-recharge. Pauses on 11 Jan 2027 for review.
+storyCheck|تحقّق من رصيد Personal|Check Personal billing
+storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
+storyGo|ولّد قصة واحدة|Generate one story
+storyWait|قاعدين نكتب القصة، انتظر شوي…|Writing your story, please wait…
+storyChanged|تغيّرت بيانات اليوم قبل التوليد. افتح القصة من جديد.|Your day changed before generation. Reopen the story form.
+storyLimit|انتظر ٤٥ ثانية بين المحاولات. الحد ٦ محاولات باليوم.|Wait 45 seconds between attempts. Limit of 6 per day.
+storyAccess|توليد OpenAI غير متاح لهالحساب.|OpenAI generation is unavailable for this account.
+storyPaused|التوليد متوقف لحين التحقق من رصيد الاشتراك.|Generation paused until subscription credit is verified.
+storyFailed|ما اكتملت القصة. تقدر تختار قصة جاهزة.|Story incomplete. Try an offline story.
+storyUnknown|انقطع الاتصال. شيّك المكتبة بعد شوي قبل أي محاولة ثانية.|Connection interrupted. Check the library before trying again.
+storyUnsaved|القصة مفتوحة بس ما انحفظت بالمكتبة.|Story open but not saved to your library.
 savedStories|آخر قصص ولّدتوها على هالجهاز|Recent stories on this device
 pickValue|شنو القيمة اللي تبيها بقصة حمّود الليلة؟|Pick a value for tonight’s story
 localStories|قصص لعمر ٥ و٦ سنوات، نركّبها من مشاهد مكتوبة على جهازك مجانًا.|Stories for ages 5–6, assembled on this device for free.

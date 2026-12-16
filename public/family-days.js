@@ -1,6 +1,6 @@
 import {calendarSource,dayType,earlyWinter,inRange,schoolBreak,schoolBreaks} from './asa.js'
 import {dayTiming,plus,balancedHoliday} from './model.js'
-import {btn,title,clock,art} from './ui.js'
+import {btn,esc,title,clock,art} from './ui.js'
 import {lang,t} from './lang.js'
 import {icon} from './icons.js'
 import {stories,bedtimeRow} from './stories.js'
@@ -9,13 +9,27 @@ import {familyStories,values,variations,makeStory} from './story-library.js'
 const shelf=[...familyStories,...stories]
 export const bookOfDay=date=>shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
 const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}</div>`
-export function showLibrary(pop,recent){
+export function showLibrary(pop,recent,aiBooks=[]){
+ const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,'🌙 '+esc(story[1]),'soft')).join('')
  const books=shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
  const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
- pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}</div>`)
+ pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}</div>`)
 }
-export function storyMaker(pop){
- pop('newStory',`<p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
+export function storyMaker(pop,ai=false){
+ const action=ai?'askStory:':'makeStory:'
+ pop('newStory',`<p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn(action+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div>${ai?'<p>'+t('storyOpenAI')+'</p>'+btn('localStory',t('localOnly'),'outline'):'<small>'+t('localStories')+'</small>'}`)
+}
+export function storyConfirmation(pop,index){
+ pop('newStory',`<form data-form="createStory" class="story-confirm" data-rid="${crypto.randomUUID()}" data-value="${index}">
+  <strong>🌙 ${esc(values[index])} · OpenAI</strong>
+  <small>${t('storyPrivacy')}</small>
+  <div class="pad"><small>${t('storyBilling')}</small>
+  <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noreferrer">${t('storyCheck')}</a></div>
+  <label class="checkline"><input type="checkbox" required name="grantOnly">${t('storyConsent')}</label>
+  <button type="submit" class="primary">${t('storyGo')}</button>
+  <div role="status"></div>
+  ${btn('localStory',t('localOnly'),'outline')}
+ </form>`)
 }
 
 export function familyLinks(date){
@@ -65,8 +79,8 @@ export function openBook(pop,date,back,pick){
  let index=0
  const done=back==null?'closeModal':'forecast:'+back
  pop('bedStory',`<article class="night-book">
-  <div class="story-sky" aria-hidden="true"><span>✧</span><i>✦</i><b>${symbol}</b><i>✧</i><span>✦</span></div>
-  <h3 lang="ar" dir="rtl">${name}</h3>
+  <div class="story-sky" aria-hidden="true"><span>✧</span><i>✦</i><b>${esc(symbol)}</b><i>✧</i><span>✦</span></div>
+  <h3 lang="ar" dir="rtl">${esc(name)}</h3>
   ${bookLinks()}
   <div class="passage" lang="ar" dir="rtl" aria-live="polite"></div>
   <div class="book-turn">

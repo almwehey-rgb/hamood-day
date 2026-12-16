@@ -113,7 +113,7 @@ export function openFlex(f,now,pop,focusId,h24=false){
  reset()
 }
 
-export function openNow(f,now,pop,h24=false,focusId){
+export function openNow(f,now,pop,h24=false,focusId,play=false){
  const {date,minute,current,rows}=prepare(f,now())
  const bed=dayTiming(f,date).bed
  const late=minute>=bed,tasks=sideList(f)
@@ -122,8 +122,9 @@ export function openNow(f,now,pop,h24=false,focusId){
  const display=n=>clock(n,h24)
  const parts=['toys','bag','art','ball','food','boy','blocks','sun','moon','ps5',...sideTasks.map(x=>x.icon),'gift']
  pop('startNow',`<form data-form="startNow" class="flex-form now-form">
+  <div class="quick-times">${quick('side','nowSide')}${quick('play','nowPlay')}${quick('pick','nowPick')}${quick('write','nowWrite')}</div>
   <small class="now-hint"></small>
-  <div class="quick-times">${quick('side','nowSide')}${quick('pick','nowPick')}${quick('write','nowWrite')}</div>
+  <div class="now-picked"><strong></strong><button type="button" data-quick="side" class="outline">${t('nowOther')}</button></div>
   <div class="side-tools">
    <button type="button" class="soft" data-manage="create">＋ ${t('sideAdd')}</button>
    <button type="button" class="soft" data-manage="edit">${t('edit')}</button>
@@ -144,8 +145,8 @@ export function openNow(f,now,pop,h24=false,focusId){
    <b role="status"></b>
    <small>${t('nowRemember')}</small>
   </div>
-  <label>${t('mins')}<input type="number" dir="ltr" inputmode="numeric" name="mins" min="1" max="1439" required></label>
-  <div class="now-times">${[5,10,15,30].map(n=>`<button type="button" class="soft" data-mins="${n}">${n}</button>`).join('')}</div>
+  <label class="now-length">${t('mins')}<input type="number" dir="ltr" inputmode="numeric" name="mins" min="1" max="1439" required></label>
+  <div class="now-times">${[5,10,15,30,60].map(n=>`<button type="button" class="soft" data-mins="${n}">${n}</button>`).join('')}</div>
   <div class="flex-preview" role="status"></div>
   <div class="flex-save">${btn('storeWritten',t('saveSide'),'soft')}${btn('saveStart',t('sideStart'),'primary')}<button class="primary" type="submit">${t('nowSave')}</button></div>
  </form>`)
@@ -162,7 +163,7 @@ export function openNow(f,now,pop,h24=false,focusId){
  form.sideAction=()=>({op:'saveSide',version:f.version,id:mode==='edit'?preset.id:undefined,
   label:label.value.trim(),icon,mins:+mins.value,points:selection()})
  const action=()=>({op:'startNow',version:f.version,date,cut:!!(current&&!movable(current)),current:current?.key||'',keys:rows.map(r=>r.key),
-  length:+mins.value,...(mode==='pick'?{key:source.value}:mode==='side'?{preset:sideKey(preset),points:selection()}:{label:label.value.trim(),icon,points:selection()})})
+  length:+mins.value,...(mode==='play'?{play:true}:mode==='pick'?{key:source.value}:mode==='side'?{preset:sideKey(preset),points:selection()}:{label:label.value.trim(),icon,points:selection()})})
  function update(){
   for(const b of form.querySelectorAll('[data-mins]'))b.setAttribute('aria-pressed',String(+mins.value===+b.dataset.mins))
   for(const b of form.querySelectorAll('[data-art]'))b.setAttribute('aria-pressed',String(icon===b.dataset.art))
@@ -179,6 +180,7 @@ export function openNow(f,now,pop,h24=false,focusId){
    b.querySelector('.now-value span').textContent=show(n)
    b.querySelector('.now-value').classList.toggle('no-stars',n===0)
   }
+  if(mode==='browse')return
   const canSave=!!label.value.trim()&&mins.validity.valid
   const store=find('[data-do=storeWritten]'),both=find('[data-do=saveStart]')
   both.hidden=late||!editMode()
@@ -201,13 +203,14 @@ export function openNow(f,now,pop,h24=false,focusId){
   try{
    const ts=now(),plan=nowPlan(f,action(),ts)
    const remaining=plan.updated.slice(plan.position)
-   let html='<b>'+t('flexPreview')+'</b>'
+   let html=''
    if(current)html+='<p>'+t(movable(current)?'nowResume':'nowCut')+'</p>'
    if(plan.fit)html+='<p>'+t('flexReduced')+'</p>'
    for(const [i,r] of remaining.entries()){
+    if(i===1)html+='<details'+(preview.querySelector('details[open]')?' open':'')+'><summary>'+t('nowLater')+'</summary>'
     html+=`<div class="${i?'':'flex-selected'}"><span>${art(r.icon)}${txt(r)}</span><bdi dir="ltr">${display(r.start)} – ${display(r.end)}</bdi></div>`
    }
-   preview.innerHTML=html+`<div><span>${art('moon')}${t('flexSleep')}</span><bdi>${display(bed)}</bdi></div>`
+   preview.innerHTML=html+`<div><span>${art('moon')}${t('flexSleep')}</span><bdi>${display(bed)}</bdi></div>`+(remaining.length>1?'</details>':'')
    if(editMode())both.disabled=false
    else{
     save.textContent=t('nowSave')+' · '+t('nowUntil')+' '+display(remaining[0].end)
@@ -218,10 +221,17 @@ export function openNow(f,now,pop,h24=false,focusId){
  function choose(next){
   const wasEditing=editMode()
   mode=next
+  const browse=mode==='browse'
+  form.classList.toggle('browsing',browse)
+  save.disabled=browse
+  mins.disabled=browse
+  find('.now-picked').hidden=mode!=='side'
+  find('.now-picked strong').innerHTML=art(preset.icon)+txt(preset)
   form.dataset.form=editMode()?'saveSide':'startNow'
   const title=mode==='create'?'sideAdd':mode==='edit'?'sideEdit':'startNow'
   form.closest('dialog').querySelector('#modalTitle').textContent=t(title)
-  find('.now-hint').textContent=t(late?'sideLate':editMode()?'sideInfo':'nowHint')
+  find('.now-hint').textContent=t(late?'sideLate':editMode()?'sideInfo':browse?'nowPickSide':mode==='play'?'nowPlayHelp':'nowHint')
+  find('.now-hint').hidden=mode==='side'&&!late
   find('.now-label').textContent=t(editMode()?'sideTitle':'nowName')
   if(editMode()||wasEditing){
    label.value=mode==='edit'?preset.ar:''
@@ -231,24 +241,26 @@ export function openNow(f,now,pop,h24=false,focusId){
   }
   find('.now-select').hidden=source.disabled=mode!=='pick'
   find('.now-write').hidden=label.disabled=mode!=='write'&&!editMode()
-  find('.now-side').hidden=find('.side-tools').hidden=mode!=='side'
-  find('[data-manage=edit]').hidden=find('[data-do=askRemoveSide]').hidden=!preset.id
-  find('.now-stars').hidden=points.disabled=mode==='pick'
+  find('.now-side').hidden=!browse
+  find('.side-tools').hidden=!browse&&(mode!=='side'||!preset.id)
+  find('[data-manage=create]').hidden=!browse
+  find('[data-manage=edit]').hidden=find('[data-do=askRemoveSide]').hidden=browse||!preset.id
+  find('.now-stars').hidden=points.disabled=browse||mode==='pick'||mode==='play'
   find('.now-stars small').hidden=mode!=='side'
-  for(const b of form.querySelectorAll('[data-quick]'))b.setAttribute('aria-pressed',String(!editMode()&&mode===b.dataset.quick))
+  for(const b of form.querySelectorAll('[data-quick]'))b.setAttribute('aria-pressed',String(!editMode()&&(browse?'side':mode)===b.dataset.quick))
   const selected=choices.find(r=>r.key===source.value)
-  mins.value=mode==='side'||mode==='edit'?preset.mins:mode==='pick'?selected.end-selected.start:10
+  mins.value=mode==='side'||mode==='edit'?preset.mins:mode==='pick'?selected.end-selected.start:mode==='play'?30:10
   update()
  }
  form.onclick=e=>{
   const b=e.target.closest('button')
   if(!b||b.type==='submit')return
   if(b.dataset.manage||b.dataset.quick){
-   choose(b.dataset.manage||b.dataset.quick)
+   choose(b.dataset.quick==='side'?'browse':b.dataset.manage||b.dataset.quick)
    if(b.dataset.manage)label.focus()
    return
   }
-  if(b.dataset.side){preset=byKey.get(b.dataset.side);return choose('side')}
+  if(b.dataset.side){preset=byKey.get(b.dataset.side);choose('side');form.closest('dialog').scrollTop=0;return}
   if(b.dataset.art)icon=b.dataset.art
   if(b.dataset.mins)mins.value=b.dataset.mins
   update()
@@ -258,10 +270,11 @@ export function openNow(f,now,pop,h24=false,focusId){
   if(e.target===points)overrides.set(pointsKey(),points.value==='auto'?'auto':+points.value)
   update()
  }
- form.nowAction=action
+ form.nowAction=()=>{if(mode==='browse')throw Error('nowPickSide');return action()}
  if(late||!choices.length){
   find('[data-quick=pick]').disabled=true
   if(!late)find('.quick-times').insertAdjacentHTML('afterend','<small>'+t('nowEmpty')+'</small>')
  }
- choose('side')
+ find('[data-quick=play]').disabled=late
+ choose(focusId&&byKey.has(focusId)?'side':play&&!late?'play':'browse')
 }

@@ -337,3 +337,22 @@ test('parent deductions require a reason and the displayed balance, and never ch
  assert.equal(f.balance,0)
  assert.deepEqual(rows,before)
 })
+
+test('play now lets the child choose and switch only enabled games, without awarding stars or modifying templates',()=>{
+ const {f,action,act,rows,date,minute}=fixture(Date.parse('2026-12-14T06:00:00Z'))
+ const config=structuredClone(f.config)
+ rows.find(r=>r.id==='play').options=['blocks','art']
+ const rid=cryptoNode.randomUUID()
+ act({...action,play:true,options:['fake'],points:5,length:30},'adult',rid)
+ const x=f.days[date].find(r=>r.start===minute)
+ assert.deepEqual([x.id,x.end,x.options,x.choice,x.goal],['once-'+rid,minute+30,['blocks','art'],undefined,null])
+ const choose=value=>act({op:'choice',key:x.key,value},'child')
+ choose('blocks')
+ choose('art')
+ assert.equal(x.choice,'art')
+ assert.throws(()=>choose('fake'),/FORBIDDEN/)
+ act({op:'gamePlan',ids:['blocks'],date,slot:x.key,version:f.version,regular:false})
+ assert.equal(x.choice,undefined)
+ assert.deepEqual(f.config,config)
+ assert.equal(f.balance,0)
+})
