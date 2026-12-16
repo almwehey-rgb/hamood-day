@@ -5,6 +5,7 @@ import {lang,t} from './lang.js'
 import {icon} from './icons.js'
 import {bedtimeBooks,shelf,storyCover,tonight} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
+import {lessons,mountSeries,seriesId} from './series.js'
 import {values,variations,makeStory} from './story-library.js'
 
 export const bookOfDay=date=>!shelf.length?null:shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
@@ -16,12 +17,15 @@ export function showLibrary(pop,recent,aiBooks=[]){
  pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
 }
 export function storyMaker(pop,ai=false){
- const action=ai?'askStory:':'makeStory:'
- pop('newStory',`<p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn(action+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div>${ai?'<p>'+t('storyOpenAI')+'</p>'+btn('localStory',t('localOnly'),'outline'):'<small>'+t('localStories')+'</small>'}`)
+ if(ai)return storyConfirmation(pop)
+ pop('newStory',`<p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
 }
-export function storyConfirmation(pop,index){
- pop('newStory',`<form data-form="createStory" class="story-confirm" data-rid="${crypto.randomUUID()}" data-value="${index}">
-  <strong>🌙 ${esc(values[index])} · OpenAI</strong>
+function storyConfirmation(pop){
+ pop('newStory',`<form data-form="createStory" class="story-confirm" data-rid="${crypto.randomUUID()}">
+  <strong>📚 حمّود وربعه · OpenAI</strong>
+  <label>${t('storyTopic')}<input name="topic" autocomplete="off" maxlength="140" dir="auto" placeholder="${t('storyTopicExample')}"></label>
+  <label>${t('storyLesson')}<select name="lesson">${lessons.map((text,i)=>`<option value="${i}">${text}</option>`).join('')}</select></label>
+  <small>${t('storyOpenAI')}</small>
   <small>${t('storyPrivacy')}</small>
   <div class="pad"><small>${t('storyBilling')}</small>
   <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noreferrer">${t('storyCheck')}</a></div>
@@ -97,6 +101,15 @@ export function storyPicker(f,selected,page=0,preview=false){
 export function openBook(pop,date,back,pick,child=false,preview=false){
  const selected=pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick
  if(!selected)return pop('storyShelf','<p>'+t('emptyBooks')+'</p>')
+ if(selected[2]?.kind===seriesId){
+  pop('bedStory','<article class="night-book series-reader" dir="rtl" lang="ar"></article>'+(child||preview?'<div class="story-links child-book-links">'+btn(preview?'previewPage:0':'storyPage:0','📚 '+t('switchStory'),'soft')+'</div>':bookLinks()))
+  const finish=document.createElement('button')
+  finish.type='button';finish.className='primary'
+  finish.dataset.do=preview?'previewPage:0':'closeModal'
+  finish.textContent=t('storyEnd')
+  mountSeries(document.querySelector('dialog .series-reader'),selected[2].plan,finish)
+  return
+ }
  const [symbol,name,...pages]=selected
  let index=0
  const done=preview?'previewPage:0':back==null?'closeModal':'forecast:'+back

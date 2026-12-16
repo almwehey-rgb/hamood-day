@@ -12,7 +12,7 @@ import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.j
 import {makeStory,values,variations} from './story-library.js'
 import {bedtimeRow} from './stories.js'
 import {bedtimeBooks,tonight} from './bedtime-books.js'
-import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker,storyConfirmation} from './family-days.js'
+import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
@@ -643,9 +643,6 @@ async function click(action,slotKey){
  case 'storyShelf':showLibrary(pop,recentStories(),state.role==='adult'?f().aiBooks:[]);break
  case 'newStory':storyMaker(pop,!state.demo&&state.role==='adult'&&state.owner&&state.hasArt);break
  case 'localStory':storyMaker(pop);break
- case 'askStory':
-  if(state.demo||state.role!=='adult'||!state.owner||!values[+v])throw Error('FORBIDDEN')
-  storyConfirmation(pop,+v);break
  case 'aiBook':{
   const book=state.role==='adult'&&f().aiBooks?.find(b=>b.id===v)
   if(!book)throw Error('FORBIDDEN')
@@ -930,10 +927,12 @@ async function submit(el){
  switch(op){
  case 'createStory':{
   const status=el.querySelector('[role=status]'),id=el.dataset.rid
+  if(/[<>@]|https?:|www\.|[0-9٠-٩]{6}/iu.test(d.topic)){status.textContent=t('storyTopicInvalid');el.elements.topic.focus();break}
   status.textContent=t('storyWait')
+  el.elements.topic.disabled=el.elements.lesson.disabled=true
   el.querySelector('[type=submit]').disabled=true
   el.elements.grantOnly.disabled=true
-  const result=await api({op,session:state.session,rid:id,value:+el.dataset.value,grantOnly:!!d.grantOnly}).catch(()=>({reason:'storyUnknown'}))
+  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),grantOnly:!!d.grantOnly}).catch(()=>({reason:'storyUnknown'}))
   if(!el.isConnected)break
   if(!result.story){status.textContent=t(result.reason||'storyFailed');break}
   if(result.saved)f().aiBooks=[{id,story:result.story},...(f().aiBooks||[]).filter(x=>x.id!==id)].slice(0,12)

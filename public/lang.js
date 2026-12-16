@@ -282,10 +282,14 @@ emptyBooks|ما فيه قصص حاليًا|No stories yet
 storyShelf|مكتبة القصص|Story library
 newStory|ولّد قصة|Create a story
 storyFamily|قصص الأسرة من OpenAI|Family stories from OpenAI
-storyOpenAI|نكتبها بأسلوب قصص حمّود لعمر ٥ و٦ سنين. نحتفظ بآخر ١٢ قصة للأهل.|Stories for ages 5–6 in Hammoud’s style. Parents can revisit the last 12.
+storyTopic|شنو تبي موضوع القصة؟ (اختياري)|Story topic (optional)
+storyTopicExample|مثلاً، مباراة كورة بالفرصة|For example, a football match at recess
+storyLesson|شنو السلوك اللي تبيه؟|Pick a behaviour
+storyTopicInvalid|اكتب موضوع قصير بدون رابط أو بيانات شخصية.|Use a short topic without links or personal information.
+storyOpenAI|إنت تقرا وحمّود ينقّي ٣ مرات. نختار لك موضوع إذا تركته فاضي.|6 scenes with 3 decisions. Read together. Leave the topic blank for a surprise.
 localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
-storyPrivacy|نرسل القيمة ومكان وشخصيات خيالية فقط. اقرا القصة قبل ما تحكيها لحمّود.|Only the value, setting and fictional characters are sent. Review before reading aloud.
-storyBilling|إذا خلصت المنحة، OpenAI ممكن تستخدم رصيد مدفوع. لا تولّد إذا عندك رصيد مشتَرى أو شحن تلقائي. يتوقف التوليد يوم ١١ يناير ٢٠٢٧ لمراجعة الرصيد.|OpenAI may use paid funds after the grant. Do not generate with paid credits or auto-recharge. Pauses on 11 Jan 2027 for review.
+storyPrivacy|نرسل الموضوع والسلوك وتعليمات السلسلة لـOpenAI بعد التأكيد. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the topic, behaviour and series instructions on confirmation. Omit personal data. The latest 12 stories appear at bedtime.
+storyBilling|بعد المنحة ممكن يُستخدم رصيد مدفوع. لا تولّد إذا عندك رصيد مشتَرى أو شحن تلقائي. نتوقف ١١ يناير ٢٠٢٧ للمراجعة.|OpenAI may use paid funds after the grant. Do not generate with paid credits or auto-recharge. Pauses on 11 Jan 2027 for review.
 storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
 storyGo|ولّد قصة واحدة|Generate one story

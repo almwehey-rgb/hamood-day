@@ -4,7 +4,9 @@ import {generateStory,grantEnd,parseStory} from '../lib/bedtime-story.js'
 import {childView,family} from '../public/model.js'
 
 const now=Date.parse('2026-12-16T09:00:00Z')
-const book={title:'حَمّود والضوء',pages:Array.from({length:9},(_,i)=>'قال فلفول لحمّود يا هلا '+i)}
+import {sceneAt,seriesId} from '../public/series.js'
+const route=tag=>({after:'بدأ الفريق ويا '+tag,challenge:'طارت ورقة النتيجة',ask:'شلون نلقطها؟',a:'بشبكة',b:'بسلة',resultA:'مسكها سالم سعد بالشبكة',resultB:'حطت حصّة السلة تحتها',last:'ظلّت آخر محاولة',endA:'فاز '+tag+' بعد التمريرة',endB:'صدّها '+tag+' بيده',question:'شنو اللي ساعد رفيجك؟'})
+const book={title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',lastAsk:'شتختار؟',lastA:'تمريرة',lastB:'صدّة',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
 const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(b)}]}]})
 function withCatalog(generate,models=['gpt-5.4-mini']){
  return async (url,init)=>url==='https://api.openai.com/v1/models'
@@ -68,7 +70,7 @@ test('one fixed-value call saves to the parents only and tolerates simultaneous 
  assert.doesNotMatch(JSON.stringify(data),/Private|KidName/)
  assert.equal(a.state.data.note,'new')
  assert.equal(a.state.data.aiBooks.length,12)
- assert.deepEqual(a.state.data.aiBooks[0].story,['🌙',book.title,...book.pages])
+ assert.deepEqual(a.state.data.aiBooks[0].story,['📚',book.title,{kind:seriesId,plan:book}])
  const child=childView(a.state.data,now)
  assert.equal(child.aiBooks,undefined)
  assert.equal(child.storyQuota,undefined)
@@ -92,18 +94,43 @@ test('no regeneration for duplicate claims, failed balance or uncertain delivery
 test('incomplete, malformed or unsafe HTML is never displayed as a book',()=>{
  assert.equal(parseStory({...complete(book),status:'incomplete'}),null)
  assert.equal(parseStory(complete({...book,title:'حمود <script>'})),null)
- assert.equal(parseStory(complete({...book,pages:['واحد']})),null)
- assert.equal(parseStory(complete({...book,pages:[...book.pages,'https://example.com/قصة']})),null)
+ assert.equal(parseStory(complete({...book,own:null})),null)
+ assert.equal(parseStory(complete({...book,left:{...book.left,last:'https://example.com/قصة'}})),null)
+ assert.equal(parseStory(complete({...book,right:{...book.right,endA:book.left.endA}})),null)
+ assert.equal(parseStory(complete({...book,start:'اختفى كل الربع'})),null)
+ const refused=complete(book)
+ refused.output[0].content.push({type:'refusal'})
+ assert.equal(parseStory(refused),null)
 })
-
-test('Arabic titles with kashida or the hero named only in the text keep all pages',()=>{
- const a=complete({...book,title:'حمّـود والليل'})
- assert.equal(parseStory(a)[1],'حمّـود والليل')
- const b=complete({...book,title:'سوق الفقاعات'})
- assert.equal(parseStory(b)[1],'حمّود في سوق الفقاعات')
- b.output[0].content.push({type:'refusal'})
- assert.equal(parseStory(b),null)
- assert.equal(parseStory(complete({...book,title:'قصة',pages:book.pages.map((_,i)=>'سلام '+i)})),null)
+test('the parent topic goes only into the fixed series request after confirmation',async()=>{
+ const a=setup()
+ a.body.topic='  لعبة كورة بالفرصة  '
+ assert.equal((await generateStory(a)).saved,true)
+ const request=a.requests[0].data
+ assert.equal(JSON.parse(request.input).موضوع,'لعبة كورة بالفرصة')
+ assert.equal(JSON.parse(request.input).سلوك,'انتظار الدور')
+ assert.match(request.instructions,/سالم سلطان/)
+ assert.match(request.instructions,/النعّالة الطيّارة/)
+ const b=setup()
+ b.body.topic='http://example.test'
+ assert.equal((await generateStory(b)).reason,'storyTopicInvalid')
+ assert.equal(b.calls.length,0)
+ assert.equal(b.requests.length,0)
+})
+test('all twelve paths have six scenes and the first choice changes both endings',()=>{
+ for(const mid of ['a','b'])for(const last of ['a','b']){
+  const outcomes=new Set()
+  for(const first of ['a','b','own']){
+   const scenes=Array.from({length:6},(_,i)=>sceneAt(book,i+1,[first,mid,last],'اقتراحي'))
+   assert.equal(scenes.filter(x=>x.buttons).length,3)
+   assert.ok(scenes.every(x=>x.text))
+   assert.equal(scenes.at(-1).idea,first==='own'?'اقتراحي':false)
+   assert.equal(scenes.at(-1).ask,'شنو اللي ساعد رفيجك؟')
+   assert.deepEqual(scenes[4].buttons,[book.lastA,book.lastB])
+   outcomes.add(scenes.at(-1).text)
+  }
+  assert.equal(outcomes.size,3)
+ }
 })
 
 test('check project model access before reserving or sending any story',async()=>{
