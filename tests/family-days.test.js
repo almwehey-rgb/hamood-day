@@ -99,3 +99,14 @@ test('a modified bedtime follows its schedule, not a fixed time',()=>{
  assert.equal(childView(f,time).bedtimeBooks,undefined)
  assert.deepEqual(childView(f,time+15*60000).bedtimeBooks,[])
 })
+
+test('preview uses the same covers with isolated navigation and no saved choice action',()=>{
+ const f={aiBooks:[{id:'saved-1',story:['🌙','حمّود وسباق السلاحف','مقطع']}]}
+ const html=storyPicker(f,null,0,true)
+ assert.match(html,/previewPick:saved-1/)
+ assert.match(html,/previewTitle:saved-1/)
+ assert.match(html,/previewPage:1/)
+ assert.doesNotMatch(html,/data-do="(pickStory|storyPage|newStory|createStory)/)
+ assert.doesNotMatch(storyPicker({},null,0,true),/saved-1|سباق السلاحف/)
+ assert.doesNotMatch(storyPicker(f),/previewPick|previewPage/)
+})

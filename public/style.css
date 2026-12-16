@@ -515,6 +515,7 @@ dialog:has(.night-book) h2{margin:0;font-size:19px}
 .book-shelf{display:grid;gap:7px;margin-top:14px}
 .book-shelf button{justify-content:flex-start;text-align:start;font-size:16px}
 .story-values button{font-size:17px}
+.story-links .preview-story{grid-column:1/-1}
 @media(max-height:790px){
  .night-book .story-sky{height:68px;margin-block:6px}
  .night-book .story-sky b{font-size:42px}

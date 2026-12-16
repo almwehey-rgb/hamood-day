@@ -267,6 +267,7 @@ weekBefore|الأسبوع السابق|Previous week
 weekAfter|الأسبوع الياي|Next week
 emptyDay|ما فيه أنشطة بهاليوم|No activities for this day
 bedStory|قصة قبل النوم|Bedtime story
+previewStory|جرّب شاشة حمّود|Preview child’s story picker
 chooseStory|أنقّي قصتي|Pick a story
 pickTonight|حمّود، شنو قصتك الليلة؟|Hammoud, which story tonight?
 readTogether|نقّي قصة، وبابا أو ماما يقراها لك|Pick one for Mum or Dad to read

@@ -31,6 +31,7 @@ const stopZoom=event=>{if(event.cancelable)event.preventDefault()}
 for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,stopZoom,{passive:false})
 document.addEventListener('wheel',event=>{if(event.ctrlKey)stopZoom(event)},{passive:false})
 const query=new URLSearchParams(location.search),code=query.get('code')
+let previewRequested=!code&&query.get('preview')==='bedtime'
 let installPrompt
 if(navigator.standalone)document.documentElement.classList.add('installed')
 window.addEventListener('beforeinstallprompt',e=>{
@@ -111,7 +112,7 @@ function stopMovie(){
  clearInterval(activeMovie.poll)
  activeMovie=null
 }
-function close(){stopMovie();clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
+function close(){delete modal.dataset.previewPick;stopMovie();clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
 function pop(label,body){
  stopMovie()
  clearVoice()
@@ -149,7 +150,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
- if(['story','pickStory','storyPage','hearTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.book-shelf,.story-values,.story-picker'))return
+ if(['story','pickStory','storyPage','hearTitle','previewPick','previewPage','previewTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.book-shelf,.story-values,.story-picker'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
@@ -272,7 +273,7 @@ function load(s,refresh=false){
  if(mode){render();return}
  base=s.now-performance.now()
  language(s.role==='child'?s.data.profile.locale:s.me.locale)
- syncVoices(s)
+ if(!previewRequested)syncVoices(s)
  if(!s.demo)put('cache',s.role==='child'?{...s,live:undefined}:null)
  if(s.demo)put('demo',{...s,saved:Date.now()})
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute||s.greetings?.map(g=>g.id).join()!==before.greetings?.map(g=>g.id).join())render()
@@ -295,6 +296,12 @@ function load(s,refresh=false){
  if(refresh&&s.role==='child'&&s.voices?.some(v=>v.status==='open'&&!before.voices?.some(old=>old.id===v.id))){
   flash(t('newTask'))
   if(f().profile.sound)speak(t('newTask'),lang,['voiceTask'])
+ }
+ if(previewRequested&&!modal.open){
+  previewRequested=false
+  history.replaceState(null,'','/')
+  previewBooks()
+  return
  }
  if(paid.length&&!modal.open){
   showReceipts(app,paid,s.data.balance,reward=>{
@@ -530,6 +537,12 @@ function recentStories(){
  const saved=get('stories')
  return Array.isArray(saved)?saved.filter(n=>Number.isInteger(n)&&n>=0&&n<values.length*variations):[]
 }
+// This preview uses only books already available to this viewer. Its controls
+// never dispatch the child's pickStory action, even during the real bedtime slot.
+function previewBooks(page=0){
+ hush()
+ pop('pickTonight',storyPicker(f(),modal.dataset.previewPick,page,true))
+}
 let offeredStory='',booksRequested=''
 function offerStory(){
  if(modal.open||!f().published||!f().profile.ready||document.hidden||[...app.querySelectorAll('audio')].some(player=>!player.paused))return
@@ -645,6 +658,16 @@ async function click(action,slotKey){
   const n=unseen.length?unseen[Math.floor(Math.random()*unseen.length)]:prior.findLast(n=>choices.includes(n))
   put('stories',[n,...prior.filter(id=>id!==n)].slice(0,12))
   openBook(pop,date,null,makeStory(n));break}
+ case 'previewPage':previewBooks(+v);break
+ case 'previewTitle':
+ case 'previewPick':{
+  const book=bedtimeBooks(f()).find(b=>b.id===v)
+  if(!book)throw Error('EXPIRED')
+  if(op==='previewTitle'){speak(book.story[1],'ar');break}
+  hush()
+  modal.dataset.previewPick=v
+  openBook(pop,date,null,book.story,true,true)
+  break}
  case 'hearTitle':{
   const book=bedtimeBooks(f()).find(b=>b.id===v)
   if(book&&bedtimeRow(x))speak(book.story[1],'ar')
