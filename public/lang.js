@@ -294,11 +294,13 @@ storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
 storyGo|ولّد قصة واحدة|Generate one story
 storyWait|قاعدين نكتب القصة، انتظر شوي…|Writing your story, please wait…
-storyChanged|تغيّرت بيانات اليوم قبل التوليد. افتح القصة من جديد.|Your day changed before generation. Reopen the story form.
+storyChanged|تغيّرت بيانات اليوم قبل التوليد. تقدر تحاول مرة ثانية.|Your day changed before generation. You can try again.
 storyLimit|انتظر ٤٥ ثانية بين المحاولات. الحد ٦ محاولات باليوم.|Wait 45 seconds between attempts. Limit of 6 per day.
 storyAccess|توليد OpenAI غير متاح لهالحساب.|OpenAI generation is unavailable for this account.
 storyPaused|التوليد متوقف لحين التحقق من رصيد الاشتراك.|Generation paused until subscription credit is verified.
-storyFailed|ما اكتملت القصة. تقدر تختار قصة جاهزة.|Story incomplete. Try an offline story.
+storyFailed|ما وصلتنا قصة كاملة. ما كرّرنا الطلب تلقائيًا.|No complete story arrived. We did not retry.
+storyRefused|ما قدرنا نولّد قصة بهالموضوع. جرّب موضوع ثاني يناسب عمر حمّود.|Try a different topic suitable for Hamood’s age.
+storyFormat|وصل رد، بس ما قدرنا نعرضه كمغامرة كاملة. ما انحفظت القصة وما كرّرنا الطلب.|The response was unsuitable for interactive reading. Nothing was saved or retried.
 storyUnknown|انقطع الاتصال. شيّك المكتبة بعد شوي قبل أي محاولة ثانية.|Connection interrupted. Check the library before trying again.
 storyUnsaved|القصة مفتوحة بس ما انحفظت بالمكتبة.|Story open but not saved to your library.
 savedStories|آخر قصص ولّدتوها على هالجهاز|Recent stories on this device

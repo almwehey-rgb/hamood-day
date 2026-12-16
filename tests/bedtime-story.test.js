@@ -144,3 +144,48 @@ test('check project model access before reserving or sending any story',async()=
  assert.equal(a.requests.length,1)
  assert.equal(a.requests[0].data.model,'gpt-4.1-mini')
 })
+
+test('dialogue questions, quoted reflection and dialect spelling do not discard a complete book',async()=>{
+ const a=setup(),draft=structuredClone(book)
+ draft.start='حمّود ويا سالم سعد وسالم سلطان. عمّور يقلّد حصّه!'
+ draft.left.question='«شنو اللي ساعد رفيجك؟»'
+ draft.left.endA='قال عمّور «وين راحت الكورة؟» وضحك الفريق الأحمر.\nشنو اللي ساعد رفيجك؟'
+ draft.right.question='شتسوي مكانه? وليش؟'
+ draft.right.a='١'
+ draft.right.b='٢'
+ let sent=0
+ const request=withCatalog(async()=>{sent++;return Response.json(complete(draft))})
+ const result=await generateStory({...a,request})
+ assert.equal(sent,1)
+ assert.equal(result.saved,true)
+ const {plan}=a.state.data.aiBooks[0].story[2]
+ assert.equal(plan.left.question,book.left.question)
+ assert.equal(plan.left.endA,'قال عمّور «وين راحت الكورة؟» وضحك الفريق الأحمر.')
+ assert.equal(plan.right.question,'شتسوي مكانه؟')
+ assert.equal(plan.right.a,'١')
+})
+test('validation identifies the rule without including any story content',()=>{
+ for(const [patch,code] of [
+  [{left:{...book.left,ask:'رابط https://example.com'}},'unsafe_ask'],
+  [{right:{...book.right,resultB:''}},'length_resultB'],
+  [{right:{...book.right,endB:book.left.endB}},'first_choice'],
+  [{own:{...book.own,endB:book.own.endA}},'last_choice'],
+  [{start:'ولا أحد وصل'},'cast'],
+  [{lastB:book.lastA},'choices']
+ ]){
+  const reasons=[]
+  assert.equal(parseStory(complete({...book,...patch}),x=>reasons.push(x)),null)
+  assert.deepEqual(reasons,[code])
+ }
+})
+test('a rejected response does not retry, replace saved books or reuse a generation ID',async()=>{
+ const a=setup(),saved=[{id:'already-saved'}]
+ a.state.data.aiBooks=saved
+ let sent=0
+ const request=withCatalog(async()=>{sent++;return Response.json(complete({...book,own:null}))})
+ assert.equal((await generateStory({...a,request})).reason,'storyFormat')
+ assert.equal((await generateStory({...a,request,now:now+60000})).reason,'storyLimit')
+ assert.equal(sent,1)
+ assert.deepEqual(a.state.data.aiBooks,saved)
+ assert.equal(a.state.data.storyQuota.count,1)
+})

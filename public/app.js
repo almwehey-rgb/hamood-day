@@ -934,7 +934,19 @@ async function submit(el){
   el.elements.grantOnly.disabled=true
   const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),grantOnly:!!d.grantOnly}).catch(()=>({reason:'storyUnknown'}))
   if(!el.isConnected)break
-  if(!result.story){status.textContent=t(result.reason||'storyFailed');break}
+  if(!result.story){
+   const reason=result.reason||'storyFailed'
+   status.textContent=t(reason)
+   // Unknown delivery may have saved a story. Check the shelf before resubmitting.
+   if(reason!=='storyUnknown'){
+    el.elements.topic.disabled=el.elements.lesson.disabled=false
+    el.elements.grantOnly.disabled=false
+    el.elements.grantOnly.checked=false
+    el.dataset.rid=crypto.randomUUID()
+    el.querySelector('[type=submit]').disabled=false
+   }
+   break
+  }
   if(result.saved)f().aiBooks=[{id,story:result.story},...(f().aiBooks||[]).filter(x=>x.id!==id)].slice(0,12)
   openBook(pop,today().date,null,result.story)
   if(!result.saved)flash(t('storyUnsaved'))
