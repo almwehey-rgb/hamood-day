@@ -1,3 +1,4 @@
+import {bedtimeRow} from './stories.js'
 import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
 import {moviePanel,movieEnabled} from './movie.js'
 import {greetingPanel} from './companion.js'
@@ -150,6 +151,7 @@ export function childPage(s,page,now){
  const activity=x?title(x):t(!f.published?'empty':bedtime?'flexSleep':'free')
  const gifts=giftCards(f)
  const inbox=(s.voices||[]).filter(v=>['open','retry'].includes(v.status)).length+(s.greetings?.length||0)
+ const story=()=>btn('story:'+date,'<span aria-hidden="true">📖</span>'+t('bedStory'),'night-link')
  const main=`<div class="grid">
  <section class="maincard">
  <div class="scene" data-say="${t('home')}. ${activity}. ${hint}">
@@ -160,7 +162,7 @@ export function childPage(s,page,now){
  </div>
  <div class="picture">${x?.choice&&(pic!=='ball'||x.customChoice)?gameArt(pic):pic==='ball'||!pic?`<img src="${s.hasArt&&!s.demo?'/api/day?image=kick':'/football.png'}" alt="">`:art(pic)}</div>
  </div>
- <div class="actions">${playPicker(x,c)}${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
+ <div class="actions">${bedtimeRow(x)?story():''}${playPicker(x,c)}${stepsPanel(x,true)}${note&&!x?.steps?`<div class="status">${note}</div>`:''}
  <div class="two">${x&&!x.steps?btn('done',icon('check',30)+t(isConsole(x)?'returned':'done'),'primary',cant?'disabled':''):''}${btn('help',icon('hand',30)+t('help'),'blue')}
  ${btn('break',icon('pause',22)+t('break'),'rest')}</div></div></section>
  <aside><section class="side nextcard" data-say="${t('next')}. ${upcoming?title(upcoming):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
@@ -174,7 +176,7 @@ export function childPage(s,page,now){
  ${gifts?btn('showGifts',icon('gift')+t('boxGift'),'dock-btn'):''}
  ${btn('feel',(s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy'):icon('heart'))+t('feel'),'dock-btn')}
  ${f.movie&&movieEnabled?btn('showMovie',art('cinema')+t('watchClip'),'dock-btn'):''}</div>`
- const day=()=>`<section class="panel day-list" data-pages>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${r.choice?gameArt(r.customChoice?.icon||r.choice):art(r.icon)}<b>${title(r)}${activityStars(r)}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${r===x?playPicker(r,c):''}${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
+ const day=()=>`<section class="panel day-list" data-pages>${rows.length?rows.map(r=>`<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}">${r.choice?gameArt(r.customChoice?.icon||r.choice):art(r.icon)}<b>${title(r)}${activityStars(r)}${bedtimeRow(r)?story():''}</b><bdi>${clock(r.start)}</bdi>${r===x?t('home'):r.end<=minute?icon('check'):r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${r===x?playPicker(r,c):''}${stepsPanel(r,r===x)}`).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
  const rewardCard=r=>{
   const selected=r.id===p.target,available=f.balance>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)

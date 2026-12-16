@@ -9,6 +9,7 @@ import {rewardIcon} from './badges.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
+import {forecast,openBook} from './family-days.js'
 import {openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
@@ -145,6 +146,7 @@ function deviceSpeech(text,locale){
 function describeTap(el){
  if(mode||state?.role!=='child'||!el)return
  const [op,v,w]=(el.dataset.do||'').split(':')
+ if(op==='story'||modal.querySelector('.night-book'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
  if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
@@ -596,6 +598,12 @@ async function click(action,slotKey){
   pop('sideRemove',`<p><b>${name}</b></p><p>${t('sideKeep')}</p><div class="row">${btn('removeSide:'+id+':'+version,t('removeRow'),'danger')}${btn('startNow',t('cancel'),'soft')}</div>`)
   break}
  case 'removeSide':await changeSide({op,id:v,version:+w});break
+ case 'forecast':
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  pop('forecast',forecast(f(),date,+v,state.me.clock24));break
+ case 'story':
+  hush()
+  openBook(pop,v,w);break
  case 'adjustTime':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   openAdjust(f(),now,pop,v,+w,state.me.clock24);break

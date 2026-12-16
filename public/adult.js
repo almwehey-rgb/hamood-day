@@ -1,3 +1,4 @@
+import {familyLinks} from './family-days.js'
 import {currentTimeCard} from './today.js'
 import {moviePanel} from './movie.js'
 import {estimatePanel} from './estimator.js'
@@ -176,6 +177,7 @@ export function adultPage(s,page,now){
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' <bdi dir="ltr">'+l.amount+'</bdi> · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
  }
  const dashboard=()=>`<div class="cols"><div>${pane('dashboard',`${pictureButton(f)}<div class="row">${star()}<strong>${stars(f.balance)}</strong><div class="star-actions">${btn('giveStars','＋ '+t('giveStars'),'soft')}${btn('deduct','− '+t('deduct'),'danger',f.balance?'':'disabled')}</div></div>
+ ${f.published?familyLinks(date):''}
  ${rewardRequests?`<section class="reward-requests"><h3>${t('rewardRequests')}</h3>${rewardRequests}</section>`:''}
  ${current?currentTimeCard(current,minute,dayTiming(f,date).bed,s.me.clock24):`<p>${t('home')} · ${t(f.published?'free':'empty')}</p>`}<p>${t('scheduled')} · <bdi>${clock(dayTiming(f,date).from,s.me.clock24)} – ${clock(dayTiming(f,date).to,s.me.clock24)}</bdi></p>
  ${f.published&&(playTarget(rows,minute)||regularPlay(c))?btn('gamePlan',gameArt('blocks')+t('gamePlan'),'soft game-launch'):''}

@@ -256,6 +256,15 @@ ideas|أفكار مكافآت|Reward ideas
 ideaHint|اختر فكرة وعدّلها قبل النشر. عدد النجوم المقترح قابل للتغيير.|Pick an idea and edit it before publishing. You can change the star cost.
 carGame|نحط خط بداية ونهاية على الأرض ونتسابق بسيارات الألعاب.|Set a start and finish line on the floor and race toy cars together.
 draftReward|اضغط «مراجعة ونشر» لاعتماد المكافأة|Select Review and publish to confirm the reward
+forecast|الأيام الجاية|Upcoming days
+weekBefore|الأسبوع السابق|Previous week
+weekAfter|الأسبوع الياي|Next week
+emptyDay|ما فيه أنشطة بهاليوم|No activities for this day
+bedStory|قصة قبل النوم|Bedtime story
+storyBack|السابق|Previous
+storyNext|نكمل|Next
+storyEnd|تصبح على خير|Good night
+backToDay|رجوع للجدول|Back to day
 day|يومي|My day
 rewards|مكافآتي|Rewards
 parent|للأهل|Parents
