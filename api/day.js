@@ -1,3 +1,4 @@
+import {shortcutKey} from '../lib/iphone.js'
 import {pushKeys,subscription,notify,pinDigest,alertFor,startsActivity} from '../lib/push.js'
 import {isPicture} from '../public/badges.js'
 import {drawSheet,artUsage} from '../lib/story-art.js'
@@ -310,6 +311,12 @@ export default async function handler(req,res){
     return send(result)
    }
    assert(role==='adult','FORBIDDEN')
+   if(op==='phoneLink'){
+    assert(state.session===b.session&&data.iphone?.id&&data.iphone.id===b.id,'FORBIDDEN')
+    const result=await post('/rest/v1/rpc/hamood_iphone_check',{link_id:data.iphone.id,touch:false},{'x-hamood-key':gateway})
+    assert(result?.linked,'EXPIRED')
+    return send({key:shortcutKey(data.iphone.id,gateway),seen:result.seen})
+   }
    if(op==='link'){
     assert(b.confirm===true);await rpc(op,{newToken});setCookie(fresh,2592000);return send({ok:true})
    }

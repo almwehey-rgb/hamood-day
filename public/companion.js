@@ -56,7 +56,7 @@ export function devicePanel(s,night,awake,now=Date.now()){
 }
 export function deviceSummary(s){
  const last=s.lastSeen?new Date(s.lastSeen).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:s.data.config.zone}):t('noActivity')
- return `<div class="device-summary row spaced"><span>${t('lastSeen')} · <bdi id="seen">${last}</bdi></span>${btn('devicePanel',icon('info',19)+t('devicePanel'),'soft')}</div>`
+ return `<div class="device-summary row spaced"><span>${t('lastSeen')} · <bdi id="seen">${last}</bdi></span>${!s.demo&&s.role==='adult'?btn('phonePanel','📱 '+t('phonePanel'),'soft'):''}${btn('devicePanel',icon('info',19)+t('devicePanel'),'soft')}</div>`
 }
 export async function subscribe(s,api){
  if(!('Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator))throw Error('alertHelp')

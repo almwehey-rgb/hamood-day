@@ -131,6 +131,11 @@ flexEmpty|خلّصتوا أنشطة اليوم. ما فيه نشاط مؤجّل 
 flexPreview|باقي اليوم بعد التعديل|Today's updated times
 flexReduced|قصّرنا بعض الأنشطة عشان تتناسب المواعيد. راجعها قبل الاعتماد.|Some activities are shorter to fit the schedule. Review before applying.
 flexDraft|عندك تغييرات ما انحفظت. احفظها أول عشان ما تضيع.|Save your edits first to keep them.
+phonePanel|آيفون حمّود|Hamood’s iPhone
+phoneDisconnect|إلغاء ربط الاختصار|Disconnect shortcut
+phoneOffInfo|الرابط القديم راح يتوقف عن توجيه حمّود. احذف الأتمتة من جهازه إذا ما تبي تستخدمها.|The old link will stop redirecting. Remove the automation from the phone if no longer needed.
+phoneCopied|تم نسخ رابط الاختصار الخاص|Private shortcut link copied
+phoneManual|اضغط مطوّلًا لنسخ الرابط|Press and hold to copy the link
 devicePanel|الجهاز والتنبيهات|Device and alerts
 alertsOn|فعّل الإشعارات|Enable notifications
 alertsOff|أوقف الإشعارات|Turn off notifications

@@ -598,3 +598,21 @@ dialog:has(.story-picker) h2{font-size:clamp(18px,3.3dvh,25px);margin:0}
  .cover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  .story-tile .pick-cover{flex-direction:column}
 }
+
+.phone-panel{display:grid;gap:12px;line-height:1.55;font-size:17px;text-align:start}
+.phone-panel p,.phone-panel small{margin:0;display:block}
+.phone-panel small,.phone-guide{font-size:15px;line-height:1.7}
+.phone-actions{display:flex;gap:8px;flex-wrap:wrap}
+.phone-actions button{flex:1 1 80px;min-width:0;font-size:16px;padding:9px 5px;line-height:1.45}
+.phone-state{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:16px;padding:14px;background:#fff1d8;color:#773c06}
+.phone-state.allowed{background:#dff6e9;color:#115742}
+.phone-panel details{border-block:1px solid var(--border);padding-block:10px}
+.phone-panel summary{font-weight:700;cursor:pointer;padding:7px 0}
+.phone-panel details small,.phone-copy:not(:empty){margin-block:8px;font-size:15px}
+.phone-guide{padding-inline-start:24px;overflow-wrap:anywhere;margin-bottom:0}
+.phone-guide li{padding-block:5px}
+.phone-guide code{font-weight:bold;direction:ltr;unicode-bidi:isolate}
+.phone-copy input{width:100%}
+
+.phone-window{display:inline-block;white-space:nowrap}
+.phone-panel .row small{flex:1 1 160px}

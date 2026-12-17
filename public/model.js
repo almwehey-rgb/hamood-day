@@ -337,6 +337,25 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  }else{
   assert(adult,'FORBIDDEN')
   switch(a.op){
+   case 'phoneControl':{
+    // Optimistic versioning prevents an old screen from undoing the other parent's changes.
+    const old=f.iphone
+    assert(a.previous===(old?.version||''),'STALE_VERSION')
+    if(a.mode==='connect'){
+     assert(!old)
+     f.iphone={id:request,version:request,mode:'block'}
+    }else{
+     assert(old,'EXPIRED')
+     if(a.mode==='disconnect')delete f.iphone
+     else if(a.mode==='temporary'){
+      assert([15,30,60].includes(a.minutes))
+      f.iphone={...old,version:request,until:now+a.minutes*60000}
+     }else{
+      assert(['schedule','block'].includes(a.mode))
+      f.iphone={id:old.id,version:request,mode:a.mode}
+     }
+    }
+    break}
    case 'calendarMode':{
     same()
     assert(a.date===date,'EXPIRED')

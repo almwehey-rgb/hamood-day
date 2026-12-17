@@ -6,6 +6,7 @@ import {enableAudio} from './narrator.js'
 import {estimatePanel,setupEstimate} from './estimator.js'
 import {setupDesigner} from './designer.js'
 import {rewardIcon} from './badges.js'
+import {phonePanel} from './iphone.js'
 import {devicePanel,subscribe,screenLock,celebrate} from './companion.js'
 import {giftCards,boxSettings,album,lockedBox,reveal} from './box.js'
 import {moviePanel,attachMovie,movieEditor,movieId,movieEnabled} from './movie.js'
@@ -32,6 +33,7 @@ const stopZoom=event=>{if(event.cancelable)event.preventDefault()}
 for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,stopZoom,{passive:false})
 document.addEventListener('wheel',event=>{if(event.ctrlKey)stopZoom(event)},{passive:false})
 const query=new URLSearchParams(location.search),code=query.get('code')
+let phoneRequested=!code&&query.get('setup')==='iphone'
 let previewRequested=!code&&query.get('preview')==='bedtime'
 let installPrompt
 if(navigator.standalone)document.documentElement.classList.add('installed')
@@ -298,6 +300,15 @@ function load(s,refresh=false){
   flash(t('newTask'))
   if(f().profile.sound)speak(t('newTask'),lang,['voiceTask'])
  }
+ if(phoneRequested&&!offline&&!modal.open){
+  if(s.demo){mode='login';render();return}
+  if(s.role==='adult'){
+   phoneRequested=false
+   history.replaceState(null,'','/')
+   showPhone(true).catch(e=>flash(t(e.message)))
+   return
+  }
+ }
  if(previewRequested&&!modal.open){
   previewRequested=false
   history.replaceState(null,'','/')
@@ -560,6 +571,16 @@ function offerStory(){
  offeredStory=key
  pop('pickTonight',storyPicker(f()))
 }
+async function showPhone(expand=false){
+ if(state?.role!=='adult'||state.demo||offline)throw Error(offline?'OFFLINE':'FORBIDDEN')
+ if(dirty)throw Error('flexDraft')
+ const id=f().iphone?.id,session=state.session
+ const link=id?await api({op:'phoneLink',session,id}):null
+ if(state?.session!==session||state.role!=='adult'||mode||f().iphone?.id!==id)return
+ pop('phonePanel',phonePanel(state,now(),link,expand))
+ const panel=modal.querySelector('.phone-panel')
+ if(link)panel.shortcutURL=location.origin+'/api/iphone?key='+encodeURIComponent(link.key)
+}
 async function click(action,slotKey){
  const [op,v,w]=action.split(':')
  if(op==='installApp')return installApp()
@@ -727,6 +748,34 @@ async function click(action,slotKey){
   if(dirty){flash(t('flexDraft'));break}
   await act({op,version:f().version,enabled:f().bedAlarm===false});break
  case 'tryBedAlarm':showBedtime(dayTiming(f(),date).bed,true,true);break
+ case 'phonePanel':
+  if(dirty)throw Error('flexDraft')
+  if(state.role!=='adult'||state.demo)throw Error('FORBIDDEN')
+  await sync()
+  await showPhone()
+  break
+ case 'phoneSet':{
+  if(state.role!=='adult'||state.demo||offline)throw Error(offline?'OFFLINE':'FORBIDDEN')
+  const previous=modal.querySelector('.phone-panel')?.dataset.version||''
+  await act({op:'phoneControl',mode:v,minutes:+w||0,previous},null)
+  await showPhone(v==='connect')
+  break}
+ case 'phoneDisconnect':confirmBox('phoneDisconnect',t('phoneOffInfo'),'phoneRemove:'+f().iphone.version);break
+ case 'phoneRemove':await act({op:'phoneControl',mode:'disconnect',previous:v});break
+ case 'phoneCopy':case 'phoneShare':{
+  const panel=modal.querySelector('.phone-panel'),url=panel?.shortcutURL
+  if(!url||state.role!=='adult')throw Error('FORBIDDEN')
+  const result=panel.querySelector('.phone-copy')
+  try{
+   if(op==='phoneShare')await navigator.share({url})
+   else{await navigator.clipboard.writeText(url);result.textContent=t('phoneCopied')}
+  }catch(e){
+   if(e.name==='AbortError')break
+   const input=document.createElement('input')
+   input.readOnly=true;input.dir='ltr';input.value=url
+   result.textContent=t('phoneManual');result.append(input);input.select()
+  }
+  break}
  case 'devicePanel':myDevice();break
  case 'night':
   night=({Auto:'On',On:'Off',Off:'Auto'})[night]||'Auto'

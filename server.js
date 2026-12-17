@@ -1,10 +1,12 @@
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import handler from './api/day.js'
+import iphone from './api/iphone.js'
 const types={apk:'application/vnd.android.package-archive',js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',ttf:'font/ttf',svg:'image/svg+xml',bin:'application/octet-stream',webmanifest:'application/manifest+json'}
 http.createServer(async(req,res)=>{
  try{
  const path=new URL(req.url,'http://localhost').pathname
+ if(path==='/api/iphone')return await iphone(req,res)
  if(path==='/api/day'){
   let body=''
   req.setEncoding('utf8')
