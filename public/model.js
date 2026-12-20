@@ -30,7 +30,7 @@ function rememberPoints(f,key,value){
 export const sideEstimate=(name,minutes)=>taskEstimate(name,normal(name),{minutes}).cost
 export const sideGoal=x=>x?.id?.startsWith('once-')&&x.goal?.id===x.id
 export const goalPoints=x=>sideGoal(x)?x.goal.points??1:1
-export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons,...sideTasks.map(r=>r.icon)]
+export const icons=['car','food','toys','boy','blocks','moon','bag','ball','gift','screen','art','sun','ps5','machboos',...bonusIcons,...rewardIcons,...sideTasks.map(r=>r.icon),'ronaldo']
 // Changing games never changes the slot, its completion or any review.
 export const canChooseGame=x=>!!x?.options?.length&&(
  ['open','needs_help','withdrawn'].includes(x.state)||x.state==='done'&&!x.goal

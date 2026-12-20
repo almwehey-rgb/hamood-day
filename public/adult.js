@@ -39,7 +39,7 @@ export function loadDay(f){
 }
 export const editing=()=>edit.type==='exception'?edit.rows:edit.config[edit.type]
 const pair=(ar,en)=>`<label lang="ar">العربية<input name="ar" dir="rtl" required maxlength="80" value="${esc(ar)}"></label><label lang="en">English<input name="en" dir="ltr" required maxlength="80" value="${esc(en)}"></label>`
-const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')],['footballPS5','⚽ 🎮 '+t('footballPS5')]]:[]),...(reward&&isPicture(k)?[[k,t('rewardCustom')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰',...sideTasks.map(s=>s.emoji+' '+txt(s))][i]])])}
+const pic=(k,reward=false)=>`<div class="icon-picker">${select('icon',k,'icon',[...(reward?[['auto',t('autoDesign')],['footballPS5','⚽ 🎮 '+t('footballPS5')]]:[]),...(reward&&isPicture(k)?[[k,t('rewardCustom')]]:[]),...(isBadge(k)?[[k,t('generated')]]:[]),...icons.map((v,i)=>[v,['🏎️','🍎','🧸','👦','🧱','🌙','🎒','⚽','🎁','📱','🎨','☀️','🎮 PS5','🍗 '+t('machboos'),'⛺','🍿','🛝','🤖','🎡','🏎️🏎️','🎨 🖌️','🧱 🧱','🥅 ⚽','🗺️ 💰',...sideTasks.map(s=>s.emoji+' '+txt(s)),lang==='ar'?'رونالدو':'Ronaldo'][i]])])}
  ${btn('ps5',art('ps5')+'PS5','ps5-shortcut',`aria-pressed="${k==='ps5'}"`)}</div>`
 const tm=(name,n)=>field(name,hm(n),'time',name==='start'?'startAt':name==='end'?'endAt':name)
 function gameChecks(c,selected){
@@ -136,7 +136,7 @@ const ideasPanel=()=>{
 const training=()=>pane('training',`<h3>${t('goals')}</h3>${edit.config.goals.map((g,i)=>`<div class="line">${star()}<b>${txt(g)}</b>${g.active?stars(1):'—'}${btn('goalEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
  ${['school','holiday'].some(k=>edit.config[k].some(x=>x.morning))?`<h3>${t('morningSteps')}</h3><p>${t('morningStars')}</p>${morningSteps.map(s=>`<div class="line">${stepIcon(s)}<b>${txt(s)}</b>${star()}</div>`).join('')}`:''}
  <div class="row spaced"><h3>${t('rewardsList')}</h3>${btn('estimateReward',star()+t('starCalc'),'soft open-estimate')}</div>${edit.config.rewards.map((r,i)=>`<div class="line">${art(rewardIcon(r))}<b>${txt(r)}${r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?`<small class="car-info">${t('carGame')}</small>`:''}</b>${r.active?stars(r.cost):'—'}${btn('rewardEdit:'+i,icon('edit'),'soft','aria-label="'+t('edit')+'"')}</div>`).join('')}
- <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>${ideasPanel()}`)
+ <div class="row spaced">${btn('rewardEdit:'+edit.config.rewards.length,'+ '+t('add'),'soft')}${btn('reviewSchedule',t('publish'),'primary')}</div>${ideasPanel()}${edit.config.rewards.some(r=>r.icon==='ronaldo')?`<small><a href="/image-credits.html" target="_blank" rel="noopener">${lang==='ar'?'مصدر صورة رونالدو':'Ronaldo photo credit'}</a></small>`:''}`)
 export function trainForm(isGoal,i,idea){
  const saved=(isGoal?edit.config.goals:edit.config.rewards)[i]
  const x=(saved&&!isGoal?{...saved,icon:rewardIcon(saved)}:saved)||(ideas[idea]?{...ideas[idea],active:true}:null)||{ar:'',en:'',cost:2,icon:'auto',active:true}

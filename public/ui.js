@@ -13,6 +13,7 @@ export const btn=(action,label,cls='',extra='')=>`<button type="button" class="$
 export const installButton=()=>btn('installApp',icon('install',20)+t('installApp'),'soft install-app')
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(k==='ronaldo')return '<img class="tile reward-picture" src="/ronaldo.jpg" alt="Cristiano Ronaldo" title="Photo: Anna Nessi / soccer.ru, CC BY-SA 3.0">'
  if(k==='footballPS5')return '<span class="tile football-ps5" role="img" aria-label="'+t('footballPS5')+'"><img src="/ps5.png" alt=""><span></span></span>'
  if(isPicture(k))return '<img class="tile reward-picture" src="/api/day?image=reward&amp;id='+k+'" alt="">'
  if(isBadge(k))return badgeArt(k)
