@@ -2,7 +2,7 @@ import {approvedRewards,showReceipts,stopReceipt} from './reward-spend.js'
 import {fitChild,turnPage} from './pages.js'
 import {childSignal} from './live.js'
 import {checkBedtime,showBedtime,stopBedtime} from './bedtime.js'
-import {enableAudio} from './narrator.js'
+import {enableAudio,testMarin} from './narrator.js'
 import {estimatePanel,setupEstimate} from './estimator.js'
 import {setupDesigner} from './designer.js'
 import {rewardIcon} from './badges.js'
@@ -17,6 +17,8 @@ import {bedtimeBooks,tonight} from './bedtime-books.js'
 import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {parentTime,openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
+import {calendarFile,eventForm,parseEvent,prepList,tickEvents} from './match.js'
+import {eventFor,isFinal} from './reward-event.js'
 import {trialPanel} from './coach.js'
 import {boutique} from './boutique.js'
 import {outfit} from './outfits.js'
@@ -160,7 +162,7 @@ function describeTap(el){
  const [op,v,w]=(el.dataset.do||'').split(':')
  if(['story','pickStory','storyPage','hearTitle','previewPick','previewPage','previewTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.salem-book,.book-shelf,.story-values,.story-picker'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
- if(op==='read'||op==='voice'||op==='pick'&&v==='sound')return
+ if(op==='read'||op==='voice'||op==='testMarin'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
@@ -629,6 +631,21 @@ async function click(action,slotKey){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'rewardPrep':
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  if(dirty)throw Error('flexDraft')
+  pop('rewardPrep',prepList(f(),now())||t('noRewards'));break
+ case 'rewardTime':case 'eventCalendar':{
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  if(dirty)throw Error('flexDraft')
+  const r=c.rewards.find(x=>x.id===v)
+  if(!r)throw Error('EXPIRED')
+  if(op==='rewardTime'){pop(op,eventForm(f(),r,now()));break}
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([calendarFile(r,c.zone,now())],{type:'text/calendar;charset=utf-8'}))
+  link.download='hamood-reward.ics';link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  break}
  case 'trialView':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   pop('trial',trialPanel(f(),date));break
@@ -934,10 +951,17 @@ async function click(action,slotKey){
   }
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}${installButton()}`);else{mode='login';render()}break
- case 'voice':{
+ case 'testMarin':case 'voice':{
+  if(op==='testMarin'||!p.sound||/iPhone|iPad|iPod/.test(navigator.userAgent)){
+   hush()
+   const sample=testMarin().then(()=>true,()=>false)
+   if(!p.sound)await act({op:'profile',profile:{...p,sound:true}},null)
+   flash(t(await sample?'marinPlaying':'marinRetry'))
+   break
+  }
   const summary=app.querySelector('.scene')?.dataset.say||kuwaitiTap('page:'+page)||t('home')
   speak(lang==='ar'?summary:document.querySelector('main').innerText)
-  if(!p.sound)await changeProfile({sound:true});break}
+  break}
  case 'read':speak(modal.querySelector('.mood-advice')?.dataset.say||(lang==='ar'?modal.querySelector('h2').innerText:modal.innerText));break
  case 'picture':choosePicture();break
  case 'avatar':await changeProfile({avatar:+v});break
@@ -952,7 +976,7 @@ async function click(action,slotKey){
   }
   sel.value='ps5';sel.dispatchEvent(new Event('change',{bubbles:true}))
   break}
- case 'profile':pop('boutique',boutique(f(),p.outfit?.shirt));break
+ case 'profile':if(state.role==='adult'){profileDraft=null;wizard()}else pop('boutique',boutique(f(),p.outfit?.shirt));break
  case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
  case 'wizard':wizard(+v);break
  case 'saveProfile':await changeProfile({...profileDraft,ready:true});break
@@ -1083,6 +1107,10 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'rewardTime':{
+  const event=parseEvent(d,f().config.zone,now())
+  await act({op,id:v,version:+el.dataset.version,event})
+  break}
  case 'trial':await act({op,date:el.dataset.day,previous:el.dataset.prev,value:+d.value,note:d.note});break
  case 'phoneRule':case 'phoneOverride':{
   if(state.role!=='adult'||state.demo||offline)throw Error('FORBIDDEN')
@@ -1197,6 +1225,10 @@ async function submit(el){
    d.en=d.en.trim()||d.ar
    d.icon=await el.savePicture()
    if(!el.isConnected||!d.icon)return
+   const old=edit.config.rewards[+v]
+   const event=parseEvent(d,edit.config.zone,now(),eventFor(old))
+   if(event||eventFor(old)||old?.event===false)d.event=event
+   else if(isFinal(d))d.event=eventFor(d)
   }
   const list=edit.config[op==='goalEdit'?'goals':'rewards']
   if(op==='rewardEdit'&&(el.elements.icon.dataset.manual==='yes'||(!el.elements.icon.dataset.manual&&list[+v]?.manualIcon)))d.manualIcon=true
@@ -1245,6 +1277,7 @@ app.addEventListener('input',e=>{if(!mode)dirty=true})
 app.addEventListener('change',e=>{if(e.target.name==='zone'&&document.querySelector('#zonePreview')){try{document.querySelector('#zonePreview').textContent=t('zonePreview')+' · '+hm(local(now(),e.target.value).minute)}catch{flash(t('ZONE'))}}if(e.target.name==='date'&&e.target.value){edit.date=e.target.value;loadDay(f());render()}})
 setInterval(()=>{
  if(!state?.data||mode||busy)return
+ tickEvents(document,now())
  if(state.role!=='child'){
   const {minute}=today()
   if(page==='dashboard'&&minute!==oldMinute&&!dirty&&!modal.open){render();return}

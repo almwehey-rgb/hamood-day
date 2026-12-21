@@ -499,6 +499,16 @@ kitSent|وصل طلبك للأهل|Request sent
 kitPaid|تم الخصم ووصلت القطعة لحمّود|Stars spent and outfit delivered
 trial|تجربة الأسبوعين|Two-week trial
 phonePlan|أوقات الآيفون|iPhone hours
+rewardTime|موعد المكافأة|Reward time
+rewardPrep|تجهيز المكافآت|Prepare rewards
+timeNeeded|حدّد الموعد أول|Set the time first
+eventPassed|انتهى الموعد|Time passed
+startPrep|وقت التجهيز|Prep time
+finalMatch|نهائي النصر والأهلي|Al Nassr vs Al Ahli final
+testMarin|جرّب صوت مارين|Test Marin
+enableMarin|شغّل الصوت وجرّبه|Enable and test sound
+marinPlaying|بدأ تشغيل مارين. إذا ما سمعته، ارفع صوت الوسائط وتأكد من السماعات|Playing Marin. If silent, check media volume and headphones
+marinRetry|ما اشتغل المقطع. تأكد من الاتصال واضغط السماعة مرة ثانية|Playback failed. Check your connection and tap again
 saveJar|حصّالة النجوم|Star jar
 jarEdit|حصّالة النجوم|Star jar
 challenge|تحدّي الأسبوع|Weekly challenge

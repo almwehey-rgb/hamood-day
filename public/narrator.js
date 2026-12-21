@@ -77,7 +77,23 @@ function starClip(text){
  return n&&count(n[1])
 }
 
-let ctx,turn=0
+let ctx,turn=0,player,mediaURL,unlocked=false
+const appleDevice=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+function playbackSession(){
+ try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
+}
+function audioPlayer(){
+ if(!player){player=new Audio();player.setAttribute('playsinline','')}
+ return player
+}
+// A direct tap on the speaker starts a real bundled Marin clip, with no API request.
+export function testMarin(){
+ stopNarration()
+ playbackSession()
+ const audio=audioPlayer()
+ audio.src='/marin-welcome.mp3'
+ return audio.play().then(()=>{unlocked=true})
+}
 const packs=new Map(),active=new Set()
 function pack(file){
  if(!packs.has(file))packs.set(file,fetch('/'+file).then(r=>{
@@ -88,6 +104,7 @@ function pack(file){
 }
 // Reuse the audio context unlocked by a tap on the child's screen.
 export function enableAudio(){
+ if(ctx?.state==='closed')ctx=null
  ctx??=new (window.AudioContext||window.webkitAudioContext)()
  if(ctx.state!=='running')ctx.resume().catch(()=>{})
  return ctx
@@ -111,34 +128,60 @@ export function bedtimeChime(){
 }
 export function stopNarration(){
  turn++
+ if(player){player.pause();player.onerror=null;player.onended=null}
+ if(mediaURL){URL.revokeObjectURL(mediaURL);mediaURL=null}
  for(const src of active)src.stop()
  active.clear()
 }
-export function playNarration(ids,fallback){
+export function playNarration(ids,fallback,webOnly=false){
  const id=turn
  if(!ids.length||ids.some(k=>!k||(!k.load&&!Object.hasOwn(clips,k))))return fallback()
  try{
-  ctx??=new (window.AudioContext||window.webkitAudioContext)()
-  const resume=ctx.resume()
-  const parts=ids.map(async k=>{
-   if(k.load){
-    const bytes=await k.load()
-    if(id===turn)return ctx.decodeAudioData(bytes.slice(0))
-    return
-   }
+  playbackSession()
+  // A real media URL starts synchronously in the tap. Reuse this same element on later taps.
+  if(!webOnly&&appleDevice()&&ids.length===1&&['day','rewards','extrasTitle','help','break','done','welcome'].includes(ids[0])){
+   const audio=audioPlayer()
+   audio.src='/marin-'+ids[0]+'.mp3'
+   audio.play().then(()=>{unlocked=true}).catch(()=>{if(id===turn)playNarration(ids,fallback,true)})
+   return
+  }
+  const context=enableAudio()
+  const parts=Promise.all(ids.map(async k=>{
+   if(k.load)return (await k.load()).slice(0)
    const [file,start,end]=clips[k]
-   const bytes=await pack(file)
-   if(id===turn)return ctx.decodeAudioData(bytes.slice(start,end))
-  })
-  Promise.all([resume,...parts]).then(([, ...buffers])=>{
+   return (await pack(file)).slice(start,end)
+  }))
+  let expired=false
+  const media=async bytes=>{
    if(id!==turn)return
-   let at=ctx.currentTime
+   const audio=audioPlayer()
+   mediaURL=URL.createObjectURL(new Blob(bytes,{type:'audio/mpeg'}))
+   audio.src=mediaURL
+   await audio.play()
+  }
+  const fail=()=>{if(id===turn)fallback()}
+  if(!webOnly&&unlocked&&appleDevice()){
+   parts.then(media).catch(()=>{if(id===turn)playNarration(ids,fallback,true)})
+   return
+  }
+  const resume=new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{expired=true;reject(Error('Audio suspended'))},1400)
+   Promise.resolve(context.state==='running'?null:context.resume()).then(()=>{
+    clearTimeout(timer)
+    if(context.state==='running')resolve()
+    else reject(Error('Audio interrupted'))
+   },e=>{clearTimeout(timer);reject(e)})
+  })
+  const decode=parts.then(bytes=>Promise.all(bytes.map(b=>context.decodeAudioData(b.slice(0)))))
+  Promise.all([resume,decode]).then(([,buffers])=>{
+   if(id!==turn||expired)return
+   let at=context.currentTime
    for(const buffer of buffers){
-    const src=ctx.createBufferSource()
-    src.buffer=buffer;src.connect(ctx.destination);active.add(src)
+    const src=context.createBufferSource()
+    src.buffer=buffer;src.connect(context.destination);active.add(src)
     src.onended=()=>active.delete(src)
     src.start(at);at+=buffer.duration+.04
    }
-  }).catch(()=>{if(id===turn)fallback()})
+  }).catch(()=>parts.then(media).catch(fail))
  }catch{fallback()}
 }

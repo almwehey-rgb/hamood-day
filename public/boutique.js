@@ -24,5 +24,6 @@ export function boutique(f,id){
  <div class="kit-info"><b>⭐ ${funds} · ${say('متاح','Available')}</b>${btn('editLook',say('تغيير شخصيتي','Edit profile'),'soft')}</div>
  <div class="kit-tabs">${slots.map(([slot,label])=>btn('tryKit:'+wardrobe.find(x=>x.slot===slot).id,label,slot===item.slot?'primary':'outline','aria-pressed="'+(slot===item.slot)+'"')).join('')}</div>
  <div class="kit-rack">${wardrobe.filter(r=>r.slot===item.slot).map(r=>btn('tryKit:'+r.id,`${patch(r.id,p.number)}<b>${txt(r)}</b><small>${owns(f,r.id)?(p.outfit[r.slot]===r.id?'✓ '+say('لابسها','On'):say('عندي','Owned')):pending(r)?'⌛':r.cost+' ⭐'}</small>`,'kit-piece','aria-pressed="'+(r.id===item.id)+'" aria-label="'+txt(r)+'"')).join('')}</div>
+ ${btn('testMarin','🔊 '+t(f.profile.sound?'testMarin':'enableMarin'),'soft sound-check')}
  <small>${say('تقدر تجرّب كل شي. إذا وافقوا أهلك، تنخصم النجوم وتصير القطعة لك.','Try anything. A parent approves before stars are spent. You keep the item.')}</small></div>`
 }

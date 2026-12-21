@@ -1,3 +1,5 @@
+import {eventBanner} from './match.js'
+import {eventFor,pastEvent,eventTime} from './reward-event.js'
 import {outfit,patch} from './outfits.js'
 import {bedtimeBooks} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
@@ -143,6 +145,7 @@ export function childPage(s,page,now){
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
  const activeOrders=f.orders.filter(o=>!o.kit).filter(o=>['scheduled','requested'].includes(o.state)||o.state==='delivered'&&o.date===date)
   .sort((a,b)=>(b.approved||0)-(a.approved||0))
+ const dated=c.rewards.filter(r=>r.active&&eventFor(r)).sort((a,b)=>eventTime(eventFor(a),c.zone)-eventTime(eventFor(b),c.zone))
  const order=activeOrders[0]
  const when=o=>o.date===date?t('today'):o.date===plus(date,1)?t('tomorrow'):esc(o.date)
  const orderState=o=>o.state==='scheduled'?t('rewardApproved'):t(o.state)
@@ -184,6 +187,10 @@ export function childPage(s,page,now){
  ${f.movie&&movieEnabled?btn('showMovie',art('cinema')+t('watchClip'),'dock-btn'):''}</div>`
  const day=()=>`<section class="panel day-list" data-pages>${rows.length?rows.map(r=>{const status=routineStatus(r,minute);return `<div class="line ${r===x?'current':''}" data-say="${title(r)}. ${clock(r.start)}. ${status?t(status):''}">${r.choice?gameArt(r.customChoice?.icon||r.choice):art(r.icon)}<b>${title(r)}${activityStars(r)}${r===x&&bedtimeRow(r)?story():''}</b><bdi>${clock(r.start)}</bdi>${status?`<span class="slot-state ${status}">${status==='finishedTask'?icon('check',18):status==='awaitParent'?icon('clock',18):''}${t(status)}</span>`:r.group&&r===rows.find(z=>z.group)&&r.start>minute?btn('swap:'+r.key,t('swap'),'soft'):''}</div>${r===x?playPicker(r,c):''}${stepsPanel(r,r===x)}`}).join('')+`<div class="line sleep-mark ${bedtime?'current':''}" data-say="${t('flexSleep')}. ${clock(bed)}">${art('moon')}<b>${t('flexSleep')}</b><bdi>${clock(bed)}</bdi></div>`:t('empty')}</section>`
  const rewardCard=r=>{
+  const e=eventFor(r)
+  const related=e&&activeOrders.find(o=>o.reward.id===r.id)
+  if(related||e&&pastEvent(e,now,c.zone))return ''
+  const event=e?eventBanner(r,c.zone,now):''
   const selected=r.id===p.target,funds=spendable(f,r.id),available=funds>=r.cost
   const waiting=f.orders.some(o=>o.state==='requested'&&o.reward.id===r.id)
   const requestLabel=t(activeOrders.some(o=>o.reward.id===r.id&&o.state!=='requested')?'rewardAgain':'requestPrize')
@@ -191,21 +198,21 @@ export function childPage(s,page,now){
   const action=waiting?`<span class="reward-wait">${icon('clock',18)}${t('requested')}</span>`:
    available?btn('request:'+r.id,requestLabel,'primary',`aria-label="${requestLabel} · ${txt(r)}"`):`<span>${stars(r.cost-funds,true)}</span>`
   const title=r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
-  return `<article class="reward${selected?' selected':''}" data-say="${txt(r)}. ${stars(r.cost)}. ${waiting?t('requested'):available?t('ready'):stars(r.cost-funds,true)}">
-   <div class="reward-main"><div class="reward-art" aria-hidden="true">${f.jar?.id===r.id?'<span class="vault">🏦</span>':''}${art(rewardIcon(r))}</div>
+  return `<article class="reward${e?' timed-reward':''}${selected?' selected':''}" data-say="${txt(r)}. ${stars(r.cost)}. ${waiting?t('requested'):available?t('ready'):stars(r.cost-funds,true)}">
+   ${event}<div class="reward-main">${e?.match?'':`<div class="reward-art" aria-hidden="true">`}${!e?.match&&f.jar?.id===r.id?'<span class="vault">🏦</span>':''}${e?.match?'':art(rewardIcon(r))+'</div>'}
    <div class="reward-copy"><h3>${title}</h3><div class="reward-cost">${score(r.cost,funds)}<span>${stars(r.cost)}</span></div></div></div>
    <div class="reward-actions">${goal}${action}</div>
   </article>`
  }
  const rewards=()=>`<section class="panel reward-panel">
- <div class="reward-head"><h2>${t('rewards')}</h2>${btn('boutique',patch('kit-pitch')+t('boutique'),'kit-open',`aria-label="${t('boutique')}"`)}${jarAmount(f)?btn('journey','🏦 '+jarAmount(f)+' · '+t('saveJar'),'soft'):''}${activeOrders.some(o=>o.date)?'':`<div>${icon('clock',17)}${slot(f,now)===date?t('today'):slot(f,now)} <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div>`}</div>
- <div class="reward-grid" data-pages>${activeOrders.map(o=>`<div class="child-order soft" data-say="${txt(o.reward)}. ${orderState(o)}">
-   <div class="reward-art">${art(rewardIcon(o.reward))}</div>
+ <div class="reward-head"><h2>${t('rewards')}</h2>${btn('boutique',patch('kit-pitch')+t('boutique'),'kit-open',`aria-label="${t('boutique')}"`)}${jarAmount(f)?btn('journey','🏦 '+jarAmount(f)+' · '+t('saveJar'),'soft'):''}${activeOrders.some(o=>o.date)||dated.length?'':`<div>${icon('clock',17)}${slot(f,now)===date?t('today'):slot(f,now)} <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div>`}</div>
+ <div class="reward-grid" data-pages>${activeOrders.map(o=>`<div class="child-order soft ${eventFor(o.reward)?'timed-order':''}" data-say="${txt(o.reward)}. ${orderState(o)}">
+   ${eventBanner(o.reward,c.zone,now)}<div class="reward-art">${eventFor(o.reward)?.match?'🎟️':art(rewardIcon(o.reward))}</div>
    <div><strong>${txt(o.reward)}</strong><span>${icon(o.state==='requested'?'clock':'check',18)}${orderState(o)}</span>
-   ${o.date?`<small>${when(o)} · <bdi>${clock(dayTiming(f,o.date).from)} – ${clock(dayTiming(f,o.date).to)}</bdi></small>`:''}
+   ${o.date&&!eventFor(o.reward)?`<small>${when(o)} · <bdi>${clock(dayTiming(f,o.date).from)} – ${clock(dayTiming(f,o.date).to)}</bdi></small>`:''}
    <span class="order-cost">${star()}<bdi dir="ltr">${o.state==='requested'?'':'−'}${o.reward.cost}</bdi> ${t(o.state==='requested'?'rewardCost':'rewardSpent')}</span></div>
   </div>`).join('')}${gifts}
- ${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
+ ${[...dated,...c.rewards.filter(r=>r.active&&!eventFor(r))].map(rewardCard).join('')||(activeOrders.length?'':t('noRewards'))}</div></section>`
  return header(page,true)+`<main class="wrap child" data-view="${page}" data-unread="${inbox}"><div class="welcome tier-${tier}">
  ${btn('profile',player(p),'avatar buddy '+(reaction||'hello'),`aria-label="${t('boutique')}"`)}
  <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">${reaction?emotion(reaction):'👋'}</span></h1>

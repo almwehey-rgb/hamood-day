@@ -1,5 +1,6 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
 import {isBadge,isPicture,rememberRewards,normal} from './badges.js'
+import {eventFor,eventTime,validEvent,timeOrder,pastEvent} from './reward-event.js'
 import {outfit,owns,dressed} from './outfits.js'
 import {bedtimeRow} from './stories.js'
 import {bedtimeBooks} from './bedtime-books.js'
@@ -119,7 +120,7 @@ export function validate(c){
  assert(['tablet','phone','desktop'].includes(c.deviceType||'tablet')&&(!c.nap||(time(c.napStart)&&time(c.napEnd)&&c.napStart<c.napEnd)))
  assert(c.week.every(time)&&c.week.every(n=>n<7)&&time(c.bed)&&time(c.from)&&time(c.to)&&c.from<c.to&&c.to<=c.bed,'WINDOW')
  assert(c.goals.length<=2&&unique(c.goals)&&c.goals.every(x=>texts(x)&&typeof x.help==='string'&&x.help.length<250))
- assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>texts(x)&&(icons.includes(x.icon)||x.icon==='footballPS5'||isBadge(x.icon)||isPicture(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
+ assert(c.rewards.length<=30&&unique(c.rewards)&&c.rewards.every(x=>validEvent(x.event)&&(!x.event||eventTime(x.event,c.zone)!=null)&&texts(x)&&(icons.includes(x.icon)||x.icon==='footballPS5'||isBadge(x.icon)||isPicture(x.icon))&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=50))
  if(c.games!==undefined)assert(Array.isArray(c.games)&&unique(c.games)&&c.games.every(g=>/^game-[a-f0-9-]{36}$/.test(g.id)&&valid(g.ar,32)&&g.en===g.ar&&gameIcons.includes(g.icon)))
  checkRows(c.school,c);checkRows(c.holiday,c)
 }
@@ -274,7 +275,7 @@ export function journey(f,date,minute){
 export function slot(f,now,delay=0){
  const c=f.config,{date,minute}=local(now,c.zone)
  let d=plus(date,Math.max(delay,minute>=dayTiming(f,date).to?1:0))
- while(f.orders.some(o=>!o.kit&&o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
+ while(f.orders.some(o=>!o.kit&&!eventFor(o.reward)&&o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
  return d
 }
 export function profile(p,c,canUsePhoto=false){
@@ -389,7 +390,13 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
      break
     }
     const reward=c.rewards.find(r=>r.active&&r.id===a.id)
-    assert(reward&&reward.cost===a.cost,'EXPIRED');assert(spendable(f,reward.id)>=reward.cost,'INSUFFICIENT_STARS')
+    assert(reward&&reward.cost===a.cost,'EXPIRED')
+    const appointment=eventFor(reward)
+    if(appointment){
+     assert(!pastEvent(appointment,now,c.zone)&&appointment.date>=date,'EXPIRED')
+     assert(!f.orders.some(o=>!o.kit&&o.reward.id===reward.id&&(o.state==='scheduled'||o.state==='delivered'&&o.date===appointment.date)),'PENDING')
+    }
+    assert(spendable(f,reward.id)>=reward.cost,'INSUFFICIENT_STARS')
     assert(!f.orders.some(o=>o.state==='requested'&&o.reward.id===a.id),'PENDING')
     f.orders.push({id:request,reward:structuredClone(reward),state:'requested',at:now});break}
    default:throw Error('FORBIDDEN')
@@ -397,6 +404,15 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  }else{
   assert(adult,'FORBIDDEN')
   switch(a.op){
+   case 'rewardTime':{
+    same()
+    const r=c.rewards.find(r=>r.id===a.id)
+    assert(r&&a.event!==undefined&&validEvent(a.event))
+    if(a.event)assert(eventTime(a.event,c.zone)>now,'EXPIRED')
+    r.event=a.event
+    for(const o of f.orders)if(!o.kit&&o.reward.id===r.id)timeOrder(o,r,eventFor(o.reward)?slot(f,now):o.date)
+    f.version++
+    break}
    case 'saveJar':{
     assert(a.previous===(f.jar?.revision||''),'STALE_VERSION')
     assert(a.balance===f.balance,'BALANCE_CHANGED')
@@ -488,6 +504,10 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     }
     f.rewardMemory=rememberRewards(f.rewardMemory,a.config.rewards,f.config.rewards)
     f.config=a.config;f.published=true;f.version++
+    for(const o of f.orders){
+     const r=f.config.rewards.find(r=>r.id===o.reward.id)
+     if(r&&r.event!==undefined&&JSON.stringify(r.event)!==JSON.stringify(o.reward.event))timeOrder(o,r,eventFor(o.reward)?slot(f,now):o.date)
+    }
     if(f.jar){
      const amount=jarAmount(f)
      if(!amount)delete f.jar
@@ -671,17 +691,20 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
       break
      }
      assert(o.state==='requested'&&c.rewards.some(r=>r.active&&r.id===o.reward.id),'EXPIRED')
+     const appointment=eventFor(o.reward)
+     if(appointment)assert(eventTime(appointment,c.zone)>now,'EXPIRED')
      money('redeem',-o.reward.cost,o.id,o.reward.ar,o.reward.id)
      if(o.reward.id===f.jar?.id)delete f.jar
      o.paidBalance=f.balance
-     o.date=slot(f,now);o.state='scheduled';o.by=actor;o.approved=now
+     o.date=appointment?.date||slot(f,now);o.state='scheduled';o.by=actor;o.approved=now
     }else if(a.value==='cancel'){
      o.reason=reason();if(o.state==='scheduled')money('refund',o.reward.cost,o.id,o.reason)
      o.state='cancelled'
     }else if(a.value==='delay'){
-     assert(o.state==='scheduled');o.reason=reason();o.date=slot(f,now,Math.max(1,Math.round((Date.parse(o.date)-Date.parse(date))/86400000)+1))
+     assert(o.state==='scheduled'&&!eventFor(o.reward));o.reason=reason();o.date=slot(f,now,Math.max(1,Math.round((Date.parse(o.date)-Date.parse(date))/86400000)+1))
     }else{
-     assert(a.value==='deliver'&&o.state==='scheduled'&&date===o.date&&minute>=dayTiming(f,date).from&&minute<dayTiming(f,date).to,'WINDOW')
+     const event=eventFor(o.reward)
+     assert(a.value==='deliver'&&o.state==='scheduled'&&(event?event.minute!=null&&now>=eventTime(event,c.zone):date===o.date&&minute>=dayTiming(f,date).from&&minute<dayTiming(f,date).to),'WINDOW')
      o.state='delivered'
     }
     o.updated=now;break}

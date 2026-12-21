@@ -93,3 +93,52 @@
  .boutique .kit-rack button{gap:3px}
  .boutique .kit-piece .patch{height:40px}
 }
+
+/* Keep the collar and neckline connected across the photo and illustrated portraits. */
+.figure:after{content:'';position:absolute;left:43%;top:35%;width:15%;height:14%;background:linear-gradient(#cd8661,#f1b98d);border-radius:40%}
+.doll .body-shirt{z-index:1}
+.doll .player{z-index:2}
+
+.match-art{position:relative;overflow:hidden;border-radius:17px;background:#11203d;color:white;width:100%;min-width:0;isolation:isolate}
+.stadium{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.match-score{display:grid;justify-items:center;align-items:center;padding:9px;gap:6px;min-height:145px;font-size:14px}
+.match-score strong,.child-order .match-score strong{color:white;text-shadow:0 1px 4px #000;font-size:15px}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);direction:rtl;align-items:center;width:min(100%,410px)}
+.teams b{text-align:center;border-radius:12px;background:#f9cb39;color:#142d73;padding:6px 0;font-size:20px}
+.teams .ahli{background:white;color:#03643e}
+.teams img{width:64px;height:64px;object-fit:cover;border-radius:50%;border:3px solid white}
+.kick-timer{display:inline-block;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;font-weight:700}
+.match-score .kick-timer{background:#0a1a32;color:#fff8ca;padding:4px 15px;border-radius:12px;font-size:20px;line-height:1.3;letter-spacing:1px}
+.child .reward-grid .timed-reward,.child .timed-order{grid-column:1/-1;min-width:0}
+.child .reward-grid .timed-reward{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;align-items:center}
+.timed-reward>.match-art,.timed-order>.match-art,.gift-clock{grid-column:1/-1}
+.child .reward-grid .timed-reward .reward-main{display:flex;flex-direction:row;min-width:0}
+.child .reward-grid .timed-reward .reward-art{width:50px}
+.child .reward-grid .timed-reward .reward-copy{margin:0}
+.child .reward-grid .timed-reward .reward-actions{flex-direction:column}
+.gift-clock,.prep-time{background:var(--soft);padding:10px;border-radius:15px}
+.gift-clock{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.prep-time{display:grid;gap:8px;min-width:0;margin-block:8px;overflow-wrap:anywhere}
+.prep-time .kick-timer[data-prep]{background:#fff1ce;color:#633914;border-radius:10px;padding:4px 7px}
+.event-input{border:1px solid var(--border);padding:10px;min-width:0;border-radius:15px}
+.event-input legend{font-weight:700}
+.event-input label.check-event{display:flex;gap:8px;align-items:center;min-height:44px}
+.event-input input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+.event-input:not(:has(input[name=timed]:checked)) .event-options{display:none}
+.event-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.event-pair label,.event-pair input{min-width:0;width:100%;max-width:100%}
+@media(max-width:460px){
+ .match-score{min-height:120px;gap:4px;padding:7px}
+ .match-score strong,.child-order .match-score strong{font-size:13px}
+ .teams b{font-size:17px}
+ .match-score .kick-timer{font-size:17px}
+ .event-pair{grid-template-columns:1fr}
+}
+
+.kit-open .patch{height:26px;flex:none}
+.child .timed-order .reward-art{font-size:32px;line-height:1}
+.child .timed-order{column-gap:10px}
+.child .timed-order>div:last-child{display:grid;gap:4px}
+.child .timed-order .reward-art+.order-cost{justify-self:start}
+.parent-prize .prep-time{width:100%}
+.parent-prize .prep-time>b:first-child{display:none}
