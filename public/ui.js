@@ -145,15 +145,21 @@ export function childPage(s,page,now){
  const activeOrders=f.orders.filter(o=>!o.kit).filter(o=>['scheduled','requested'].includes(o.state)||o.state==='delivered'&&o.date===date)
   .sort((a,b)=>(b.approved||0)-(a.approved||0))
  const dated=c.rewards.filter(r=>r.active&&eventFor(r)).sort((a,b)=>eventTime(eventFor(a),c.zone)-eventTime(eventFor(b),c.zone))
- // Prefer the next appointment. Always take the title, countdown and status from the same reward.
- const timedOrder=activeOrders.filter(o=>o.state!=='delivered'&&eventFor(o.reward)&&eventFor(o.reward).date>=date)
-  .sort((a,b)=>eventTime(eventFor(a.reward),c.zone)-eventTime(eventFor(b.reward),c.zone))[0]
- const upcomingPrize=dated.find(r=>!pastEvent(eventFor(r),now,c.zone)&&!activeOrders.some(o=>o.reward.id===r.id))
- const order=timedOrder||(!upcomingPrize?activeOrders[0]:null)
- const prize=order?.reward||upcomingPrize||c.rewards.find(r=>r.active&&r.id===p.target&&!eventFor(r))||c.rewards.find(r=>r.active&&!eventFor(r))
+ // Compare orders and unrequested rewards on the same family clock.
+ // Keep the due minute visible, then pick the next future appointment.
+ const atFor=(r,day)=>eventTime(eventFor(r)||(day?{date:day,minute:dayTiming(f,day).from}:null),c.zone)
+ const upcomingOrders=activeOrders.filter(o=>o.state!=='delivered'&&(eventFor(o.reward)||o.state==='scheduled'&&o.date))
+ const candidates=[
+  ...upcomingOrders.map(order=>({order,prize:order.reward,at:atFor(order.reward,order.date)})),
+  ...dated.filter(r=>!activeOrders.some(o=>o.reward.id===r.id&&
+   (o.state!=='delivered'||atFor(o.reward)===atFor(r)))).map(prize=>({prize,at:atFor(prize)}))
+ ].filter(x=>x.at!=null&&x.at>now-60000)
+ candidates.sort((a,b)=>a.at-b.at)
+ const closest=candidates[0]
+ const order=closest?closest.order:activeOrders.find(o=>o.state==='delivered'||!eventFor(o.reward))
+ const prize=closest?.prize||order?.reward||c.rewards.find(r=>r.active&&r.id===p.target&&!eventFor(r))||c.rewards.find(r=>r.active&&!eventFor(r))
  const appointment=eventFor(prize)
- const rewardDay=order?.date||slot(f,now)
- const rewardAt=!prize||order?.state==='delivered'?null:eventTime(appointment||{date:rewardDay,minute:dayTiming(f,rewardDay).from},c.zone)
+ const rewardAt=!prize||order?.state==='delivered'?null:closest?.at??atFor(prize,order?.date||slot(f,now))
  const when=o=>o.date===date?t('today'):o.date===plus(date,1)?t('tomorrow'):esc(o.date)
  const orderState=o=>o.state==='scheduled'?t('rewardApproved'):t(o.state)
  const prizeStatus=order?(order.state==='scheduled'?t('homeApproved'):orderState(order)):prize?(spendable(f,prize.id)>=prize.cost?t('homeReady'):stars(prize.cost-spendable(f,prize.id),true)):''

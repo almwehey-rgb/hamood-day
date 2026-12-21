@@ -31,12 +31,12 @@ export function savedSequences(f,canStart){
    ${symbol('editSequence:'+id,'edit','edit','soft')}</div>`
  }).join('')}</div></div>`
 }
-export function sequenceLinks(current,next){
+export function sequenceLinks(current,next,hasPast=false){
  const pause=pauseablePlay(current)
- const skip=current?.sequence&&current.sequence===next?.sequence
+ const skip=next&&(current||hasPast)
  return `<div class="sequence-links">${btn('sequence',t('sequence'),'soft')}
  ${pause?btn('pausePlay',t('pausePlay'),'soft'):''}
- ${skip?btn('nextNow:'+current.key+':'+next.key,say('التالي الحين','Next now')+' · '+title(next),'outline'):''}</div>`
+ ${skip?btn('nextNow:'+(current?.key||'')+':'+next.key,say('التالي الحين','Next now')+' · '+title(next),'outline'):''}</div>`
 }
 export function sequenceStart(f,stamp,presetId){
  const {date,current,rows}=prepare(f,stamp)

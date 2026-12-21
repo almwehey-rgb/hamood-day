@@ -1,5 +1,5 @@
 import {eventFor,eventTime} from './reward-event.js'
-import {hm,minutes} from './model.js'
+import {hm,minutes,local} from './model.js'
 import {btn,txt,esc} from './ui.js'
 import {lang,t} from './lang.js'
 const say=(ar,en)=>lang==='ar'?ar:en
@@ -39,12 +39,12 @@ export function eventBanner(r,zone,now,homeStatus=''){
  <div class="teams"><b class="nassr">${say('النصر','Al Nassr')}</b><img src="/ronaldo.jpg" alt="${say('رونالدو','Ronaldo')}"><b class="ahli">${say('الأهلي','Al Ahli')}</b></div>
  ${ticker(at,now)}${homeStatus?`<span class="match-status">${homeStatus}</span>`:''}</div></div>`
 }
-export function eventFields(r){
+export function eventFields(r,today){
  const e=eventFor(r)
  return `<fieldset class="event-input"><legend>🗓️ ${t('rewardTime')}</legend>
- <label class="check-event"><input type="checkbox" name="timed" ${e?'checked':''}>${say('تاريخ ووقت خاص','Use a custom date and time')}</label>
+ <label class="check-event"><input type="checkbox" name="timed" ${e||today?'checked':''}>${say('تاريخ ووقت خاص','Use a custom date and time')}</label>
  <div class="event-options">
- <div class="event-pair"><label>${say('التاريخ','Date')}<input type="date" name="eday" value="${esc(e?.date)}"></label>
+ <div class="event-pair"><label>${say('التاريخ','Date')}<input type="date" name="eday" value="${esc(e?.date||today)}"></label>
  <label>${say('الساعة','Time')}<input type="time" name="etime" value="${e?hm(e.minute):''}"></label></div>
  <label>${say('أبدأ التجهيز قبلها بكم دقيقة؟','Minutes for preparation')}<input type="number" name="lead" value="${e?.lead??30}" min="0" max="1440" inputmode="numeric"></label>
  <label class="check-event"><input type="checkbox" name="match" ${e?.match?'checked':''}>${t('finalMatch')}</label>
@@ -61,7 +61,7 @@ export function parseEvent(d,zone,now,previous){
 }
 export function eventForm(f,r,now){
  return `<form data-form="rewardTime:${esc(r.id)}" data-version="${f.version}"><h3>${txt(r)}</h3>
- ${eventBanner(r,f.config.zone,now)}${eventFields(r)}
+ ${eventBanner(r,f.config.zone,now)}${eventFields(r,local(now,f.config.zone).date)}
  <small>${esc(f.config.zone)} · ${say('يتغيّر الموعد للطلبات المفتوحة أيضًا. يظل الخصم بموافقتكم.','Also updates open requests. Spending still needs approval.')}</small><button class="primary">${t('save')}</button></form>`
 }
 export function prepCard(r,zone,now){
@@ -73,7 +73,11 @@ export function prepCard(r,zone,now){
  <div class="row">${btn('rewardTime:'+r.id,t('edit'),'outline')}${btn('eventCalendar:'+r.id,say('إضافة للتقويم','Add to calendar'),'soft')}</div></section>`
 }
 export function prepList(f,now){
- return f.config.rewards.filter(r=>r.active).sort((a,b)=>Number(!!eventFor(b))-Number(!!eventFor(a))).map(r=>prepCard(r,f.config.zone,now)||`<div class="line"><b>${txt(r)}</b>${btn('rewardTime:'+r.id,t('rewardTime'),'soft')}</div>`).join('')
+ const rank=r=>{
+  const at=eventTime(eventFor(r),f.config.zone)
+  return at==null?Infinity:at>now-60000?at:Number.MAX_SAFE_INTEGER
+ }
+ return f.config.rewards.filter(r=>r.active).sort((a,b)=>rank(a)-rank(b)).map(r=>prepCard(r,f.config.zone,now)||`<div class="line"><b>${txt(r)}</b>${btn('rewardTime:'+r.id,t('rewardTime'),'soft')}</div>`).join('')
 }
 export function calendarFile(r,zone,now){
  const e=eventFor(r),at=eventTime(e,zone)

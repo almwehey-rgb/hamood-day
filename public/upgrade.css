@@ -245,3 +245,6 @@ dialog:has(.sequence-form){padding:14px}
 .run-sequence bdi{color:var(--green)}
 .night .sequence-cards>div{background:#183a35}
 @media(max-width:480px){.sequence-form .sequence-list{max-height:max(155px,calc(90dvh - 414px))}}
+
+.today-focus .reward-prep-link{width:100%;margin-top:8px;min-height:42px;font-size:14px}
+.sequence-links [data-do^="nextNow"]{background:var(--green);color:#fff;border-color:transparent;font-size:15px;min-height:46px}

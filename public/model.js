@@ -160,7 +160,8 @@ export function prepare(f,now){
  return {date,minute,rows,current:rows.find(x=>x.start<=minute&&minute<x.end),next:rows.find(x=>x.start>minute)}
 }
 export function asSchedule(rows){
- return rows.map(({id,start,end,icon,ar,en,options,group,mode,duration,remind,goal,morning})=>
+ // Same-minute completions belong to the daily record, not the editable timetable.
+ return rows.filter(x=>!x.historyOnly).map(({id,start,end,icon,ar,en,options,group,mode,duration,remind,goal,morning})=>
   item(id,start,end,icon,ar,en,{options,gameSet:true,group,mode,duration,remind,morning:!!morning,goal:goal?.id||''}))
 }
 // A template can also retime upcoming activities, but only with explicit confirmation.
@@ -857,26 +858,40 @@ function sequenceRows(f,a,rows,date,minute,current,request){
   return row
  })
 }
-// Advance only within the same parent-created sequence. Never mark a task complete.
+// Parents can bring forward the next slot or its contiguous sequence.
+// Never auto-complete a goal or discard an outstanding review.
 export function advancePlan(f,a,now){
  const {date,minute}=local(now,f.config.zone)
  const rows=f.days[date]||[],bed=dayTiming(f,date).bed
- const index=rows.findIndex(r=>r.start<=minute&&minute<r.end)
- const current=rows[index],next=rows[index+1]
- assert(a.version===f.version&&current?.sequence&&current.key===a.key&&next?.key===a.next&&next.sequence===current.sequence,'EXPIRED')
+ const index=rows.findIndex(r=>r.start>minute)
+ const next=rows[index],previous=rows[index-1]
+ const current=previous?.end>minute?previous:null
+ assert(f.published&&a.version===f.version&&index>0&&a.key===(current?.key||'')&&next.key===a.next,'EXPIRED')
  const updated=structuredClone(rows)
  let cursor=minute
- for(let i=index+1;i<updated.length&&updated[i].sequence===current.sequence;i++){
+ for(let i=index;i<updated.length;i++){
   const x=updated[i]
+  if(i>index&&(!next.sequence||x.sequence!==next.sequence))break
   assert(movable(x),'flexLocked')
   const duration=x.end-x.start
-  x.start=cursor;x.end=cursor+duration;cursor=x.end
+  x.start=cursor
+  if(x.id!=='sleep')x.end=cursor+duration
+  cursor=x.end
  }
- if(current.start===minute){
-  assert(movable(current)||pauseablePlay(current),'nowWait')
-  updated.splice(index,1)
- }else updated[index].end=minute
- return checkedFlex(f,date,rows,updated,index,bed,false)
+ updated[index].instant=true
+ let first=index
+ if(current){
+  first=index-1
+  if(current.start===minute&&movable(current)){
+   updated.splice(first,1)
+  }else{
+   const prior=updated[first]
+   prior.end=minute
+   if(prior.start===minute)prior.historyOnly=true
+   if(prior.started){prior.elapsed+=now-prior.started;delete prior.started}
+  }
+ }
+ return checkedFlex(f,date,rows,updated,first,bed,false)
 }
 // Insert one activity or a contiguous sequence before today's remaining schedule.
 export function nowPlan(f,a,now,request='preview'){
@@ -987,6 +1002,7 @@ function arrangeTail(updated,index,gap,bed,allowFit){
 }
 function checkedFlex(f,date,rows,updated,index,bed,fit){
  for(const row of updated.slice(index)){
+  if(row.historyOnly)continue
   row.remind=Math.min(row.remind,row.end-row.start)
   if(row.mode==='duration')row.duration=Math.min(row.duration,row.end-row.start)
   for(const step of row.steps||[])step.start=row.start
@@ -997,7 +1013,7 @@ function checkedFlex(f,date,rows,updated,index,bed,fit){
  }
  const current=dayTiming(f,date)
  const original=rows.find(r=>r.id==='reward')||rows.find(r=>r.start===current.from&&r.end===current.to)
- const reward=updated.find((r,i)=>i>=index&&r.key===original?.key)
+ const reward=updated.find((r,i)=>i>=index&&!r.historyOnly&&r.key===original?.key)
  const timing={date,bed,from:reward?.start??current.from,to:reward?.end??current.to}
  assert(timing.to<=bed,'WINDOW')
  const schedule=asSchedule(updated)

@@ -89,7 +89,7 @@ nowResume|باقي وقت النشاط الحالي ينتقل بعده.|The cur
 nowFull|جدول اليوم فيه ٤٠ نشاط. اختَر نشاط موجود.|Today already has 40 activities. Select an existing one.
 nowEmpty|ما بقى نشاط تقدر تنقله. تقدر تكتب شغلة جديدة.|No activities can be moved. You can write a new activity.
 nowUntil|لغاية|until
-nowWait|تسجّل إنجاز بهالدقيقة. افتح «نشاط الحين» بعد دقيقة عشان نحفظ وقته.|Progress recorded this minute. Reopen Activity now in a minute to keep its time.
+nowWait|تسجّل إنجاز بأول دقيقة. جرّب مع بداية الدقيقة الياية عشان نحفظه.|Progress recorded in the first minute. Try again at the next minute to keep it.
 nowSave|ابدأ الحين|Start now
 nowSaved|تم، النشاط صار في «الحين» و«يومي»|Started in Now and My day
 nowBed|وصل وقت النوم. تقدر تعدّله من «وقت مرن لليوم».|Bedtime has arrived. Change it in Flexible time today.
@@ -510,7 +510,7 @@ kitPaid|تم الخصم ووصلت القطعة لحمّود|Stars spent and out
 trial|تجربة الأسبوعين|Two-week trial
 phonePlan|أوقات الآيفون|iPhone hours
 rewardTime|موعد المكافأة|Reward time
-rewardPrep|تجهيز المكافآت|Prepare rewards
+rewardPrep|مواعيد المكافآت وتجهيزها|Reward times and preparation
 timeNeeded|حدّد الموعد أول|Set the time first
 eventPassed|انتهى الموعد|Time passed
 startPrep|وقت التجهيز|Prep time

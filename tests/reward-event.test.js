@@ -93,3 +93,27 @@ test('Now follows the ordinary reward window when no special event is active',()
  f.config.rewards.forEach(r=>r.active=false)
  assert.doesNotMatch(homePrize(f),/data-event-at/)
 })
+
+test('an earlier unrequested prize beats a later approved match, then rolls over',()=>{
+ const {f,request,run}=setup()
+ request()
+ run({op:'order',id:f.orders[0].id,state:'requested',value:'approve'})
+ const earlier=f.config.rewards[1]
+ run({op:'rewardTime',id:earlier.id,version:f.version,event:{date:'2026-12-21',minute:960,lead:20,match:false}})
+ const card=homePrize(f)
+ assert.ok(card.includes(earlier.ar))
+ assert.match(card,/00:55:00/)
+ assert.doesNotMatch(card,/النصر/)
+ assert.match(homePrize(f,now+55*60000),/حان الموعد/)
+ assert.match(homePrize(f,now+56*60000),/النصر/)
+ assert.equal(f.balance,15)
+})
+test('a previous timed order cannot mask a closer upcoming reward',()=>{
+ const {f,request}=setup()
+ request()
+ const other=f.config.rewards[1]
+ other.event={date:'2026-12-23',minute:1200,lead:60,match:false}
+ const card=homePrize(f,kickoff+60000)
+ assert.ok(card.includes(other.ar))
+ assert.match(card,/00:59:00/)
+})
