@@ -5,8 +5,8 @@ import {childView,family} from '../public/model.js'
 
 const now=Date.parse('2026-12-16T09:00:00Z')
 import {sceneAt,seriesId} from '../public/series.js'
-const route=tag=>({after:'بدأ الفريق ويا '+tag,challenge:'طارت ورقة النتيجة',ask:'شلون نلقطها؟',a:'بشبكة',b:'بسلة',resultA:'مسكها سالم سعد بالشبكة',resultB:'حطت حصّة السلة تحتها',last:'ظلّت آخر محاولة',endA:'فاز '+tag+' بعد التمريرة',endB:'صدّها '+tag+' بيده',question:'شنو اللي ساعد رفيجك؟'})
-const book={title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',lastAsk:'شتختار؟',lastA:'تمريرة',lastB:'صدّة',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
+const route=tag=>({checkpoint:'رجعت الورقة '+tag,after:'بدأ الفريق ويا '+tag,challenge:'طارت ورقة النتيجة',ask:'شلون نلقطها؟',a:'بشبكة',b:'بسلة',resultA:'مسكها سالم سعد بالشبكة',resultB:'حطت حصّة السلة تحتها',last:'ظلّت آخر محاولة',lastAsk:'شنو تسوي ويا '+tag+'؟',lastA:'تمريرة '+tag,lastB:'صدّة '+tag,endA:'فاز '+tag+' بعد التمريرة',endB:'صدّها '+tag+' بيده',question:'شنو اللي ساعد رفيجك؟'})
+const book={premise:'تحدّي كورة بين الربع',title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',c:'نرفعها شوي',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
 const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(b)}]}]})
 function withCatalog(generate,models=['gpt-5.4-mini']){
  return async (url,init)=>url==='https://api.openai.com/v1/models'
@@ -117,16 +117,20 @@ test('the parent topic goes only into the fixed series request after confirmatio
  assert.equal(b.calls.length,0)
  assert.equal(b.requests.length,0)
 })
-test('all twelve paths have six scenes and the first choice changes both endings',()=>{
+test('all twelve paths show the chosen first action and route-specific final decision',()=>{
  for(const mid of ['a','b'])for(const last of ['a','b']){
   const outcomes=new Set()
   for(const first of ['a','b','own']){
    const scenes=Array.from({length:6},(_,i)=>sceneAt(book,i+1,[first,mid,last],'اقتراحي'))
    assert.equal(scenes.filter(x=>x.buttons).length,3)
    assert.ok(scenes.every(x=>x.text))
-   assert.equal(scenes.at(-1).idea,first==='own'?'اقتراحي':false)
+   assert.ok(!scenes.at(-1).idea)
+   assert.deepEqual(scenes[0].buttons,[book.a,book.b,book.c])
    assert.equal(scenes.at(-1).ask,'شنو اللي ساعد رفيجك؟')
-   assert.deepEqual(scenes[4].buttons,[book.lastA,book.lastB])
+   const route=book[{a:'left',b:'right',own:'own'}[first]]
+   assert.deepEqual(scenes[4].buttons,[route.lastA,route.lastB])
+   assert.equal(scenes[4].ask,route.lastAsk)
+   assert.equal(scenes[3].text,mid==='a'?route.resultA:route.resultB)
    outcomes.add(scenes.at(-1).text)
   }
   assert.equal(outcomes.size,3)
@@ -171,7 +175,9 @@ test('validation identifies the rule without including any story content',()=>{
   [{right:{...book.right,endB:book.left.endB}},'first_choice'],
   [{own:{...book.own,endB:book.own.endA}},'last_choice'],
   [{start:'ولا أحد وصل'},'cast'],
-  [{lastB:book.lastA},'choices']
+  [{c:book.a},'choices'],
+  [{right:{...book.right,lastB:book.right.lastA}},'final_choices'],
+  [{left:{...book.left,last:book.left.after}},'repeated_scene']
  ]){
   const reasons=[]
   assert.equal(parseStory(complete({...book,...patch}),x=>reasons.push(x)),null)
@@ -220,5 +226,25 @@ test('credit exhaustion stops further requests, unlike ordinary provider throttl
   const next=await generateStory(a)
   assert.equal(paused?next.reason:next.saved,paused?'storyPaused':true)
   assert.equal(a.requests.length,paused?0:1)
+ }
+})
+
+
+test('legacy saved books keep their original two choices, personal idea and shared final question',()=>{
+ const legacy=structuredClone(book)
+ delete legacy.c
+ legacy.lastAsk='شنو الخطوة الأخيرة؟';legacy.lastA='نمرر';legacy.lastB='نصوب'
+ for(const r of [legacy.left,legacy.right,legacy.own]){
+  delete r.lastAsk;delete r.lastA;delete r.lastB
+ }
+ assert.deepEqual(sceneAt(legacy,1,[]).buttons,[legacy.a,legacy.b])
+ assert.equal(sceneAt(legacy,2,['own'],'فكرة خاصة').idea,'فكرة خاصة')
+ assert.deepEqual(sceneAt(legacy,5,['own','b']).buttons,[legacy.lastA,legacy.lastB])
+})
+test('the new generator rejects a missing third choice, repeated final outcomes across routes, and absent checkpoint',()=>{
+ const noThird=structuredClone(book);delete noThird.c
+ const noCheckpoint=structuredClone(book);delete noCheckpoint.left.checkpoint
+ for(const plan of [noThird,noCheckpoint,{...book,right:{...book.right,endA:book.left.endB}}]){
+  assert.equal(parseStory(complete(plan)),null)
  }
 })
