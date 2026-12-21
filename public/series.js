@@ -80,6 +80,7 @@ export const genres=[
  {id:'everyday',ar:'🛝 مواقف الحياة اليومية',en:'🛝 Everyday life',seeds:['خطّة جديدة لما ينقطع اللعب في الحوش','تجهيز حقيبة لزيارة الحديقة','محاولة العثور على القطعة الأخيرة من البازل']}
 ]
 export const seriesId='hamood-friends-v1'
+export const linearSeriesId='hamood-linear-v1'
 export function sceneAt(book,step,path,idea=''){
  const route=book[{a:'left',b:'right',own:'own'}[path[0]]]
  const own=!book.c&&path[0]==='own'&&idea
