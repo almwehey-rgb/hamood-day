@@ -324,14 +324,24 @@ storyCustomExample|مثلاً، يشارك بالحوار بدون تردد|For 
 storyCustomHint|إذا كتبت قيمة هني، نستخدمها بدل الاختيار اللي فوق.|Your custom value replaces the selection above.
 storyOptionsInvalid|اختَر نوعًا وقيمة من الخيارات، أو اكتب قيمة قصيرة بدون روابط أو بيانات شخصية.|Choose a valid genre and value, or enter a short custom value without links or personal information.
 storyTopicInvalid|اكتب موضوع قصير بدون رابط أو بيانات شخصية.|Use a short topic without links or personal information.
-storyOpenAI|كاتب ومحرّر مستقل يراجعون القصة قبل حفظها. اختر حكاية متسلسلة أو مغامرة تفاعلية. اترك الموضوع فاضي للمفاجأة.|A writer and separate editor prepare and review the story. Choose a consecutive storybook or a branching adventure.
+storyHybrid|محرّك القصص الهجين|Hybrid story engine
+storyModelTier|مستوى النموذج|Model quality
+storyModelStandard|اقتصادي · نموذج مصغّر|Economical · smaller model
+storyModelQuality|جودة أعلى · قد يستهلك رصيدًا أكثر|Higher quality · may use more credits
+storyOpenAI|نختار مرجعًا أدبيًا من ١٠ قصص أصلية ونطوّر حبكة جديدة، ثم يراجعها محرّر مستقل قبل حفظها. اختر حكاية متسلسلة أو مغامرة تفاعلية. اترك الموضوع فاضي للمفاجأة.|A writer uses one of ten original references to craft a new plot, then a separate editor reviews it. Choose a consecutive storybook or a branching adventure.
 localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
-storyPrivacy|نرسل النوع والموضوع والقيمة الاختيارية وتعليمات السلسلة ومسودة القصة للمراجعة فقط. القصص السابقة تبقى داخل حساب الأسرة. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the genre, topic, optional value, series instructions and draft for review. Previous books stay within the family. Omit personal data. The latest 12 stories appear at bedtime.
+storyPrivacy|نرسل النوع والموضوع والقيمة الاختيارية والمرجع الأدبي المكتوب وتعليمات السلسلة ومسودة القصة للمراجعة فقط. القصص السابقة تبقى داخل حساب الأسرة. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the genre, topic, optional value, original literary reference, series instructions and draft for review. Previous books stay within the family. Omit personal data. The latest 12 stories appear at bedtime.
 storyBilling|كل قصة تستخدم طلبين نصيين كحد أقصى: كتابة ومراجعة، حتى لو لم تُحفظ. الصور اختيارية. لا تولّد إذا فعّلت الدفع أو الشحن التلقائي أو شريت رصيد. نتوقف ١١ يناير ٢٠٢٧ لمراجعة المنحة.|Up to two text requests use credits, even if a story is not saved. Images are optional. Do not generate with paid billing, purchased credits or auto-recharge. Pauses on 11 Jan 2027 for grant review.
 storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
 storyEditorialConsent|تأكدت إن Personal فيه رصيد الاشتراك فقط، بدون دفع أو شحن تلقائي، وأوافق على طلبين نصيين كحد أقصى.|I verified Personal only has subscription credits, no paid billing or auto-recharge, and agree to up to two text requests.
 curatedStories|قصص جاهزة محررة · بدون رصيد|Edited stories · no credits
+referenceStories|١٠ قصص مرجعية أصلية · بدون رصيد|10 original reference stories · no credits
+storyReferenceCopy|القصة كررت أحداثًا أو نصًا من المكتبة المرجعية، ولذلك لم تُحفظ.|Too similar to the reference library. The story was not saved.
+storyReviewReference|المرجع الأدبي|Literary reference
+storyReviewModel|النموذج المستخدم|Model used
+storyReviewNotes|ملاحظة المحرّر|Editor note
+storyReviewEvidenceInvalid|بعض شواهد المراجعة لا تطابق النص النهائي، فلم تُعتمد القصة.|Some review evidence did not match the final text; the story was not approved.
 storyGo|ولّد وراجع قصة واحدة|Write and review one story
 artInclude|غلاف وصورة لكل مشهد واختيار|Cover and artwork for all scenes and branches
 artPrivacy|نرسل نصوص القصة ورسمة مرجعية من المكتبة إلى OpenAI في ٦ طلبات صور إضافية من الرصيد. الصور خاصة بالأسرة. خلّ الصفحة مفتوحة لين تخلص.|Six extra image requests use credits and send the story and a sample library illustration to OpenAI. Artwork stays in your family. Keep this page open.

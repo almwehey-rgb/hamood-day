@@ -9,29 +9,32 @@ import {panelMarkup} from './story-art.js'
 import {lessonOptions,lessonGroups,genres,mountSeries,seriesId,linearSeriesId} from './series.js'
 import {values,variations,makeStory} from './story-library.js'
 import {adventures,mountAdventure} from './salem.js'
+import {referenceBooks} from './reference-stories.js'
 
 export const bookOfDay=date=>!shelf.length?null:shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
 const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}${btn('previewPage:0','👀 '+t('previewStory'),'soft preview-story')}</div>`
+const referenceLinks=()=>referenceBooks.map(({id,story})=>btn('book:'+id,esc(story[0])+' '+esc(story[1]),'soft')).join('')
 const adventureCover=book=>book.textOnly?`<span class="tale-icon" aria-hidden="true">${esc(book.story[0])}</span>`:`<span class="tale-cover${book.sports?' sports':''}" data-art="${book.scenes.start.art}" aria-hidden="true"></span>`
 export function showLibrary(pop,recent,aiBooks=[]){
  const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,(panelMarkup(id,story[2]?.art,'cover')||esc(storyCover(story)))+' '+esc(story[1]),'soft')).join('')
  const books=adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')+
   shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
  const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
- pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books?'<small>'+t('curatedStories')+'</small>'+books:''}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
+ pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}<small>${t('referenceStories')}</small>${referenceLinks()}${books?'<small>'+t('curatedStories')+'</small>'+books:''}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
 }
 export function storyMaker(pop,ai=false){
  if(ai)return storyConfirmation(pop)
- pop('newStory',`<h3>${t('curatedStories')}</h3><div class="book-shelf">${adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')}</div><p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
+ pop('newStory',`<h3>${t('referenceStories')}</h3><div class="book-shelf">${referenceLinks()}</div><h3>${t('curatedStories')}</h3><div class="book-shelf">${adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')}</div><p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
 }
 function storyConfirmation(pop){
  pop('newStory',`<form data-form="createStory" data-editorial="2" class="story-confirm" data-rid="${crypto.randomUUID()}">
-  <strong>📚 حمّود وربعه · OpenAI</strong>
+  <strong>📚 حمّود وربعه · ${t('storyHybrid')}</strong>
   <label>${t('storyFormatPick')}<select name="format"><option value="linear">${t('storyLinear')}</option><option value="interactive">${t('storyInteractive')}</option></select></label>
   <label>${t('storyGenre')}<select name="genre">${genres.map(g=>`<option value="${g.id}">${esc(g[lang])}</option>`).join('')}</select></label>
   <label>${t('storyTopic')}<input name="topic" autocomplete="off" maxlength="140" dir="auto" placeholder="${t('storyTopicExample')}"></label>
   <label>${t('storyLesson')}<select name="lesson">${lessonGroups.map(([id,ar,en])=>`<optgroup label="${esc(lang==='ar'?ar:en)}">${lessonOptions.map(([ar,en,group],i)=>group===id?`<option value="${i}">${esc(lang==='ar'?ar:en)}</option>`:'').join('')}</optgroup>`).join('')}</select></label>
   <details><summary>${t('storyCustomValue')}</summary><label>${t('storyCustomLabel')}<input name="customLesson" autocomplete="off" maxlength="80" dir="auto" placeholder="${t('storyCustomExample')}"></label><small>${t('storyCustomHint')}</small></details>
+  <label>${t('storyModelTier')}<select name="modelTier"><option value="standard">${t('storyModelStandard')}</option><option value="quality">${t('storyModelQuality')}</option></select></label>
   <small>${t('storyOpenAI')}</small>
   <small>${t('storyPrivacy')}</small>
   <div class="pad"><small>${t('storyBilling')}</small>
@@ -126,7 +129,8 @@ export function openBook(pop,date,back,pick,child=false,preview=false,id){
   mountAdventure(document.querySelector('dialog .salem-book'),adventure)
   return
  }
- const selected=pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick
+ const reference=referenceBooks.find(book=>book.id===pick)
+ const selected=reference?.story??(pick==null?bookOfDay(date):typeof pick==='number'?shelf[pick]:pick)
  if(!selected)return pop('storyShelf','<p>'+t('emptyBooks')+'</p>')
  if(selected[2]?.kind===seriesId){
   pop('bedStory','<article class="night-book series-reader" dir="rtl" lang="ar"></article>'+links)
