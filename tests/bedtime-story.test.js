@@ -402,3 +402,56 @@ test('writer timeout stops before the editor; editor timeout never causes a thir
   assert.deepEqual(a.state.data.aiBooks,saved)
  }
 })
+
+test('genre and optional values are localized, diversified and preserve previous option IDs',async()=>{
+ const {genres,lessons,lessonOptions,lessonGroups}=await import('../public/series.js')
+ assert.equal(genres.length,17)
+ assert.equal(lessons.length,48)
+ assert.equal(new Set(genres.map(g=>g.id)).size,17)
+ assert.equal(lessons[1],'انتظار الدور')
+ assert.equal(lessons[11],'اللطف')
+ assert.match(lessons[0],/للمتعة/)
+ for(const genre of genres.slice(1)){
+  assert.ok(genre.ar&&genre.en&&genre.seeds.length>=3)
+ }
+ assert.ok(lessonOptions.every(([ar,en,g])=>ar&&en&&lessonGroups.some(([id])=>id===g)))
+ const {readFile}=await import('node:fs/promises')
+ const markup=await readFile(new URL('../public/family-days.js',import.meta.url),'utf8')
+ assert.match(markup,/name="genre"/)
+ assert.match(markup,/name="customLesson"/)
+ assert.match(markup,/<optgroup/)
+ assert.match(markup,/lessonOptions\.map/)
+})
+
+test('genre without a lesson creates an appropriate premise and uses the same preferences in review',async()=>{
+ const a=setup();Object.assign(a.body,{genre:'space',value:0,topic:''})
+ assert.ok((await generateStory(a)).saved)
+ assert.equal(a.requests.length,2)
+ const writer=JSON.parse(a.requests[0].data.input)
+ const reviewer=JSON.parse(a.requests[1].data.input)
+ assert.match(writer.نوع,/الفضاء/)
+ assert.match(writer.موضوع,/فضائي|كوكب/)
+ assert.match(writer.سلوك,/للمتعة/)
+ for(const key of ['نوع','موضوع','سلوك'])assert.equal(reviewer[key],writer[key])
+ assert.match(a.requests[0].data.instructions,/لا تعِد صياغة كل موضوع كدرس/)
+})
+
+test('explicit topic and custom value override suggestions in both stages',async()=>{
+ const a=setup();Object.assign(a.body,{genre:'comedy',value:7,topic:'عرض دمى مضحك',customLesson:'التعبير عن الرأي بثقة'})
+ assert.ok((await generateStory(a)).saved)
+ for(const {data} of a.requests){
+  const prefs=JSON.parse(data.input)
+  assert.match(prefs.نوع,/كوميديا/)
+  assert.equal(prefs.موضوع,'عرض دمى مضحك')
+  assert.equal(prefs.سلوك,'التعبير عن الرأي بثقة')
+ }
+})
+
+test('invalid genre and custom value are rejected without a model request',async()=>{
+ for(const patch of [{genre:'unknown'},{customLesson:'https://example.com'},{customLesson:'أ'.repeat(81)},{customLesson:{bad:true}}]){
+  const a=setup();Object.assign(a.body,patch)
+  assert.equal((await generateStory(a)).reason,'storyOptionsInvalid')
+  assert.equal(a.requests.length,0)
+  assert.equal(a.calls.length,0)
+ }
+})
