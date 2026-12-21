@@ -6,7 +6,7 @@ import {icon} from './icons.js'
 import {bedtimeBooks,shelf,storyCover,tonight} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
 import {panelMarkup} from './story-art.js'
-import {lessons,mountSeries,seriesId} from './series.js'
+import {lessonOptions,lessonGroups,genres,mountSeries,seriesId} from './series.js'
 import {values,variations,makeStory} from './story-library.js'
 import {adventures,mountAdventure} from './salem.js'
 
@@ -27,8 +27,10 @@ export function storyMaker(pop,ai=false){
 function storyConfirmation(pop){
  pop('newStory',`<form data-form="createStory" data-editorial="2" class="story-confirm" data-rid="${crypto.randomUUID()}">
   <strong>📚 حمّود وربعه · OpenAI</strong>
+  <label>${t('storyGenre')}<select name="genre">${genres.map(g=>`<option value="${g.id}">${esc(g[lang])}</option>`).join('')}</select></label>
   <label>${t('storyTopic')}<input name="topic" autocomplete="off" maxlength="140" dir="auto" placeholder="${t('storyTopicExample')}"></label>
-  <label>${t('storyLesson')}<select name="lesson">${lessons.map((text,i)=>`<option value="${i}">${text}</option>`).join('')}</select></label>
+  <label>${t('storyLesson')}<select name="lesson">${lessonGroups.map(([id,ar,en])=>`<optgroup label="${esc(lang==='ar'?ar:en)}">${lessonOptions.map(([ar,en,group],i)=>group===id?`<option value="${i}">${esc(lang==='ar'?ar:en)}</option>`:'').join('')}</optgroup>`).join('')}</select></label>
+  <details><summary>${t('storyCustomValue')}</summary><label>${t('storyCustomLabel')}<input name="customLesson" autocomplete="off" maxlength="80" dir="auto" placeholder="${t('storyCustomExample')}"></label><small>${t('storyCustomHint')}</small></details>
   <small>${t('storyOpenAI')}</small>
   <small>${t('storyPrivacy')}</small>
   <div class="pad"><small>${t('storyBilling')}</small>
