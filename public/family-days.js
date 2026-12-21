@@ -6,7 +6,7 @@ import {icon} from './icons.js'
 import {bedtimeBooks,shelf,storyCover,tonight} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
 import {panelMarkup} from './story-art.js'
-import {lessonOptions,lessonGroups,genres,mountSeries,seriesId} from './series.js'
+import {lessonOptions,lessonGroups,genres,mountSeries,seriesId,linearSeriesId} from './series.js'
 import {values,variations,makeStory} from './story-library.js'
 import {adventures,mountAdventure} from './salem.js'
 
@@ -27,6 +27,7 @@ export function storyMaker(pop,ai=false){
 function storyConfirmation(pop){
  pop('newStory',`<form data-form="createStory" data-editorial="2" class="story-confirm" data-rid="${crypto.randomUUID()}">
   <strong>📚 حمّود وربعه · OpenAI</strong>
+  <label>${t('storyFormatPick')}<select name="format"><option value="linear">${t('storyLinear')}</option><option value="interactive">${t('storyInteractive')}</option></select></label>
   <label>${t('storyGenre')}<select name="genre">${genres.map(g=>`<option value="${g.id}">${esc(g[lang])}</option>`).join('')}</select></label>
   <label>${t('storyTopic')}<input name="topic" autocomplete="off" maxlength="140" dir="auto" placeholder="${t('storyTopicExample')}"></label>
   <label>${t('storyLesson')}<select name="lesson">${lessonGroups.map(([id,ar,en])=>`<optgroup label="${esc(lang==='ar'?ar:en)}">${lessonOptions.map(([ar,en,group],i)=>group===id?`<option value="${i}">${esc(lang==='ar'?ar:en)}</option>`:'').join('')}</optgroup>`).join('')}</select></label>
@@ -35,13 +36,23 @@ function storyConfirmation(pop){
   <small>${t('storyPrivacy')}</small>
   <div class="pad"><small>${t('storyBilling')}</small>
   <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noreferrer">${t('storyCheck')}</a></div>
-  <label class="checkline"><input type="checkbox" name="illustrate">${t('artInclude')}</label>
-  <small>${t('artPrivacy')}</small>
+  <small data-linear-art>${t('storyLinearArt')}</small>
+  <div data-interactive-art hidden><label class="checkline"><input type="checkbox" name="illustrate" disabled>${t('artInclude')}</label><small>${t('artPrivacy')}</small></div>
   <label class="checkline"><input type="checkbox" required name="grantOnly">${t('storyEditorialConsent')}</label>
   <button type="submit" class="primary">${t('storyGo')}</button>
   <div role="status"></div>
   ${btn('localStory',t('localOnly'),'outline')}
  </form>`)
+ const form=document.querySelector('dialog [data-form="createStory"]')
+ const syncFormat=()=>{
+  const interactive=form.elements.format.value==='interactive'
+  form.querySelector('[data-linear-art]').hidden=interactive
+  form.querySelector('[data-interactive-art]').hidden=!interactive
+  form.elements.illustrate.disabled=!interactive
+  if(!interactive)form.elements.illustrate.checked=false
+ }
+ form.elements.format.onchange=syncFormat
+ syncFormat()
 }
 
 export function familyLinks(date,f){
@@ -127,7 +138,10 @@ export function openBook(pop,date,back,pick,child=false,preview=false,id){
   mountSeries(host,selected[2].plan,finish,id,selected[2].art??={})
   return host
  }
- const [symbol,name,...pages]=selected
+ const [symbol,name,...rawPages]=selected
+ const plan=selected[2]?.kind===linearSeriesId?selected[2].plan:null
+ const pages=plan?Array.from({length:6},(_,i)=>plan['page'+(i+1)]):rawPages
+ if(plan?.question)pages[5]+='\n\n'+plan.question
  let index=0
  const done=preview?'previewPage:0':back==null?'closeModal':'forecast:'+back
  pop('bedStory',`<article class="night-book">

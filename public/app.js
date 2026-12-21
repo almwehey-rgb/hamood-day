@@ -1134,8 +1134,20 @@ async function click(action,slotKey){
 }
 // Only explicit owner actions start generation. Closing the reader stops the
 // sequence after the current batch. Each completed batch is saved server-side.
-function familyBook({id,story},draw=false,back=null){
+function storyReviewText(review){
+ if(!review||!Number.isFinite(review.score)||!review.scores)return ''
+ const names={logic:'storyReviewLogic',engagement:'storyReviewEngagement',age:'storyReviewAge',choices:review.mode==='linear'?'storyReviewSequence':'storyReviewChoices',language:'storyReviewLanguage',originality:'storyReviewOriginality',value:'storyReviewValue'}
+ return t('storyReviewScore')+' '+(review.score/10).toFixed(2)+'/10 · '+t(review.approved?'storyReviewAccepted':'storyReviewRejected')+'\n'+Object.entries(names).map(([key,name])=>t(name)+' '+review.scores[key]+'/10').join(' · ')+'\n'+t(review.mode==='linear'?'storyReviewSequenceCheck':'storyReviewPaths')+' '+review.checked+'/'+review.expected
+}
+function familyBook({id,story,review},draw=false,back=null){
  const host=openBook(pop,today().date,back,story,false,false,id)
+ const grade=storyReviewText(review)
+ if(grade&&state.role==='adult'){
+  const info=document.createElement('small')
+  info.style.whiteSpace='pre-line'
+  info.textContent=grade
+  document.querySelector('dialog article')?.before(info)
+ }
  if(!host||state.demo||state.role!=='adult'||!state.owner||!state.hasArt)return
  const art=story[2].art,session=state.session
  if(!missingSheets(art).length)return
@@ -1210,18 +1222,21 @@ async function submit(el){
   if(/[<>@]|https?:|www\.|[0-9٠-٩]{6}/iu.test(d.topic)){status.textContent=t('storyTopicInvalid');el.elements.topic.focus();break}
   if(/[<>@]|https?:|www\.|[0-9٠-٩]{6}/iu.test(d.customLesson||'')){status.textContent=t('storyOptionsInvalid');el.elements.customLesson.focus();break}
   status.textContent=t('storyWait')
-  const storyFields=['topic','lesson','genre','customLesson','illustrate'].map(name=>el.elements[name]).filter(Boolean)
+  const storyFields=['topic','lesson','genre','customLesson','illustrate','format'].map(name=>el.elements[name]).filter(Boolean)
   storyFields.forEach(field=>field.disabled=true)
   el.querySelector('[type=submit]').disabled=true
   el.elements.grantOnly.disabled=true
-  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),genre:d.genre,customLesson:(d.customLesson||'').trim(),grantOnly:!!d.grantOnly,editorial:el.dataset.editorial==='2'}).catch(()=>({reason:'storyUnknown'}))
+  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),genre:d.genre,format:d.format,customLesson:(d.customLesson||'').trim(),grantOnly:!!d.grantOnly,editorial:el.dataset.editorial==='2'}).catch(()=>({reason:'storyUnknown'}))
   if(!el.isConnected)break
   if(!result.story){
    const reason=result.reason||'storyFailed'
-   status.textContent=t(reason)
+   const grade=storyReviewText(result.review)
+   status.textContent=t(reason)+(grade?'\n'+grade:'')
+   status.style.whiteSpace='pre-line'
    // Unknown delivery may have saved a story. Check the shelf before resubmitting.
    if(reason!=='storyUnknown'){
     storyFields.forEach(field=>field.disabled=false)
+    if(el.elements.format?.value==='linear')el.elements.illustrate.disabled=true
     el.elements.grantOnly.disabled=false
     el.elements.grantOnly.checked=false
     el.dataset.rid=crypto.randomUUID()
@@ -1229,7 +1244,7 @@ async function submit(el){
    }
    break
   }
-  if(result.saved)f().aiBooks=[{id,story:result.story},...(f().aiBooks||[]).filter(x=>x.id!==id)].slice(0,12)
+  if(result.saved)f().aiBooks=[{id,story:result.story,review:result.review},...(f().aiBooks||[]).filter(x=>x.id!==id)].slice(0,12)
   if(result.saved)familyBook(f().aiBooks[0],!!d.illustrate)
   else openBook(pop,today().date,null,result.story)
   if(!result.saved)flash(t('storyUnsaved'))

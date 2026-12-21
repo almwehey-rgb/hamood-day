@@ -455,3 +455,56 @@ test('invalid genre and custom value are rejected without a model request',async
   assert.equal(a.calls.length,0)
  }
 })
+
+const linearBook={
+ title:'حمّود والكورة المستديرة',
+ premise:'حمّود يلاحظ أن طرف الكورة الورقية بارز؛ يسويها مستديرة مرة ثانية ثم يجربها على خط مستقيم.',
+ page1:'حمّود حط صندوقًا صغيرًا عند الجدار وقال حق سالم سعد «هذا المرمى اليوم». لف ورقة على شكل كورة وحطها عند خط رسمه بالطبشور على الأرض، وابتسم وهو ينتظر أول محاولة.',
+ page2:'دحرج حمّود الكورة فمشت شوي وبعدين لفت صوب الكرسي. سالم سعد قال له «شكلها تبي تقعد». ضحك حمّود، ولاحظ إن طرف الورقة طالع من الكورة مثل لسان صغير.',
+ page3:'جرّب حمّود يدحرجها على صوب ثاني، لكن الطرف نفسه لمس الأرض أول. مالت الكورة مرة ثانية، فقعد يم سالم سعد وحطها على كفه عشان يشوف شكلها من كل صوب.',
+ page4:'قال سالم سعد «إذا لفيناها من هالطرف يمكن تصير عدلة». جرّب حمّود يضغط الورقة من غير ما يغير حجمها، لكن طرف صغير ثاني طلع، ففكر يرجع يفردها مرة ثانية.',
+ page5:'فرد حمّود الورقة على الطاولة ورجع لفها بهدوء، وطوى الطرف جواها. لما دحرجها على الخط مشت مستقيمة ووقفت داخل الصندوق. سالم سعد صفق له وهو يضحك من الكرسي.',
+ page6:'لعبوا ثلاث محاولات وبعدها حط حمّود الكورة داخل الصندوق وقال «الحين نامي، باجر عندنا بطولة». سالم سعد قال «بس لا تنامين على الكرسي!» وضحكوا وهم يجمعون الورق قبل العشا.',
+ question:'ليش كانت الكورة تلف قبل ما يطوي حمّود الطرف؟'
+}
+test('linear story uses two dedicated requests, retains a parent-only numeric review, and preserves continuity pages',async()=>{
+ const {linearSeriesId}=await import('../public/series.js')
+ const a=setup();a.body.format='linear';let sent=0
+ const report={...editor,verifiedPaths:1}
+ a.request=withCatalog(async(url,init)=>{
+  const payload=JSON.parse(init.body);sent++
+  assert.equal(payload.text.format.name,sent===1?'bedtime_linear_draft':'bedtime_linear_story')
+  if(sent===2)assert.deepEqual(JSON.parse(payload.input).مسودة,linearBook)
+  return Response.json(complete({...linearBook,editor:report}))
+ })
+ const result=await generateStory(a)
+ assert.ok(result.saved)
+ assert.equal(sent,2)
+ assert.equal(result.story[2].kind,linearSeriesId)
+ assert.deepEqual(result.story[2].plan,linearBook)
+ assert.equal(result.review.score,90)
+ assert.equal(result.review.approved,true)
+ assert.deepEqual(a.state.data.aiBooks[0].review,result.review)
+ assert.equal(result.story[2].review,undefined)
+})
+test('linear quality rejection reports valid numeric scores without saving any manuscript or retrying',async()=>{
+ const a=setup();a.body.format='linear';let sent=0
+ a.request=withCatalog(async()=>{sent++;return Response.json(complete({...linearBook,editor:{...editor,verifiedPaths:1,logic:8}}))})
+ const result=await generateStory(a)
+ assert.equal(result.reason,'storyQuality')
+ assert.equal(sent,2)
+ assert.equal(result.review.approved,false)
+ assert.equal(result.review.scores.logic,8)
+ assert.equal(result.review.score,87.5)
+ assert.equal(result.story,undefined)
+ assert.equal(a.state.data.aiBooks?.length||0,0)
+})
+test('linear story blocks duplicate and thin pages and unverified full review even when model claims 10',async()=>{
+ const {parseLinearStory}=await import('../lib/bedtime-story.js')
+ const verified={...Object.fromEntries(Object.keys(editor).map(k=>[k,10])),verifiedPaths:1}
+ for(const [patch,code] of [[{page3:linearBook.page2},'repeated_scene'],[{page3:'راح حمّود.'},'thin_scene'],[{editor:{...verified,verifiedPaths:0}},'editorial_quality']]){
+  let reason
+  assert.equal(parseLinearStory(complete({...linearBook,editor:verified,...patch}),r=>{reason=r}),null)
+  assert.equal(reason,code)
+ }
+})
