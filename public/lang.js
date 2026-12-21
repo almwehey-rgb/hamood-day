@@ -485,6 +485,8 @@ today|اليوم|Today
 tomorrow|باجر|Tomorrow
 remaining|باقي|Left
 ready|تقدر تختارها الحين!|Ready to choose!
+homeReady|تقدر تطلبها|Ready to ask
+homeApproved|وافقوا عليها|Approved
 ask|أختار هذي|I choose this
 target|أحطها هدفي|Set as goal
 finishedTask|تمّت|Done

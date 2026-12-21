@@ -1,4 +1,4 @@
-import {eventBanner} from './match.js'
+import {eventBanner,ticker} from './match.js'
 import {eventFor,pastEvent,eventTime} from './reward-event.js'
 import {outfit,patch} from './outfits.js'
 import {bedtimeBooks} from './bedtime-books.js'
@@ -141,12 +141,19 @@ export function childPage(s,page,now){
  const cue=consoleCue(rows,minute)
  const level=1+Math.floor(journey(f,date,minute).wins/5)
  const tier=Math.min(4,level)
- const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
  const activeOrders=f.orders.filter(o=>!o.kit).filter(o=>['scheduled','requested'].includes(o.state)||o.state==='delivered'&&o.date===date)
   .sort((a,b)=>(b.approved||0)-(a.approved||0))
  const dated=c.rewards.filter(r=>r.active&&eventFor(r)).sort((a,b)=>eventTime(eventFor(a),c.zone)-eventTime(eventFor(b),c.zone))
- const order=activeOrders[0]
+ // Prefer the next appointment. Always take the title, countdown and status from the same reward.
+ const timedOrder=activeOrders.filter(o=>o.state!=='delivered'&&eventFor(o.reward)&&eventFor(o.reward).date>=date)
+  .sort((a,b)=>eventTime(eventFor(a.reward),c.zone)-eventTime(eventFor(b.reward),c.zone))[0]
+ const upcomingPrize=dated.find(r=>!pastEvent(eventFor(r),now,c.zone)&&!activeOrders.some(o=>o.reward.id===r.id))
+ const order=timedOrder||(!upcomingPrize?activeOrders[0]:null)
+ const prize=order?.reward||upcomingPrize||c.rewards.find(r=>r.active&&r.id===p.target&&!eventFor(r))||c.rewards.find(r=>r.active&&!eventFor(r))
+ const appointment=eventFor(prize)
+ const rewardDay=order?.date||slot(f,now)
+ const rewardAt=!prize||order?.state==='delivered'?null:eventTime(appointment||{date:rewardDay,minute:dayTiming(f,rewardDay).from},c.zone)
  const when=o=>o.date===date?t('today'):o.date===plus(date,1)?t('tomorrow'):esc(o.date)
  const orderState=o=>o.state==='scheduled'?t('rewardApproved'):t(o.state)
  const bed=dayTiming(f,date).bed??rows.at(-1)?.end??1440
@@ -178,9 +185,10 @@ export function childPage(s,page,now){
  <h3>${upcoming?title(upcoming):t(f.published?'endDay':'empty')}</h3>${upcoming?`<div class="time">${icon('clock',20)}<bdi>${clock(upcoming.start)}</bdi></div>`:''}</div>
  <div class="smallpic">${art(upcoming?.icon||'moon')}</div></section>
  <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
- <h3>${order?txt(order.reward):prize?txt(prize):t('noRewards')}</h3>
- ${order?`<span class="left">${orderState(order)}</span>`:prize?score(prize.cost,spendable(f,prize.id))+`<span class="left">${spendable(f,prize.id)>=prize.cost?t('ready'):stars(prize.cost-spendable(f,prize.id),true)}</span>`:''}
- </div><div class="smallpic">${art(rewardIcon(order?.reward||prize))}</div></button></aside></div>
+ <h3>${prize?txt(prize):t('noRewards')}</h3>
+ ${rewardAt!=null?`<span class="home-countdown" role="timer">${icon('clock',16)}${ticker(rewardAt,now)}</span>`:''}
+ ${order?`<span class="left">${order.state==='scheduled'?t('homeApproved'):orderState(order)}</span>`:prize?score(prize.cost,spendable(f,prize.id))+`<span class="left">${spendable(f,prize.id)>=prize.cost?t('homeReady'):stars(prize.cost-spendable(f,prize.id),true)}</span>`:''}
+ </div><div class="smallpic">${art(rewardIcon(prize))}</div></button></aside></div>
  <div class="child-dock">${dailyBox(f,rows)}
  ${gifts?btn('showGifts',icon('gift')+t('boxGift'),'dock-btn'):''}
  ${btn('feel',(s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy'):icon('heart'))+t('feel'),'dock-btn')}

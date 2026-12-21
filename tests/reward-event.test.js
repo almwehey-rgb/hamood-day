@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {childPage} from '../public/ui.js'
 import {demo} from '../public/demo.js'
 import {apply,slot,childView} from '../public/model.js'
 import {eventFor,eventTime,validEvent} from '../public/reward-event.js'
@@ -62,4 +63,33 @@ test('direct media files exactly match the original Marin voice pack recordings'
   const [file,start,end]=clips[key]
   assert.deepEqual(readFileSync('public/marin-'+key+'.mp3'),readFileSync('public/'+file).subarray(start,end))
  }
+})
+
+const homePrize=(f,when=now)=>{
+ const page=childPage({role:'child',data:childView(f,when),voices:[],greetings:[]},'home',when)
+ return page.split('class="side prize"')[1].split('</button>')[0]
+}
+test('Now shows kickoff, not preparation, before and after requesting and approving',()=>{
+ const {f,run,request}=setup()
+ f.profile.target=f.config.rewards[1].id
+ const card=homePrize(f)
+ assert.match(card,/رونالدو/)
+ assert.ok(card.includes('data-event-at="'+kickoff+'"'))
+ assert.match(card,/51:55:00/)
+ assert.match(homePrize(f,now+1000),/51:54:59/)
+ request()
+ assert.match(homePrize(f),/بانتظار الأهل/)
+ run({op:'order',id:f.orders[0].id,state:'requested',value:'approve'})
+ assert.match(homePrize(f),/51:55:00/)
+ assert.match(homePrize(f,kickoff),/حان الموعد/)
+ run({op:'order',id:f.orders[0].id,state:'scheduled',value:'deliver'},'adult',kickoff)
+ assert.doesNotMatch(homePrize(f,kickoff),/data-event-at/)
+})
+test('Now follows the ordinary reward window when no special event is active',()=>{
+ const {f,r}=setup()
+ r.event=false
+ const when=eventTime({date:slot(f,now),minute:f.config.from},zone)
+ assert.ok(homePrize(f).includes('data-event-at="'+when+'"'))
+ f.config.rewards.forEach(r=>r.active=false)
+ assert.doesNotMatch(homePrize(f),/data-event-at/)
 })

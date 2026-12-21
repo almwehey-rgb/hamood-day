@@ -142,3 +142,35 @@
 .child .timed-order .reward-art+.order-cost{justify-self:start}
 .parent-prize .prep-time{width:100%}
 .parent-prize .prep-time>b:first-child{display:none}
+
+/* The clock belongs to the reward, independent of the activity timer above it. */
+.child .prize .home-countdown{display:flex;width:fit-content;align-items:center;gap:5px;padding:4px 9px;border-radius:11px;background:#173448;color:#fff3b5;font-size:clamp(15px,min(9cqw,13cqh),26px);line-height:1.3;margin-block:4px}
+.home-countdown .kick-timer{white-space:nowrap;letter-spacing:.02em}
+.home-countdown .ico{width:1em;height:1em}
+.child .prize:has(.home-countdown) h3{margin:3px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@container (max-height:180px){
+ .child .prize:has(.home-countdown) .stars{display:none}
+ .child .prize:has(.home-countdown) .left{font-size:clamp(11px,7cqw,14px);line-height:1.2}
+}
+@container (max-height:119px){
+ .child .prize .home-countdown{font-size:clamp(13px,10cqw,16px);line-height:1.2;margin-block:2px;gap:3px;padding:3px 6px}
+ .child .prize:has(.home-countdown) h3{font-size:14px;line-height:1.2;margin:2px 0}
+ .child .prize:has(.home-countdown) .tag{font-size:11px;padding:1px 4px;line-height:1.2}
+ .child .prize:has(.home-countdown) .tag svg{width:14px;height:14px}
+}
+@container (max-height:81px){
+ .child .prize:has(.home-countdown) .tag{display:none}
+ .child .prize .home-countdown{font-size:13px;padding:2px 4px}
+}
+
+@media(orientation:landscape) and (max-height:550px){
+ #app:has(> .child) .bar{padding-inline-start:calc(145px + env(safe-area-inset-right))}
+ #app:has(> .child) nav{min-width:0;flex:1;gap:3px}
+ #app:has(> .child) nav button{min-width:0;flex:1}
+ .child .welcome{gap:5px}
+ .child .welcome .level-link{padding-inline:6px}
+}
+@container (max-width:155px){
+ .child .prize .home-countdown{font-size:13px;gap:3px;padding-inline:5px}
+ .child .prize .home-countdown svg{width:12px}
+}

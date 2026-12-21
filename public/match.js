@@ -16,7 +16,7 @@ export function tickEvents(root,now){
  for(const el of root.querySelectorAll('[data-event-at]'))el.textContent=countdownText(+el.dataset.eventAt,now,el.hasAttribute('data-prep'))
  for(const b of root.querySelectorAll('[data-unlock-at]'))b.disabled=now<+b.dataset.unlockAt
 }
-const ticker=(at,now,prep=false)=>`<bdi class="kick-timer" title="${say('ساعات ثم دقائق ثم ثواني','Hours, minutes, seconds')}" data-event-at="${at}" ${prep?'data-prep':''}>${countdownText(at,now,prep)}</bdi>`
+export const ticker=(at,now,prep=false)=>`<bdi class="kick-timer" title="${say('ساعات ثم دقائق ثم ثواني','Hours, minutes, seconds')}" data-event-at="${at}" ${prep?'data-prep':''}>${countdownText(at,now,prep)}</bdi>`
 const pitch=`<svg viewBox="0 0 520 180" aria-hidden="true" preserveAspectRatio="none" class="stadium">
  <path fill="#11203d" d="M0 0H520V180H0Z"/>
  <path fill="#254572" d="M0 20Q260 95 520 20V164H0Z"/>
