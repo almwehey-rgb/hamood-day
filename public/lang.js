@@ -299,6 +299,23 @@ newStory|ولّد قصة|Create a story
 storyFamily|قصص الأسرة من OpenAI|Family stories from OpenAI
 storyTopic|شنو تبي موضوع القصة؟ (اختياري)|Story topic (optional)
 storyTopicExample|مثلاً، مباراة كورة بالفرصة|For example, a football match at recess
+storyFormatPick|شلون تبي تقرأ القصة؟|Story format
+storyLinear|حكاية متسلسلة · ست صفحات|Storybook · six consecutive pages
+storyInteractive|مغامرة تفاعلية · ثلاثة اختيارات|Interactive adventure · three decisions
+storyLinearArt|الحكاية المتسلسلة نصية حاليًا. الرسم متاح للمغامرة التفاعلية فقط.|The storybook format is text-only for now. Illustrations are available for interactive adventures.
+storyReviewScore|تقييم المحرّر الآلي (مو تقييم بشري)|Automated editorial assessment (not a human rating)
+storyReviewAccepted|اجتازت معيار المحرّر.|Passed the editor's threshold.
+storyReviewRejected|لم تجتز جميع معايير المحرّر.|Did not pass all editorial criteria.
+storyReviewLogic|المنطق|Logic
+storyReviewEngagement|المتعة والتشويق|Engagement
+storyReviewAge|مناسبة العمر|Age suitability
+storyReviewChoices|الاختيارات|Choices
+storyReviewSequence|ترابط المشاهد|Scene continuity
+storyReviewLanguage|اللغة والحوار|Language and dialogue
+storyReviewOriginality|الأصالة|Originality
+storyReviewValue|ملاءمة الطلب|Relevance
+storyReviewPaths|المسارات المراجعة|Routes reviewed
+storyReviewSequenceCheck|مراجعة الحكاية كاملة|Full story reviewed
 storyGenre|شنو نوع القصة؟|Story genre
 storyLesson|قيمة أو مهارة (اختياري)|Value or skill (optional)
 storyCustomValue|أبي قيمة أو مهارة ثانية|Add your own value or skill
@@ -307,7 +324,7 @@ storyCustomExample|مثلاً، يشارك بالحوار بدون تردد|For 
 storyCustomHint|إذا كتبت قيمة هني، نستخدمها بدل الاختيار اللي فوق.|Your custom value replaces the selection above.
 storyOptionsInvalid|اختَر نوعًا وقيمة من الخيارات، أو اكتب قيمة قصيرة بدون روابط أو بيانات شخصية.|Choose a valid genre and value, or enter a short custom value without links or personal information.
 storyTopicInvalid|اكتب موضوع قصير بدون رابط أو بيانات شخصية.|Use a short topic without links or personal information.
-storyOpenAI|كاتب ومحرّر مستقل يراجعون القصة قبل حفظها. حمّود ينقّي ٣ مرات. اترك الموضوع فاضي للمفاجأة.|A writer and separate editor prepare and review the story. Six scenes, three decisions.
+storyOpenAI|كاتب ومحرّر مستقل يراجعون القصة قبل حفظها. اختر حكاية متسلسلة أو مغامرة تفاعلية. اترك الموضوع فاضي للمفاجأة.|A writer and separate editor prepare and review the story. Choose a consecutive storybook or a branching adventure.
 localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
 storyPrivacy|نرسل النوع والموضوع والقيمة الاختيارية وتعليمات السلسلة ومسودة القصة للمراجعة فقط. القصص السابقة تبقى داخل حساب الأسرة. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the genre, topic, optional value, series instructions and draft for review. Previous books stay within the family. Omit personal data. The latest 12 stories appear at bedtime.
 storyBilling|كل قصة تستخدم طلبين نصيين كحد أقصى: كتابة ومراجعة، حتى لو لم تُحفظ. الصور اختيارية. لا تولّد إذا فعّلت الدفع أو الشحن التلقائي أو شريت رصيد. نتوقف ١١ يناير ٢٠٢٧ لمراجعة المنحة.|Up to two text requests use credits, even if a story is not saved. Images are optional. Do not generate with paid billing, purchased credits or auto-recharge. Pauses on 11 Jan 2027 for grant review.
