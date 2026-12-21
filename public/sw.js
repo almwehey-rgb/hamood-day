@@ -1,24 +1,26 @@
-const cache='hamood-shell-v66'
-const files=['/','/app.js','/sequence.js','/marin-welcome.mp3','/marin-day.mp3','/marin-rewards.mp3','/marin-extrasTitle.mp3','/marin-help.mp3','/marin-break.mp3','/marin-done.mp3','/outfits.js','/boutique.js','/upgrade.css','/coach.js','/reward-event.js','/match.js','/reward-spend.js','/live.js','/bedtime.js','/box.js','/box.css','/child.css','/pages.js','/voice-box-marin.bin','/companion.js','/iphone.js','/phone-rule.js','/model.js','/ui.js','/journey.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/family.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/ronaldo.jpg','/football.png','/players.png','/tiles.png','/play-games.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/designer.js','/estimator.js','/pricing.js','/flex.js','/today.js','/family-days.js','/stories.js','/bedtime-books.js','/salem.js','/salem.css','/salem.png','/sports-day.png','/asa.js','/story-library.js','/series.js','/story-art.js','/movie.js','/reward-map.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
+const cache='hamood-shell-v67'
+const files=['/','/app.js','/sequence.js','/marin-welcome.mp3','/marin-day.mp3','/marin-rewards.mp3','/marin-extrasTitle.mp3','/marin-help.mp3','/marin-break.mp3','/marin-done.mp3','/outfits.js','/boutique.js','/upgrade.css','/coach.js','/reward-event.js','/match.js','/reward-spend.js','/live.js','/bedtime.js','/box.js','/box.css','/child.css','/pages.js','/voice-box-marin.bin','/companion.js','/iphone.js','/phone-rule.js','/model.js','/ui.js','/journey.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/family.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/ronaldo.jpg','/football.png','/players.png','/tiles.png','/play-games.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/designer.js','/estimator.js','/pricing.js','/flex.js','/today.js','/family-days.js','/stories.js','/bedtime-books.js','/salem.js','/salem.css','/salem.png','/sports-day.png','/asa.js','/story-library.js','/series.js','/story-art.js','/movie.js','/reward-map.png','/monkey-treasure.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
 // Install the offline UI first. Large public artwork and narration are cached as used.
 const shell=files.filter(p=>!p.endsWith('.bin')&&(!p.endsWith('.png')||/^\/(apple-touch-icon|icon-)/.test(p)))
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())))
 const messages={bedtime:'🌙 حان وقت النوم. تصبح على خير!',activity:'عندك شغلة جديدة الحين، اضغط وشوفها ⭐',help:'في طلب مساعدة أو استراحة',done:'في إنجاز جديد',reward:'في طلب مكافأة',checkin:'خذ لك لحظة تطمّن عليه',task:'وصلتك مهمة صوتية',greeting:'وصلتك رسالة تشجيع',test:'الإشعارات شغّالة على هالجهاز'}
 self.addEventListener('push',event=>event.waitUntil((async()=>{
- let kind
- try{kind=event.data.json().kind}catch{}
+ let kind,when,treasure
+ try{({kind,when,treasure}=event.data.json())}catch{}
+ const reward=kind==='rewardTime'&&typeof when==='string'&&when.length<100
  await self.registration.showNotification('يوم حمود',{
-  body:Object.hasOwn(messages,kind)?messages[kind]:'عندك تحديث جديد',
-  icon:'/icon-192.png',dir:'rtl',lang:'ar',data:{kind},
-  ...(kind==='activity'?{tag:'current-activity'}:kind==='bedtime'?{tag:'bedtime'}:{})
+  body:reward?'🎁 تغيّر موعد مكافأتك! الموعد اليديد '+when:Object.hasOwn(messages,kind)?messages[kind]:'عندك تحديث جديد',
+  icon:reward&&treasure?'/monkey-treasure.png':'/icon-192.png',dir:'rtl',lang:'ar',data:{kind},
+  ...(reward?{tag:'reward-time',renotify:true}:kind==='activity'?{tag:'current-activity'}:kind==='bedtime'?{tag:'bedtime'}:{})
  })
  for(const client of await self.clients.matchAll({type:'window'}))client.postMessage('sync')
 })()))
 self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
  event.notification.close()
  const [app]=await self.clients.matchAll({type:'window'})
- if(app){await app.focus();app.postMessage(['activity','bedtime'].includes(event.notification.data?.kind)?'openActivity':'sync')}
- else await self.clients.openWindow(event.notification.data?.kind==='task'?'/?tasks=voice':'/')
+ const reward=event.notification.data?.kind==='rewardTime'
+ if(app){await app.focus();app.postMessage(reward?'openRewards':['activity','bedtime'].includes(event.notification.data?.kind)?'openActivity':'sync')}
+ else await self.clients.openWindow(reward?'/?show=rewards':event.notification.data?.kind==='task'?'/?tasks=voice':'/')
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const names=await caches.keys()

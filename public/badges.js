@@ -40,7 +40,7 @@ export function matchIcon(label){
   [/كاكاو|جوكلت|شوكولاته|chocolate/,'badge-2-0-🍫-⭐'],
   [/ترامبولين|نطاط|العاب مائيه|اكوا بارك/,'slide'],[/بقي|كارتن|كارتين|karting/,'racers'],
   [/حديقه (?:ال)?حيوان|zoo\b/,'badge-5-0-🦁-🐒'],
-  [/كنز|خريط|treasure/,'treasure'],[/سينما|فيلم|movie|film/,'cinema'],[/خيم|مخد|tent|fort/,'tent'],
+  [/كنز|خريط|مونكي|منكي|treasure|monkey/,'treasure'],[/سينما|فيلم|movie|film/,'cinema'],[/خيم|مخد|tent|fort/,'tent'],
   [/مدين.*العاب|ملاهي|amusement/,'wheel'],[/روبوت|robot/,'robot'],
   [/سيار|سباق|\brace\b|racing|\bcars?\b/,'racers'],[/مكعب|ليغو|ليقو|ليجو|lego|blocks/,'bricks'],[/تلوين|رسم|لوحه|الوان|\bart\b|paint/,'paintkit'],
   [/كتاب|قصه|قصص|book|story/,'badge-0-2-📚-✨'],
@@ -56,6 +56,8 @@ export function matchIcon(label){
 export const fallbackIcon=label=>matchIcon(label)||'gift'
 export function rewardIcon(r){
  if(!r)return 'gift'
+ const name=normal(r.ar||r.en)
+ if(/مونكي|منكي|monkey/.test(name)||!r.manualIcon&&/كنز|treasure/.test(name))return 'treasure'
  if(!isPicture(r.icon)&&!r.manualIcon&&matchIcon(r.ar||r.en)==='footballPS5')return 'footballPS5'
  return r.icon
 }

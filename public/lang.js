@@ -154,7 +154,9 @@ alertFail|تعذّر إرسال الإشعار. أعد تفعيله على هذ�
 alertInfo|تنبيهات الإنجاز والمساعدة والمكافآت والمشاعر على هالجهاز خلال جلسة الأهل.|Get completion, help, reward and mood alerts on this device while signed in.
 allowSteps|اضغط «فعّل الإشعارات» ثم «سماح» على كل جهاز. على الآيباد والآيفون، افتح التطبيق من الشاشة الرئيسية أولًا.|Enable notifications and choose Allow on each device. On iPhone and iPad, launch from the Home Screen first.
 alertActive|الإشعارات مفعّلة لهالجلسة. جرّبها الحين.|Enabled for this session. Send a test to this device.
-childAlert|فعّل الإشعارات على جهاز حمود عشان يوصله تنبيه أول ما يبدأ نشاط جديد أو توصله مهمة صوتية أو رسالة، حتى لو التطبيق مسكّر.|Enable alerts on the child’s device for new activities, voice tasks and messages, even when the app is closed.
+childAlert|فعّل الإشعارات على جهاز حمود عشان يوصله تنبيه أول ما يتغيّر موعد مكافأة أو يبدأ نشاط جديد أو توصله مهمة صوتية أو رسالة، حتى لو التطبيق مسكّر.|Enable alerts on the child’s device for reward time changes, new activities, voice tasks and messages, even when the app is closed.
+rewardNoPush|انحفظ الموعد. فعّل الإشعارات من «للأهل» على جهاز حمود عشان يوصله التنبيه.|Time saved. Enable notifications under Parents on the child’s device.
+rewardPushFailed|انحفظ الموعد بس تعذّر إرسال التنبيه. جرّب الإشعارات من جهاز حمود.|Time saved. Alert failed. Test notifications on the child’s device.
 activityNoPush|بدأ النشاط. للإشعار والتطبيق مسكّر، فعّل الإشعارات من «للأهل» على جهاز حمود.|Activity started. To get alerts when closed, enable notifications under Parents on the child’s device.
 activityPushFailed|بدأ النشاط، بس تعذّر إرسال الإشعار. جرّب الإشعارات من جهاز حمود.|Activity started but the alert failed. Test notifications on the child’s device.
 keepAwake|خلّ الشاشة شغّالة|Keep screen awake

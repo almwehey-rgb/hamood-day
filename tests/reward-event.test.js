@@ -163,3 +163,37 @@ test('individual appointments survive a catalog edit and can return to the ordin
  assert.equal(o.date,'2026-12-21')
  assert.equal(f.balance,15)
 })
+
+test('treasure delivery notifications show the new family time and open rewards without private text',async()=>{
+ const {runInNewContext}=await import('node:vm')
+ const {changedRewardTime}=await import('../lib/push.js')
+ const {rewardTimes}=await import('../public/model.js')
+ const {f,r,run,request}=setup()
+ Object.assign(r,{ar:'المونكي مع الكنز',icon:'gift',event:false})
+ request()
+ const o=f.orders[0]
+ run({op:'order',id:o.id,state:'requested',value:'approve'})
+ const edit={op:'orderTime',id:o.id,previousDate:o.date,version:f.version,event:{date:'2026-12-22',minute:1095,lead:20,match:false}}
+ const before=rewardTimes(f)
+ run(edit)
+ const change=changedRewardTime(before,f,now)
+ assert.equal(change.treasure,true)
+ assert.match(change.when,/6:15 م/)
+ assert.equal(changedRewardTime(rewardTimes(f),f,now),undefined)
+ const handlers={},notices=[],opened=[]
+ const self={addEventListener:(e,fn)=>handlers[e]=fn,registration:{showNotification:(name,d)=>notices.push(d)},
+  clients:{matchAll:async()=>[],openWindow:url=>opened.push(url)}}
+ runInNewContext(readFileSync('public/sw.js','utf8'),{self})
+ let done
+ const waitUntil=p=>{done=p}
+ handlers.push({waitUntil,data:{json:()=>({kind:'rewardTime',...change})}})
+ await done
+ assert.match(notices[0].body,/6:15 م/)
+ assert.doesNotMatch(notices[0].body,/المونكي|الكنز/)
+ assert.equal(notices[0].icon,'/monkey-treasure.png')
+ handlers.notificationclick({waitUntil,notification:{...notices[0],close(){}}})
+ await done
+ assert.deepEqual(opened,['/?show=rewards'])
+ assert.match(homePrize(f),/monkey-treasure.png/)
+ assert.match(homePrize(f),/data-reward-name="المونكي مع الكنز"/)
+})

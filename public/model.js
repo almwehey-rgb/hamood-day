@@ -281,6 +281,29 @@ export function journey(f,date,minute){
  }
  return {days,memories,challenge,wins:totalWins(f)}
 }
+// Snapshot the effective time, including a paid order that has left the shop.
+export function rewardTimes(f){
+ const times=new Map(),ordered=new Set()
+ const add=(key,reward,day)=>{
+  const event=eventFor(reward)||(day?{date:day,minute:dayTiming(f,day).from}:null)
+  times.set(key,{at:eventTime(event,f.config.zone),reward})
+ }
+ for(const order of f.orders){
+  if(order.kit||!['requested','scheduled'].includes(order.state))continue
+  ordered.add(order.reward.id)
+  add('order:'+order.id,order.reward,order.date)
+ }
+ for(const r of f.config.rewards)if(r.active&&!ordered.has(r.id))add('reward:'+r.id,r)
+ return times
+}
+export function changedAppointment(before,f,now){
+ let nearest
+ for(const [key,x] of rewardTimes(f)){
+  if(!before.has(key)||x.at<=now||before.get(key).at===x.at)continue
+  if(!nearest||x.at<nearest.at)nearest=x
+ }
+ return nearest
+}
 export function slot(f,now,delay=0){
  const c=f.config,{date,minute}=local(now,c.zone)
  let d=plus(date,Math.max(delay,minute>=dayTiming(f,date).to?1:0))

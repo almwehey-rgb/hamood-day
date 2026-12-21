@@ -24,7 +24,7 @@ import {trialPanel} from './coach.js'
 import {boutique} from './boutique.js'
 import {outfit} from './outfits.js'
 import {jarEditor,journeyPanel} from './journey.js'
-import {spendable} from './model.js'
+import {spendable,rewardTimes,changedAppointment} from './model.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
@@ -111,7 +111,8 @@ function activityCue(){
  }
  lastSlot=key||''
 }
-function flash(msg){
+function flash(msg,rewardAlert=false){
+ message.classList.toggle('reward-alert',rewardAlert===true)
  clearTimeout(notice);message.textContent=msg
  if(modal.open)modal.append(message);else document.body.append(message)
  notice=setTimeout(()=>message.textContent='',4400)
@@ -191,6 +192,7 @@ function describeTap(el){
  if(op==='read'||op==='voice'||op==='testMarin'||op==='sampleRoute'||op==='saveRoute'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
+ if(el.dataset.rewardName)return speak(el.dataset.rewardName)
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
  if(op==='boutique')return speak(t('boutique'))
  if(op==='cheer')return speak(lang==='ar'?'كفّك يا بطل!':'High five!')
@@ -302,6 +304,9 @@ function load(s,refresh=false){
  const changed=!before||s.session!==before.session||s.role!==before.role
  if(changed||s.data?.balance!==before?.data?.balance)stopReceipt()
  if(changed){stopBedtime();profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
+ if(changed&&s.role==='child'&&new URLSearchParams(location.search).get('show')==='rewards'){
+  page='rewards';history.replaceState(null,'','/')
+ }
  const preview=modal.querySelector('.boutique')?.dataset.preview
  if(preview&&paid.length)close()
  const incomingActivity=!changed&&s.role==='child'&&!s.demo&&s.rev!==before.rev&&!modal.open
@@ -323,6 +328,13 @@ function load(s,refresh=false){
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
  if(preview&&!paid.length&&!changed&&s.role==='child'&&before.rev!==s.rev&&modal.querySelector('.boutique'))pop('boutique',boutique(s.data,preview))
  if(showActivity)window.scrollTo(0,0)
+ if(!changed&&s.role==='child'&&!s.demo&&!s.subscribed&&s.rev!==before.rev&&!paid.length){
+  const change=changedAppointment(rewardTimes(before.data),s.data,s.now)
+  if(change){
+   const when=new Intl.DateTimeFormat(lang==='ar'?'ar-KW-u-nu-latn':'en-GB',{timeZone:f().config.zone,weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',hour12:true}).format(change.at)
+   flash((lang==='ar'?'🎁 تغيّر موعد مكافأتك! ':'🎁 New reward time · ')+when,true)
+  }
+ }
  if(incomingActivity&&!showActivity&&!paid.length){
   const notice=timeChangeNotice(before.data,incomingActivity,s.now)
   if(notice){
@@ -432,6 +444,8 @@ async function act(action,msg='saved',rid=crypto.randomUUID()){
    const result=await api(body)
    if(result.activityPush==='unsubscribed')msg='activityNoPush'
    if(result.activityPush==='failed')msg='activityPushFailed'
+   if(result.rewardPush==='unsubscribed')msg='rewardNoPush'
+   if(result.rewardPush==='failed')msg='rewardPushFailed'
   }catch(e){
    if(e.message!=='OFFLINE'||state.role!=='child'||!['help','break','choice','done','handoff','profile','feel'].includes(action.op))throw e
    if(['choice','done','handoff','feel'].includes(action.op))apply(f(),action,'child',state.session,now(),rid)
@@ -657,6 +671,18 @@ async function click(action,slotKey){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'rewardPreview':{
+  if(state.role!=='child')break
+  const reward=v==='order'?f().orders.find(o=>o.id===w)?.reward:c.rewards.find(r=>r.id===w)
+  if(!reward)throw Error('EXPIRED')
+  pop('goal',`<div class="reward-zoom">
+   <button class="replay-prize" type="button" data-do="repeatPrize" data-reward-name="${txt(reward)}">
+    ${art(rewardIcon(reward))}<span>${icon('sound',26)} ${txt(reward)}</span>
+   </button>
+   ${btn(page==='rewards'?'closeModal':'page:rewards',t('rewards'),'primary')}
+  </div>`)
+  break}
+ case 'repeatPrize':break
  case 'rewardPrep':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty)throw Error('flexDraft')
@@ -1412,8 +1438,8 @@ if('serviceWorker'in navigator){
  }
  sw.addEventListener('controllerchange',()=>{if(existing){updateReady=true;update()}})
  sw.addEventListener('message',e=>{
-  if(e.data==='openActivity'&&state?.role==='child'&&!state.demo&&!mode&&!busy&&!modal.open){
-   selectPage('home')
+  if(['openActivity','openRewards'].includes(e.data)&&state?.role==='child'&&!state.demo&&!mode&&!busy&&(!modal.open||modal.querySelector('.reward-zoom'))){
+   selectPage(e.data==='openRewards'?'rewards':'home')
    refresh()
   }else if(e.data==='sync')refresh()
  })

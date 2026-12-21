@@ -16,6 +16,7 @@ export const btn=(action,label,cls='',extra='')=>`<button type="button" class="$
 export const installButton=()=>btn('installApp',icon('install',20)+t('installApp'),'soft install-app')
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(k==='treasure')return '<img class="tile monkey-treasure" src="/monkey-treasure.png" alt="">'
  if(outfit(k))return '<span class="tile closet-art">'+patch(k)+'</span>'
  if(k==='ronaldo')return '<img class="tile reward-picture" src="/ronaldo.jpg" alt="Cristiano Ronaldo" title="Photo: Anna Nessi / soccer.ru, CC BY-SA 3.0">'
  if(k==='footballPS5')return '<span class="tile football-ps5" role="img" aria-label="'+t('footballPS5')+'"><img src="/ps5.png" alt=""><span></span></span>'
@@ -191,11 +192,11 @@ export function childPage(s,page,now){
  <aside><section class="side nextcard" data-say="${t('next')}. ${upcoming?title(upcoming):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
  <h3>${upcoming?title(upcoming):t(f.published?'endDay':'empty')}</h3>${upcoming?`<div class="time">${icon('clock',20)}<bdi>${clock(upcoming.start)}</bdi></div>`:''}</div>
  <div class="smallpic">${art(upcoming?.icon||'moon')}</div></section>
- <button type="button" class="side prize" data-do="page:rewards">${appointment?.match&&rewardAt!=null?eventBanner(prize,c.zone,now,prizeStatus):`<div><span class="tag">${icon('gift',20)}${t('goal')}</span>
+ <button type="button" class="side prize" data-do="page:rewards" ${prize?`data-reward-name="${txt(prize)}"`:''}>${appointment?.match&&rewardAt!=null?eventBanner(prize,c.zone,now,prizeStatus):`<div><span class="tag">${icon('gift',20)}${t('goal')}</span>
  <h3>${prize?txt(prize):t('noRewards')}</h3>
  ${rewardAt!=null?`<span class="home-countdown" role="timer">${icon('clock',16)}${ticker(rewardAt,now)}</span>`:''}
  ${!order&&prize?score(prize.cost,spendable(f,prize.id)):''}<span class="left">${prizeStatus}</span>
- </div><div class="smallpic">${art(rewardIcon(prize))}</div>`}</button></aside></div>
+ </div><div class="smallpic" ${prize?`data-do="rewardPreview:${order?'order':'shop'}:${esc(order?.id||prize.id)}" data-reward-name="${txt(prize)}"`:''}>${art(rewardIcon(prize))}</div>`}</button></aside></div>
  <div class="child-dock">${dailyBox(f,rows)}
  ${gifts?btn('showGifts',icon('gift')+t('boxGift'),'dock-btn'):''}
  ${btn('feel',(s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy'):icon('heart'))+t('feel'),'dock-btn')}
@@ -214,7 +215,7 @@ export function childPage(s,page,now){
    available?btn('request:'+r.id,requestLabel,'primary',`aria-label="${requestLabel} · ${txt(r)}"`):`<span>${stars(r.cost-funds,true)}</span>`
   const title=r.id==='car'&&(r.ar==='سباق السيارات'||r.icon==='racers')?btn('carInfo',txt(r)+icon('info',19),'car-info-btn','aria-haspopup="dialog"'):txt(r)
   return `<article class="reward${e?' timed-reward':''}${selected?' selected':''}" data-say="${txt(r)}. ${stars(r.cost)}. ${waiting?t('requested'):available?t('ready'):stars(r.cost-funds,true)}">
-   ${event}<div class="reward-main">${e?.match?'':`<div class="reward-art" aria-hidden="true">`}${!e?.match&&f.jar?.id===r.id?'<span class="vault">🏦</span>':''}${e?.match?'':art(rewardIcon(r))+'</div>'}
+   ${event}<div class="reward-main">${e?.match?'':`<button type="button" class="reward-art zoom-art" data-do="rewardPreview:shop:${esc(r.id)}" data-reward-name="${txt(r)}" aria-label="${txt(r)}">`}${!e?.match&&f.jar?.id===r.id?'<span class="vault">🏦</span>':''}${e?.match?'':art(rewardIcon(r))+'</button>'}
    <div class="reward-copy"><h3>${title}</h3><div class="reward-cost">${score(r.cost,funds)}<span>${stars(r.cost)}</span></div></div></div>
    <div class="reward-actions">${goal}${action}</div>
   </article>`
@@ -222,7 +223,7 @@ export function childPage(s,page,now){
  const rewards=()=>`<section class="panel reward-panel">
  <div class="reward-head"><h2>${t('rewards')}</h2>${btn('boutique',patch('kit-pitch')+t('boutique'),'kit-open',`aria-label="${t('boutique')}"`)}${jarAmount(f)?btn('journey','🏦 '+jarAmount(f)+' · '+t('saveJar'),'soft'):''}${activeOrders.some(o=>o.date)||dated.length?'':`<div>${icon('clock',17)}${slot(f,now)===date?t('today'):slot(f,now)} <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div>`}</div>
  <div class="reward-grid" data-pages>${activeOrders.map(o=>`<div class="child-order soft ${eventFor(o.reward)?'timed-order':''}" data-say="${txt(o.reward)}. ${orderState(o)}">
-   ${eventBanner(o.reward,c.zone,now)}<div class="reward-art">${eventFor(o.reward)?.match?'🎟️':art(rewardIcon(o.reward))}</div>
+   ${eventBanner(o.reward,c.zone,now)}<button type="button" class="reward-art zoom-art" data-do="rewardPreview:order:${esc(o.id)}" data-reward-name="${txt(o.reward)}" aria-label="${txt(o.reward)}">${art(rewardIcon(o.reward))}</button>
    <div><strong>${txt(o.reward)}</strong><span>${icon(o.state==='requested'?'clock':'check',18)}${orderState(o)}</span>
    ${o.date&&!eventFor(o.reward)?`<small>${when(o)} · <bdi>${clock(dayTiming(f,o.date).from)} – ${clock(dayTiming(f,o.date).to)}</bdi></small>`:''}
    <span class="order-cost">${star()}<bdi dir="ltr">${o.state==='requested'?'':'−'}${o.reward.cost}</bdi> ${t(o.state==='requested'?'rewardCost':'rewardSpent')}</span></div>

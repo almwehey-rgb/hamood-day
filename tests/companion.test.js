@@ -128,5 +128,25 @@ test('notify child subscriptions only after committing a new activity, never for
   assert.equal(failed.ok,true)
   targets=[]
   assert.equal((await run(action)).activityPush,'unsubscribed')
+  targets=[{sid,box}];status=201
+  const r=data.config.rewards[0]
+  const order={id:crypto.randomUUID(),date,state:'scheduled',reward:{...r,event:false}}
+  data.orders.push(order)
+  const edit={op:'orderTime',id:order.id,previousDate:date,version:data.version,
+   event:{date:'2099-12-21',minute:990,lead:15,match:false}}
+  trace.length=0
+  assert.equal((await run(edit)).rewardPush,'accepted')
+  assert.deepEqual(trace,['read','check','commit','targets','push'])
+  assert.equal(lookups.at(-1).kind,'rewardTime')
+  assert.equal(lookups.at(-1).session,'parent')
+  duplicate=true
+  assert.equal((await run(edit)).rewardPush,undefined)
+  duplicate=false
+  order.reward.event=edit.event
+  order.date=edit.previousDate=edit.event.date
+  assert.equal((await run({...edit,event:{...edit.event,lead:5}})).rewardPush,undefined)
+  assert.equal(trace.filter(x=>x==='push').length,1)
+  targets=[]
+  assert.equal((await run({...edit,event:{...edit.event,minute:1030}})).rewardPush,'unsubscribed')
  }finally{globalThis.fetch=savedFetch;Date.now=clock;process.env=env}
 })

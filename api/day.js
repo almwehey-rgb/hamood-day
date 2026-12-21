@@ -1,5 +1,5 @@
 import {shortcutKey} from '../lib/iphone.js'
-import {pushKeys,subscription,notify,pinDigest,alertFor,startsActivity} from '../lib/push.js'
+import {pushKeys,subscription,notify,pinDigest,alertFor,startsActivity,changedRewardTime} from '../lib/push.js'
 import {isPicture} from '../public/badges.js'
 import {drawSheet,artUsage} from '../lib/story-art.js'
 import {bookId,sheets} from '../public/story-art.js'
@@ -8,7 +8,7 @@ import {designReward} from '../lib/reward-design.js'
 import {handleNarration,speechKey} from '../lib/narration.js'
 import {decryptArt,sealPicture,openPicture} from '../lib/art.js'
 import {createHash,randomBytes} from 'node:crypto'
-import {apply,assert,prepare,family,childView,local} from '../public/model.js'
+import {apply,assert,prepare,family,childView,local,rewardTimes} from '../public/model.js'
 
 const hash=(v,encoding='hex')=>createHash('sha256').update(v).digest(encoding)
 const secret=()=>randomBytes(32).toString('hex')
@@ -57,7 +57,7 @@ export default async function handler(req,res){
   const rpc=(op,args={})=>post('/rest/v1/rpc/hamood_api',{p:{...args,token,op}},{'x-hamood-key':gateway})
   const voiceRpc=args=>post('/rest/v1/rpc/hamood_voice',{p:{...args,token}},{'x-hamood-key':gateway})
   const companion=args=>post('/rest/v1/rpc/hamood_companion',{p:{...args,token}},{'x-hamood-key':gateway})
-  const alert=(session,kind,ttl)=>notify(args=>companion({...args,session}),gateway,kind,ttl)
+  const alert=(session,kind,ttl,notice)=>notify(args=>companion({...args,session}),gateway,kind,ttl,notice)
   if(op==='health')return send(await rpc('ping'))
   if(op==='read'&&Number.isSafeInteger(b.knownRev)&&typeof b.session==='string'){
    const same=await post('/rest/v1/rpc/hamood_child_current',
@@ -298,8 +298,17 @@ export default async function handler(req,res){
     const key={rid,hash:hash(JSON.stringify(action))}
     if((await rpc('check',key)).duplicate)return send({ok:true,duplicate:true})
     if(action.op==='correction')assert(state.ledger.some(x=>x.source===action.id&&x.kind!=='correction'),'INVALID')
+    const watch=role==='adult'&&(['orderTime','rewardTime','publish'].includes(action.op)||action.op==='order'&&action.value==='delay')
+    const beforeTimes=watch?rewardTimes(data):null
     const entry=apply(data,{...action,queued:b.deferred===true},role,actor,now,rid,action.op==='surprise'?randomBytes(4).readUInt32BE():undefined)
     const result=await rpc('commit',{...key,entry,data,rev})
+    if(!result.duplicate&&beforeTimes){
+     const notice=changedRewardTime(beforeTimes,data,now)
+     if(notice){
+      const sent=await alert(state.session,'rewardTime',notice.ttl,notice)
+      return send({...result,rewardPush:sent?'accepted':sent===null?'unsubscribed':'failed'})
+     }
+    }
     if(!result.duplicate&&role==='adult'&&startsActivity(action)){
      const {current,minute}=prepare(data,now)
      // Don't queue a reminder past the end of a short task.
