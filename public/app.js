@@ -1212,7 +1212,7 @@ async function submit(el){
   el.elements.topic.disabled=el.elements.lesson.disabled=true
   el.querySelector('[type=submit]').disabled=true
   el.elements.grantOnly.disabled=true
-  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),grantOnly:!!d.grantOnly}).catch(()=>({reason:'storyUnknown'}))
+  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),grantOnly:!!d.grantOnly,editorial:el.dataset.editorial==='2'}).catch(()=>({reason:'storyUnknown'}))
   if(!el.isConnected)break
   if(!result.story){
    const reason=result.reason||'storyFailed'
@@ -1457,3 +1457,4 @@ if('serviceWorker'in navigator){
  }).catch(()=>{})
 }
 if(code){mode=get('verify')==='recover'?'reset':'login';render()}else await sync()
+
