@@ -301,13 +301,15 @@ storyTopic|شنو تبي موضوع القصة؟ (اختياري)|Story topic (o
 storyTopicExample|مثلاً، مباراة كورة بالفرصة|For example, a football match at recess
 storyLesson|شنو السلوك اللي تبيه؟|Pick a behaviour
 storyTopicInvalid|اكتب موضوع قصير بدون رابط أو بيانات شخصية.|Use a short topic without links or personal information.
-storyOpenAI|إنت تقرا وحمّود ينقّي ٣ مرات. نختار لك موضوع إذا تركته فاضي.|6 scenes with 3 decisions. Read together. Leave the topic blank for a surprise.
+storyOpenAI|كاتب ومحرّر مستقل يراجعون القصة قبل حفظها. حمّود ينقّي ٣ مرات. اترك الموضوع فاضي للمفاجأة.|A writer and separate editor prepare and review the story. Six scenes, three decisions.
 localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
-storyPrivacy|نرسل الموضوع والسلوك وتعليمات السلسلة لـOpenAI بعد التأكيد. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the topic, behaviour and series instructions on confirmation. Omit personal data. The latest 12 stories appear at bedtime.
-storyBilling|ما فيه حد يومي للقصص. كل طلب يستهلك من الرصيد. لا تولّد إذا فعّلت الدفع أو الشحن التلقائي أو شريت رصيد. نتوقف ١١ يناير ٢٠٢٧ لمراجعة المنحة.|No daily story cap. Requests use credits. Do not generate with paid billing, purchased credits or auto-recharge. Pauses on 11 Jan 2027 for grant review.
+storyPrivacy|نرسل الموضوع والسلوك وتعليمات السلسلة ومسودة القصة للمراجعة فقط. القصص السابقة تبقى داخل حساب الأسرة. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the topic, behaviour, series instructions and draft for review. Previous books stay within the family. Omit personal data. The latest 12 stories appear at bedtime.
+storyBilling|كل قصة تستخدم طلبين نصيين كحد أقصى: كتابة ومراجعة، حتى لو لم تُحفظ. الصور اختيارية. لا تولّد إذا فعّلت الدفع أو الشحن التلقائي أو شريت رصيد. نتوقف ١١ يناير ٢٠٢٧ لمراجعة المنحة.|Up to two text requests use credits, even if a story is not saved. Images are optional. Do not generate with paid billing, purchased credits or auto-recharge. Pauses on 11 Jan 2027 for grant review.
 storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
-storyGo|ولّد قصة واحدة|Generate one story
+storyEditorialConsent|تأكدت إن Personal فيه رصيد الاشتراك فقط، بدون دفع أو شحن تلقائي، وأوافق على طلبين نصيين كحد أقصى.|I verified Personal only has subscription credits, no paid billing or auto-recharge, and agree to up to two text requests.
+curatedStories|قصص جاهزة محررة · بدون رصيد|Edited stories · no credits
+storyGo|ولّد وراجع قصة واحدة|Write and review one story
 artInclude|غلاف وصورة لكل مشهد واختيار|Cover and artwork for all scenes and branches
 artPrivacy|نرسل نصوص القصة ورسمة مرجعية من المكتبة إلى OpenAI في ٦ طلبات صور إضافية من الرصيد. الصور خاصة بالأسرة. خلّ الصفحة مفتوحة لين تخلص.|Six extra image requests use credits and send the story and a sample library illustration to OpenAI. Artwork stays in your family. Keep this page open.
 artStart|ارسم الصور الناقصة|Draw remaining illustrations
@@ -316,7 +318,7 @@ artFailed|ما اكتملت الرسومات. القصة محفوظة وتقدر
 artProgress|قاعدين نرسم مغامرتك|Illustrating your adventure
 artDone|تم حفظ الغلاف وكل المشاهد|Cover and all scenes saved
 artStop|وقف بعد هالدفعة|Stop after this batch
-storyWait|قاعدين نكتب القصة، انتظر شوي…|Writing your story, please wait…
+storyWait|المؤلف يكتب والمحرّر يراجع… قد تستغرق دقيقة أو أكثر.|The writer and editor are working. This may take a minute or more…
 storyChanged|تغيّرت بيانات اليوم قبل التوليد. تقدر تحاول مرة ثانية.|Your day changed before generation. You can try again.
 storyDuplicate|هالطلب وصل من قبل. شيّك مكتبة القصص، ما أرسلناه مرّة ثانية.|This request was already received. Check the library. We did not send it again.
 storyRate|OpenAI طلب الانتظار شوي. جرّب بعدين، ما كرّرنا الطلب.|OpenAI is rate limiting requests. Try later. We did not retry.
@@ -324,6 +326,9 @@ storyAccess|توليد OpenAI غير متاح لهالحساب.|OpenAI generatio
 storyPaused|التوليد متوقف لحين التحقق من رصيد الاشتراك.|Generation paused until subscription credit is verified.
 storyFailed|ما وصلتنا قصة كاملة. ما كرّرنا الطلب تلقائيًا.|No complete story arrived. We did not retry.
 storyRefused|ما قدرنا نولّد قصة بهالموضوع. جرّب موضوع ثاني يناسب عمر حمّود.|Try a different topic suitable for Hamood’s age.
+storyUpdateRequired|حدّث الصفحة حتى توافق على الكتابة والمراجعة بطلبين. ما استخدمنا الرصيد.|Refresh to consent to the two-request workflow. No credits used.
+storyQuality|المحرّر ما اعتمد جودة القصة، لذلك ما انحفظت. ما أرسلنا طلبًا إضافيًا.|The editor did not approve the story. It was not saved; no extra request was sent.
+storyRepeat|القصة تشبه قصة موجودة في المكتبة، لذلك ما انحفظت. ما أرسلنا طلبًا إضافيًا.|Similar to a saved book. It was not saved and no extra request was sent.
 storyFormat|وصل رد، بس ما قدرنا نعرضه كمغامرة كاملة. ما انحفظت القصة وما كرّرنا الطلب.|The response was unsuitable for interactive reading. Nothing was saved or retried.
 storyUnknown|انقطع الاتصال. شيّك المكتبة بعد شوي قبل أي محاولة ثانية.|Connection interrupted. Check the library before trying again.
 storyUnsaved|القصة مفتوحة بس ما انحفظت بالمكتبة.|Story open but not saved to your library.
@@ -755,3 +760,4 @@ export function stars(n,left=false){
  const a=n===1?'نجمة':n===2?'نجمتان':n+(n>=3&&n<=10?' نجوم':' نجمة')
  return (left?'باقي لك ':'')+a
 }
+
