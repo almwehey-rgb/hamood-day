@@ -229,3 +229,19 @@ dialog:has(.sequence-form){padding:14px}
 .sequence-form .flex-save{padding:0}
 .sequence-form .flex-save button{min-height:42px}
 @media(max-width:344px){.seq-settings small{width:100%}}
+
+.sequence-store,.sequence-cards>div,.run-sequence{display:flex;align-items:center;gap:8px;min-width:0}
+.sequence-store input{flex:1;min-width:0;padding:8px 10px;font-size:16px}
+.sequence-store button{padding:8px 12px;min-height:44px}
+.saved-sequences{margin-top:12px;display:grid;gap:6px;font-size:14px;min-width:0}
+.sequence-cards{display:grid;gap:6px;max-height:212px;overflow:auto;scrollbar-width:thin}
+.sequence-cards>div{background:var(--soft);border-radius:16px;padding-inline-end:6px;gap:2px}
+.sequence-cards .round{flex:none;width:44px;min-height:44px;color:var(--green)}
+.sequence-cards .run-sequence{flex:1;text-align:start;justify-content:flex-start;background:transparent;color:inherit;padding:8px 10px;line-height:1.5;font-size:15px}
+.run-sequence span:first-child{background:var(--green);color:white;border-radius:50%;display:grid;place-items:center;width:30px;height:30px;flex:none;font-size:13px}
+.run-sequence span+span{min-width:0;flex:1;display:grid;gap:1px}
+.run-sequence small,.run-sequence b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.run-sequence small,.run-sequence bdi{font-size:12px;font-weight:500}
+.run-sequence bdi{color:var(--green)}
+.night .sequence-cards>div{background:#183a35}
+@media(max-width:480px){.sequence-form .sequence-list{max-height:max(155px,calc(90dvh - 414px))}}

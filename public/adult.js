@@ -1,6 +1,6 @@
 import {eventFields,prepCard} from './match.js'
 import {eventTime,eventFor} from './reward-event.js'
-import {sequenceLinks} from './sequence.js'
+import {sequenceLinks,savedSequences} from './sequence.js'
 import {coaching,trialShortcut} from './coach.js'
 import {habitReport,journeyPanel} from './journey.js'
 import {spendable,jarAmount,routineStatus} from './model.js'
@@ -216,7 +216,8 @@ export function adultPage(s,page,now){
     ${quick('deduct','−',t('deduct'))}
     ${s.demo?quick('page:extrasTitle',icon('mic'),t('extrasTitle')):quick('addTask',icon('mic'),t('quickVoice'))}
     </div>
-    ${f.published&&minute<times.bed?sequenceLinks(current,upcoming):''}
+    ${f.published?sequenceLinks(current,upcoming):''}
+    ${savedSequences(f,f.published&&minute<times.bed)}
    </section>
    <section class="panel parent-inbox ${count?'has-work':''}"><div class="row spaced"><h2>${t('requests')}</h2><bdi>${count}</bdi></div>
     ${alerts}${approvals}${greet}${rewardRequests}${wait}${replay?moviePanel(f,true):''}

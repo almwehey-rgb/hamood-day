@@ -16,7 +16,7 @@ import {missingSheets,sheets} from './story-art.js'
 import {bedtimeBooks,tonight} from './bedtime-books.js'
 import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {parentTime,openAdjust,timeChangeNotice} from './today.js'
-import {openSequence} from './sequence.js'
+import {openSequence,sequenceStart} from './sequence.js'
 import {openFlex,openNow} from './flex.js'
 import {calendarFile,eventForm,parseEvent,prepList,tickEvents} from './match.js'
 import {eventFor,isFinal} from './reward-event.js'
@@ -827,10 +827,20 @@ async function click(action,slotKey){
  case 'adjustTime':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   openAdjust(f(),now,pop,v,+w,state.me.clock24);break
- case 'sequence':case 'pausePlay':
+ case 'runSequence':
+  if(dirty)throw Error('flexDraft')
+  await act(sequenceStart(f(),now(),v),'nowSaved');break
+ case 'saveSequence':
+  await act(modal.querySelector('.sequence-form').presetAction(),'sequenceSaved');break
+ case 'removeSequence':{
+  const saved=f().sequencePresets.find(x=>x.id===v)
+  confirmBox('removeSequence',esc(saved.name),'confirmRemoveSequence:'+v+':'+f().version);break}
+ case 'confirmRemoveSequence':
+  await act({op:'removeSequence',id:v,version:+w});break
+ case 'sequence':case 'pausePlay':case 'editSequence':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty)throw Error('flexDraft')
-  openSequence(f(),now,pop,state.me.clock24,op==='pausePlay');break
+  openSequence(f(),now,pop,state.me.clock24,op==='pausePlay',v);break
  case 'nextNow':
   if(dirty)throw Error('flexDraft')
   await act({op,key:v,next:w,version:f().version},'nowSaved');break
@@ -1376,11 +1386,12 @@ function refresh(){
 // Full sync also handles scheduled greetings, last-seen updates and offline recovery.
 let ticks=0
 setInterval(()=>{
- ticks=(ticks+1)%6
+ ticks=(ticks+1)%12
  if(!ticks)return refresh()
- if(!canRefresh()||updating||offline||state?.role!=='child'||queued().length||live.ready())return
+ if(!canRefresh()||updating||offline||state?.role!=='child'||queued().length||(live.ready()&&ticks%6))return
+ // Probe each second without a socket, and periodically catch missed broadcasts.
  sync(true,true)
-},2000)
+},1000)
 modal.addEventListener('close',()=>{
  if(!modal.open&&modal.querySelector('[data-sample]')){modal.querySelector('[data-sample]').pause();hush()}
  if(state?.role==='child'&&!busy)refresh()
@@ -1404,8 +1415,16 @@ if('serviceWorker'in navigator){
   }else if(e.data==='sync')refresh()
  })
  sw.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
-  setInterval(()=>{if(!document.hidden)reg.update().catch(()=>{})},3600000)
-  setInterval(update,15000)
+  let lastCheck=Date.now()
+  const checkRelease=()=>{
+   if(document.hidden||navigator.onLine===false||Date.now()-lastCheck<60000)return
+   lastCheck=Date.now()
+   reg.update().catch(()=>{})
+  }
+  document.addEventListener('visibilitychange',checkRelease)
+  window.addEventListener('online',checkRelease)
+  setInterval(checkRelease,120000)
+  setInterval(update,2000)
  }).catch(()=>{})
 }
 if(code){mode=get('verify')==='recover'?'reset':'login';render()}else await sync()

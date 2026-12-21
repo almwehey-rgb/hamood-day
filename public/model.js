@@ -591,6 +591,25 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(f.sideStars)delete f.sideStars[a.id]
     f.version++
     break}
+   case 'saveSequence':{
+    same()
+    const presets=f.sequencePresets||[]
+    const id=a.id||request
+    assert(!a.id||presets.some(x=>x.id===a.id),'STALE_VERSION')
+    assert(valid(a.name,40))
+    const name=a.name.trim(),key=s=>s.normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase()
+    assert(!presets.some(x=>x.id!==id&&key(x.name)===key(name)),'sideDuplicate')
+    assert(a.id||presets.length<40,'sequenceFull')
+    const saved={id,name,items:sequenceItems(a.items)}
+    f.sequencePresets=a.id?presets.map(x=>x.id===id?saved:x):[saved,...presets]
+    f.version++
+    break}
+   case 'removeSequence':{
+    same()
+    assert(f.sequencePresets?.some(x=>x.id===a.id),'STALE_VERSION')
+    f.sequencePresets=f.sequencePresets.filter(x=>x.id!==a.id)
+    f.version++
+    break}
    case 'sequence':case 'nextNow':case 'adjustTime':case 'startNow':case 'flex':{
     same()
     const plan=a.op==='adjustTime'?adjustTimePlan(f,a,now):a.op==='nextNow'?advancePlan(f,a,now):a.op==='flex'?flexPlan(f,a,now):nowPlan(f,a,now,request)
@@ -797,28 +816,42 @@ export function flexPlan(f,a,now){
  return checkedFlex(f,date,rows,updated,trimPrevious?index-1:index,bed,fit||!!trimPrevious)
 }
 export const pauseablePlay=row=>!!row?.options?.length&&row.mode==='fixed'&&!row.goal&&row.state==='open'&&!row.request&&!row.started&&!row.elapsed
+// Store settings only. A new run gets fresh times, keys, choices and review state.
+function sequenceItems(items){
+ assert(Array.isArray(items)&&items.length>0&&items.length<=8)
+ let resume=false,total=0
+ return items.map((part,i)=>{
+  assert(part&&valid(part.label,60)&&icons.includes(part.icon)&&typeof part.play==='boolean'&&validPoints(part.points))
+  assert(Number.isInteger(part.length)&&part.length>0,'flexShort')
+  total+=part.length
+  assert(total<1440,'flexShort')
+  if(part.remaining){
+   assert(!resume&&part.play&&i>0,'flexLocked')
+   resume=true
+  }
+  return {label:part.label.trim(),icon:part.icon,play:part.play,length:part.length,points:part.points,...(part.remaining?{remaining:true}:{})}
+ })
+}
 function sequenceRows(f,a,rows,date,minute,current,request){
- assert(Array.isArray(a.items)&&a.items.length>0&&a.items.length<=8&&!a.key)
+ assert(!a.key)
+ const saved=a.presetId&&f.sequencePresets?.find(x=>x.id===a.presetId)
+ assert(!a.presetId||saved,'STALE_VERSION')
+ const items=sequenceItems(saved?saved.items:a.items)
  assert((current?.choice||'')===a.choice,'STALE_VERSION')
  const play=current?.options.length?current:rows.find(x=>x.id==='play'&&x.options.length)||f.config.school.find(x=>x.id==='play'&&x.options.length)
  const options=play?gameOptions(play):gameKeys
- let cursor=minute,resumed=false
- return a.items.map((part,i)=>{
-  assert(part&&valid(part.label,60)&&icons.includes(part.icon)&&typeof part.play==='boolean')
-  if(part.remaining){
-   assert(!resumed&&part.play&&pauseablePlay(current)&&i>0,'flexLocked')
-   resumed=true
-  }
-  const length=part.remaining?current.end-minute:part.length
-  assert(Number.isInteger(length)&&length>0&&length<1440,'flexShort')
+ let cursor=minute
+ return items.map((part,i)=>{
+  const resume=part.remaining&&pauseablePlay(current)
+  assert(!part.remaining||resume||saved,'flexLocked')
+  const length=resume?current.end-minute:part.length
   // Each multi-star review needs its own UUID in the existing ledger format.
   const id='once-'+(i===0?request:request==='preview'?'preview-'+i:crypto.randomUUID())
   const row=occurrence(item(id,cursor,cursor+length,part.play?'ball':part.icon,part.label.trim(),part.label.trim(),
    {options:part.play?[...options]:[],gameSet:true}),f.config,date)
-  assert(validPoints(part.points))
   const points=part.points==='auto'?sideEstimate(row.ar,length):part.points
   if(points)row.goal={id,ar:row.ar,en:row.en,points}
-  if(part.remaining&&current.choice)row.resumeGame=current.choice
+  if(resume&&current.choice)row.resumeGame=current.choice
   row.instant=true;row.sequence=request
   cursor=row.end
   return row

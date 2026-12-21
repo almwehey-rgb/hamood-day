@@ -42,6 +42,11 @@ timeMinute|دقيقة|min
 timeMinutesFew|دقايق|min
 timeTwo|دقيقتين|2 min
 timeOne|دقيقة|1 min
+saveSequence|حفظ الترتيب|Save sequence
+removeSequence|حذف الترتيب|Delete sequence
+savedSequences|ترتيباتي المحفوظة|Saved sequences
+sequenceFull|عندك ٤٠ ترتيب محفوظ. احذف واحد عشان تحفظ غيره.|You have 40 saved sequences. Remove one to save another.
+sequenceSaved|انحفظ الترتيب. شغّله من ملخّص اليوم متى ما تبي.|Saved. Start it from the dashboard anytime.
 sequence|رتّب أنشطة ورا بعض|Plan activities in a row
 pausePlay|وقّف اللعب مؤقتًا|Pause play
 nextNow|ابدأ التالي|Start next

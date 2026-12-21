@@ -93,3 +93,69 @@ test('typed activities respect limits, parent versions, game selections and bedt
  assert.throws(()=>run(action),/STALE_VERSION/)
  assert.throws(()=>run({...plan('تسبح'),version:-1}),/STALE_VERSION/)
 })
+
+test('saved sequences stay private, persist across days and start from the server copy',()=>{
+ const {f,run,today,plan}=setup()
+ const before=structuredClone(f.days)
+ const save={op:'saveSequence',name:'  بعد المدرسة ',version:f.version,items:plan('تسبح 10، لعب 15').items}
+ Object.assign(save.items[0],{points:3,choice:'ball',key:'old',state:'approved'})
+ assert.equal(startsActivity(save),false)
+ assert.throws(()=>run(save,'child'),/FORBIDDEN/)
+ run(save)
+ assert.deepEqual(f.days,before)
+ const [preset]=f.sequencePresets
+ assert.equal(preset.name,'بعد المدرسة')
+ assert.equal(preset.items[0].state,undefined)
+ assert.equal(childView(f,now).sequencePresets,undefined)
+ assert.throws(()=>run(save),/STALE_VERSION/)
+ assert.throws(()=>run({...save,version:f.version}),/sideDuplicate/)
+ save.items[0].points=5
+ const start={...plan('أكل',1440),presetId:preset.id}
+ const tomorrow=now+86400000
+ assert.equal(startsActivity(start),true)
+ run(start,'adult',tomorrow)
+ assert.throws(()=>run(start,'adult',tomorrow),/STALE_VERSION/)
+ assert.equal(today(1440).current.goal.points,3)
+ assert.equal(today(1440).current.ar,'تسبح')
+ assert.equal(today(1450).current.ar,'لعب')
+ assert.equal(f.balance,3)
+})
+test('edits and deletion never alter a running schedule',()=>{
+ const {f,run,today,plan}=setup()
+ const save={op:'saveSequence',name:'نشاطين',version:f.version,items:plan('أكل 20، لعب 15').items}
+ run(save)
+ const id=f.sequencePresets[0].id
+ run({...plan(''),presetId:id})
+ const old=structuredClone(today().rows)
+ run({...save,id,version:f.version,items:plan('لعب 10').items,name:'تمرين'})
+ assert.equal(f.sequencePresets.length,1)
+ assert.equal(f.sequencePresets[0].name,'تمرين')
+ const del={op:'removeSequence',id,version:f.version}
+ assert.throws(()=>run(del,'child'),/FORBIDDEN/)
+ run(del)
+ assert.deepEqual(f.sequencePresets,[])
+ assert.throws(()=>run({...plan(''),presetId:id}),/STALE_VERSION/)
+ assert.deepEqual(today().rows,old)
+})
+test('flexible saved play uses the actual time left or the saved fallback',()=>{
+ for(const playing of [true,false]){
+  const {f,run,today,plan}=setup()
+  const items=plan('أكل 10، لعب 15').items
+  items[1].remaining=true
+  run({op:'saveSequence',name:'الرجعة',version:f.version,items})
+  if(playing)run({op:'choice',key:today().current.key,value:'ball'},'child')
+  else run(plan('تسبح 10'))
+  run({...plan(''),presetId:f.sequencePresets[0].id})
+  const game=today(10).current
+  assert.equal(game.end-game.start,playing?40:15)
+  assert.equal(game.choice,playing?'ball':undefined)
+ }
+})
+test('invalid sequences cannot be saved or scheduled',()=>{
+ const {f,run,plan}=setup()
+ const item=plan('لعب').items[0]
+ for(const items of [[],Array(9).fill(item),[{...item,points:6}],[{...item,remaining:true}],[{...item,length:-1}],[{...item,icon:'bad'}]]){
+  assert.throws(()=>run({op:'saveSequence',name:'جدول',items,version:f.version}))
+ }
+ assert.equal(f.sequencePresets?.length||0,0)
+})
