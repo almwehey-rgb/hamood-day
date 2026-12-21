@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {generateStory,grantEnd,parseStory} from '../lib/bedtime-story.js'
+import {generateStory,grantEnd,parseStory,qualityScore,repeatedStory} from '../lib/bedtime-story.js'
 import {childView,family} from '../public/model.js'
 
 const now=Date.parse('2026-12-16T09:00:00Z')
@@ -19,7 +19,7 @@ const route=tag=>({
  question:'شنو اللي ساعد رفيجك؟'
 })
 const book={premise:'تحدّي كورة بين الربع',title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة، وحطوا ورقة النتيجة يمّ المرمى.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',c:'نرفعها شوي',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
-const editor={logic:9,choices:9,engagement:9,language:9,value:9,verifiedPaths:12}
+const editor={logic:9,choices:9,engagement:9,age:9,language:9,originality:9,value:9,verifiedPaths:12}
 const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({editor,...b})}]}]})
 function withCatalog(generate,models=['gpt-5.4-mini']){
  return async (url,init)=>url==='https://api.openai.com/v1/models'
@@ -28,7 +28,7 @@ function withCatalog(generate,models=['gpt-5.4-mini']){
 function setup(){
  const state={data:family('Private','KidName'),owner:true,role:'adult',rev:8,session:'test'}
  state.data.published=true
- const body={rid:crypto.randomUUID(),session:'test',grantOnly:true,value:1,extra:'Private note'}
+ const body={rid:crypto.randomUUID(),session:'test',grantOnly:true,editorial:true,value:1,extra:'Private note'}
  const calls=[],requests=[]
  const rpc=async(op,args)=>{
   calls.push(op)
@@ -58,7 +58,7 @@ test('no external calls from children, nonowners, demo, expired grants, unconfir
   assert.deepEqual(a.calls,[]);assert.deepEqual(a.requests,[])
  }
 })
-test('one fixed-value call saves to the parents only and tolerates simultaneous edits',async()=>{
+test('two distinct requests save only the reviewed version and tolerate simultaneous edits',async()=>{
  const a=setup()
  const rpc=a.rpc
  let retry=true
@@ -74,8 +74,14 @@ test('one fixed-value call saves to the parents only and tolerates simultaneous 
  a.state.data.aiBooks=Array.from({length:12},(_,n)=>({id:String(n)}))
  const out=await generateStory(a)
  assert.ok(out.saved)
- assert.equal(a.requests.length,1)
- const [{url,data}]=a.requests
+ assert.equal(a.requests.length,2)
+ const [{url,data},review]=a.requests
+ assert.equal(data.text.format.name,'bedtime_draft')
+ assert.equal(review.data.text.format.name,'bedtime_story')
+ assert.notEqual(data.instructions,review.data.instructions)
+ assert.deepEqual(JSON.parse(review.data.input).مسودة,book)
+ assert.equal(review.data.store,false)
+ assert.doesNotMatch(JSON.stringify(review.data),/Private|KidName/)
  assert.equal(data.store,false)
  assert.equal(data.model,'gpt-5.4-mini')
  assert.equal(data.reasoning,undefined)
@@ -88,7 +94,7 @@ test('one fixed-value call saves to the parents only and tolerates simultaneous 
  assert.equal(child.aiBooks,undefined)
  assert.equal(child.storyQuota,undefined)
  assert.equal((await generateStory({...a,now:now+60000})).reason,'storyDuplicate')
- assert.equal(a.requests.length,1)
+ assert.equal(a.requests.length,2)
 })
 test('no regeneration for duplicate claims, failed balance or uncertain delivery',async()=>{
  const a=setup()
@@ -158,7 +164,7 @@ test('check project model access before reserving or sending any story',async()=
  assert.equal(a.requests.length,0)
  const available=withCatalog(a.request,['gpt-4.1-mini'])
  assert.equal((await generateStory({...a,request:available})).saved,true)
- assert.equal(a.requests.length,1)
+ assert.equal(a.requests.length,2)
  assert.equal(a.requests[0].data.model,'gpt-4.1-mini')
 })
 
@@ -173,7 +179,7 @@ test('dialogue questions, quoted reflection and dialect spelling do not discard 
  let sent=0
  const request=withCatalog(async()=>{sent++;return Response.json(complete(draft))})
  const result=await generateStory({...a,request})
- assert.equal(sent,1)
+ assert.equal(sent,2)
  assert.equal(result.saved,true)
  const {plan}=a.state.data.aiBooks[0].story[2]
  assert.equal(plan.left.question,book.left.question)
@@ -216,10 +222,12 @@ test('new requests ignore old daily caps and cooldowns, even after failures',asy
  assert.equal((await generateStory({...a,request:failed})).reason,'storyFormat')
  for(let i=0;i<8;i++){
   a.body.rid=crypto.randomUUID()
-  assert.equal((await generateStory(a)).saved,true)
+  const variant={...book,title:'حمود والمغامرة '+i}
+  const request=withCatalog(async(url,init)=>{a.requests.push({url,data:JSON.parse(init.body)});return Response.json(complete(variant))})
+  assert.equal((await generateStory({...a,request})).saved,true)
   assert.equal((await generateStory(a)).reason,'storyDuplicate')
  }
- assert.equal(a.requests.length,8)
+ assert.equal(a.requests.length,16)
  assert.equal(a.state.data.aiBooks.length,8)
  assert.deepEqual(Object.keys(a.state.data.storyQuota).sort(),['rid','scene'])
 })
@@ -238,7 +246,7 @@ test('credit exhaustion stops further requests, unlike ordinary provider throttl
   a.body.rid=crypto.randomUUID()
   const next=await generateStory(a)
   assert.equal(paused?next.reason:next.saved,paused?'storyPaused':true)
-  assert.equal(a.requests.length,paused?0:1)
+  assert.equal(a.requests.length,paused?0:2)
  }
 })
 
@@ -284,4 +292,102 @@ test('a coherent story need not list all five friends by name',()=>{
  const lean=structuredClone(book)
  lean.start='حمّود كان يلعب ويا سالم سعد في الحوش، وطيّر الهوا ورقة النتيجة قبل المباراة الأخيرة.'
  assert.ok(parseStory(complete(lean)))
+})
+
+
+test('older clients that did not consent to a second request are blocked before any calls',async()=>{
+ const a=setup();delete a.body.editorial
+ assert.equal((await generateStory(a)).reason,'storyUpdateRequired')
+ assert.equal(a.requests.length,0)
+ assert.equal(a.calls.length,0)
+})
+test('review failure never saves the draft or sends a third request',async()=>{
+ for(const edit of [
+  ()=>Response.json({error:{code:'insufficient_quota'}},{status:429}),
+  ()=>Response.json(complete({...book,editor:{...editor,logic:7}})),
+  ()=>Response.json(complete({...book,left:null})),
+  ()=>{throw Error('timeout')}
+ ]){
+  const a=setup();let sent=0
+  const saved=[{id:'prior'}];a.state.data.aiBooks=saved
+  const request=withCatalog(async()=>++sent===1?Response.json(complete(book)):edit())
+  const out=await generateStory({...a,request})
+  assert.ok(out.reason)
+  assert.equal(sent,2)
+  assert.deepEqual(a.state.data.aiBooks,saved)
+ }
+})
+test('editor gets clean draft and can replace a weak author result before saving',async()=>{
+ const a=setup();let sent=0
+ const weak={...book,start:'حمّود بدأ اللعبة.'}
+ const improved={...book,title:'حمود والمباراة الثانية'}
+ const request=withCatalog(async(url,init)=>{
+  sent++;const payload=JSON.parse(init.body)
+  if(sent===1)return Response.json(complete({...weak,editor:{...editor,logic:1}}))
+  assert.equal(JSON.parse(payload.input).مسودة.start,weak.start)
+  assert.equal(JSON.parse(payload.input).مسودة.editor,undefined)
+  return Response.json(complete(improved))
+ })
+ const out=await generateStory({...a,request})
+ assert.equal(out.saved,true)
+ assert.equal(out.story[1],improved.title)
+ assert.equal(sent,2)
+})
+test('weighted editorial threshold and local recent-story memory',async()=>{
+ assert.equal(qualityScore(editor),90)
+ assert.equal(qualityScore({...editor,logic:10}),92.5)
+ const story=['📚',book.title,{kind:seriesId,plan:book}]
+ assert.equal(repeatedStory(story,[{story}]),true)
+ assert.equal(repeatedStory(story,[{story:['📚','حمود والسلحفاة']}]),false)
+ const a=setup()
+ a.state.data.aiBooks=[{id:'prior',story}]
+ assert.equal((await generateStory(a)).reason,'storyRepeat')
+ assert.equal(a.state.data.aiBooks.length,1)
+ assert.equal(a.requests.length,2)
+ assert.doesNotMatch(JSON.stringify(a.requests[0].data.input),/حمّود وربعه/)
+})
+test('if account scope changes or grant pauses after draft, skip the editor',async()=>{
+ for(const patch of [{session:'other'},{paused:true}]){
+  const a=setup();let sent=0
+  const request=withCatalog(async()=>{
+   sent++
+   if(patch.session)a.state.session=patch.session
+   if(patch.paused)a.state.data.storyQuota.paused=true
+   return Response.json(complete(book))
+  })
+  assert.ok((await generateStory({...a,request})).reason)
+  assert.equal(sent,1)
+  assert.equal(a.state.data.aiBooks?.length||0,0)
+ }
+})
+
+test('the two free edited books have eight complete six-scene reading paths each',async()=>{
+ const {adventures}=await import('../public/salem.js')
+ const {bedtimeBooks}=await import('../public/bedtime-books.js')
+ for(const id of ['turtle-tota','grandpa-sail']){
+  const book=adventures.find(b=>b.id===id)
+  assert.ok(book?.textOnly)
+  assert.ok(bedtimeBooks({aiBooks:[]}).some(b=>b.id===id))
+  const paths=[]
+  function walk(key,history,choices){
+   assert.ok(!history.includes(key),'cycle in a reading path')
+   const scene=book.scenes[key]
+   assert.ok(scene?.title&&scene.text?.trim(),'missing scene')
+   const next=[...history,key]
+   if(scene.choices){
+    assert.ok(scene.ask)
+    assert.equal(scene.choices.length,2)
+    assert.notEqual(scene.choices[0][0],scene.choices[1][0])
+    for(const [,target] of scene.choices)walk(target,next,choices+1)
+   }else if(scene.next)walk(scene.next,next,choices)
+   else{
+    assert.ok(scene.ask)
+    assert.equal(next.length,book.length)
+    assert.equal(choices,3)
+    paths.push(next)
+   }
+  }
+  walk('start',[],0)
+  assert.equal(paths.length,8)
+ }
 })
