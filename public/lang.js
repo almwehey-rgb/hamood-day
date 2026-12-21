@@ -486,7 +486,16 @@ tomorrow|باجر|Tomorrow
 remaining|باقي|Left
 ready|تقدر تختارها الحين!|Ready to choose!
 ask|أختار هذي|I choose this
-target|أبي هذي|Set as goal
+target|أحطها هدفي|Set as goal
+finishedTask|تمّت|Done
+awaitParent|بانتظار الأهل|Waiting for a parent
+tryTogether|نجرب سوا|Try together
+elapsedSlot|انتهى وقتها|Time passed
+journey|رحلتي|My journey
+saveJar|حصّالة النجوم|Star jar
+jarEdit|حصّالة النجوم|Star jar
+challenge|تحدّي الأسبوع|Weekly challenge
+JAR_RESERVED|هالنجوم محجوزة بالحصّالة، عدّل الحجز أول|Adjust the star jar first
 myGoal|هدفي|My goal
 requestPrize|أطلبها|Request
 carTitle|سباق السيارات|Toy car race
@@ -535,6 +544,9 @@ name|اسم العرض|Display name
 family|اسم الأسرة|Family name
 child|اسم الطفل|Child’s name
 zone|المنطقة الزمنية|Time zone
+quickVoice|مهمة صوتية|Voice task
+caughtUp|كل الطلبات تمت متابعتها|All caught up
+toDeliver|مكافآت بانتظار التسليم|Rewards to deliver
 dashboard|ملخص اليوم|Overview
 schedule|الجدول|Schedule
 order|مكافأة|Reward

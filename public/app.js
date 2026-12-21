@@ -15,8 +15,10 @@ import {bedtimeRow} from './stories.js'
 import {missingSheets,sheets} from './story-art.js'
 import {bedtimeBooks,tonight} from './bedtime-books.js'
 import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
-import {openAdjust,timeChangeNotice} from './today.js'
+import {parentTime,openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
+import {jarEditor,journeyPanel} from './journey.js'
+import {spendable} from './model.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
 import {deviceVoice,kuwaitiTap,moodSpeech,spokenText} from './speech.js'
 import {narration,playNarration,stopNarration,useFamilyVoices} from './narrator.js'
@@ -202,6 +204,7 @@ function render(values){
  const child=state.role==='child'
  document.documentElement.classList.toggle('personal',!!state.hasArt&&!state.demo&&!offline)
  if(state.hasPhoto&&!state.demo&&!offline)document.documentElement.style.setProperty('--profile-photo','url("/api/day?image=photo&rev='+state.rev+'")')
+ const openFolds=[...app.querySelectorAll('details[data-fold][open]')].map(d=>d.dataset.fold)
  app.innerHTML=(offline?`<div class="offline">${t('offline')} ${btn('reload',t('reload'))}</div>`:'')+
  (child?childPage(state,page,now()):adultPage(state,page,now()))+
  (state.demo?`<footer>${t('demo')}<span>·</span>${btn(child?'demoParent':'demo',t(child?'demoParent':'preview'))}<span>·</span>${btn('auth:login',t('login'))}</footer>`:'')
@@ -215,6 +218,7 @@ function render(values){
    else app.insertAdjacentHTML('beforeend',`<div class="offline">${t('queued')}</div>`)
   }
  }
+ for(const el of app.querySelectorAll('details[data-fold]'))if(openFolds.includes(el.dataset.fold))el.open=true
  fitChild(app)
  oldMinute=today().minute
  voiceStatus()
@@ -508,7 +512,7 @@ function watchMovie(confirmed){
  if(!movieEnabled||!m||state.role!=='child'||m.views>=2)throw Error('EXPIRED')
  if(!navigator.onLine||offline)throw Error('OFFLINE')
  if(m.views===1&&m.replayApproved!==true)throw Error('movieWaiting')
- if(m.views===1&&f().balance<2)throw Error('INSUFFICIENT_STARS')
+ if(m.views===1&&spendable(f())<2)throw Error('INSUFFICIENT_STARS')
  if(m.views===1&&!confirmed){
   pop('movieConfirm',`<p>${esc(m.name)}</p><p>${t('movieCost')}</p>`+btn('movieReplay',star()+star()+t('movieAgain'),'primary')+btn('closeModal',t('cancel'),'soft'))
   return
@@ -615,6 +619,30 @@ async function click(action,slotKey){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'journey':pop('journey',journeyPanel(f(),date,today().minute));break
+ case 'jarEdit':{
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  if(dirty){flash(t('flexDraft'));break}
+  pop(op,jarEditor(f()))
+  const form=modal.querySelector('[data-form="saveJar"]')
+  if(form){
+   const {amount,id}=form.elements,limit=+amount.max
+   form.onchange=()=>{
+    amount.max=Math.min(limit,+id.selectedOptions[0].dataset.cost)
+    if(+amount.value>+amount.max)amount.value=amount.max
+   }
+   form.onchange()
+  }
+  break}
+ case 'jarRelease':{
+  const {prev,balance}=modal.querySelector('[data-do="jarRelease"]').dataset
+  await act({op:'saveJar',previous:prev,balance:+balance,amount:0})
+  break}
+ case 'challenge':{
+  const el=app.querySelector('[data-do="challenge:'+v+'"]')
+  if(v==='stop'&&!confirm(lang==='ar'?'تنهي تحدّي الأسبوع؟':'End the weekly challenge?'))break
+  await act({op,value:v,previous:el.dataset.prev,date:el.dataset.day})
+  break}
  case 'saveStart':{
   const el=modal.querySelector('.now-form')
   if(el.reportValidity())await act({...el.nowAction(),...el.sideAction(),startNow:true},'sideStarted')
@@ -632,8 +660,9 @@ async function click(action,slotKey){
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty){flash(t('flexDraft'));break}
   const deduct=op==='deduct',balance=f().balance
+  if(deduct&&balance&&!spendable(f()))throw Error('JAR_RESERVED')
   if(deduct&&!balance)throw Error('INSUFFICIENT_STARS')
-  pop(op,form(deduct?'deduct':'bonus',`<div class="bonus-stars">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="amount" value="${n}" ${n===1?'checked':''} ${deduct&&n>balance?'disabled':''}>${star()}${n}</label>`).join('')}</div>
+  pop(op,form(deduct?'deduct':'bonus',`<div class="bonus-stars">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="amount" value="${n}" ${n===1?'checked':''} ${deduct&&n>spendable(f())?'disabled':''}>${star()}${n}</label>`).join('')}</div>
    <label>${t(deduct?'deductReason':'bonusReason')}<input name="reason" maxlength="120" dir="auto" ${deduct?'required':'placeholder="'+t('bonusExample')+'"'}></label>
    <small>${t(deduct?'deductHint':'bonusHint')}</small><strong role="status"></strong>`,'confirm'))
   const el=modal.querySelector('form')
@@ -1020,6 +1049,8 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'saveJar':await act({op,previous:el.dataset.prev,balance:+el.dataset.balance,id:d.id,cost:+el.elements.id.selectedOptions[0].dataset.cost,amount:+d.amount});break
+ case 'challenge':await act({op,previous:el.dataset.prev,date:el.dataset.day,value:'start',partner:d.partner,habit:d.habit});break
  case 'createStory':{
   const status=el.querySelector('[role=status]'),id=el.dataset.rid
   if(/[<>@]|https?:|www\.|[0-9٠-٩]{6}/iu.test(d.topic)){status.textContent=t('storyTopicInvalid');el.elements.topic.focus();break}
@@ -1170,7 +1201,11 @@ app.addEventListener('change',e=>{if(e.target.name==='zone'&&document.querySelec
 setInterval(()=>{
  if(!state?.data||mode||busy)return
  if(state.role!=='child'){
-  if(today().minute!==oldMinute){appearance();oldMinute=today().minute}
+  const {minute}=today()
+  if(page==='dashboard'&&minute!==oldMinute&&!dirty&&!modal.open){render();return}
+  if(minute!==oldMinute){appearance();if(page!=='dashboard')oldMinute=minute}
+  const counter=app.querySelector('[data-parent-timer]')
+  if(counter)counter.textContent=parentTime(+counter.dataset.parentTimer,minute,now())
   return
  }
  const {current,minute,rows}=today()

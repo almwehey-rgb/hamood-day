@@ -223,12 +223,52 @@ function awardBadge(f,rows,date,seed){
  book.counts[pick]++
  f.profile.medals={counts:book.counts,through:date,last:pick}
 }
-export function weekProgress(f,date){
+export function weekProgress(f,date,minute=1440){
  return Array.from({length:7},(_,i)=>{
   const day=plus(date,i-6),rows=f.days[day]||[]
-  const tasks=opportunities(rows).filter(x=>x.goal)
-  return {day,total:tasks.length,approved:achievements(rows),pending:tasks.filter(x=>x.state==='pending').length}
+  const tasks=opportunities(rows).filter(x=>x.goal&&(day!==date||x.start<=minute))
+  return {day,total:tasks.length,approved:achievements(tasks),pending:tasks.filter(x=>x.state==='pending').length}
  })
+}
+export function routineStatus(x,minute){
+ const tasks=x.steps||[x]
+ if(tasks.every(t=>t.state==='approved'||(!t.goal&&t.state==='done')))return 'finishedTask'
+ if(tasks.some(t=>t.state==='pending'))return 'awaitParent'
+ if(tasks.some(t=>t.state==='needs_help'))return 'tryTogether'
+ if(minute>=x.end)return 'elapsedSlot'
+ return x.start<=minute?'home':''
+}
+export function jarAmount(f){
+ const reward=f.jar&&f.config.rewards.find(r=>r.active&&r.id===f.jar.id)
+ return reward?Math.min(f.jar.amount,reward.cost,f.balance):0
+}
+export const spendable=(f,id)=>f.balance-(id&&id===f.jar?.id?0:jarAmount(f))
+export const jarLimit=f=>Math.max(0,f.balance-(f.movie?.replayApproved?2:0))
+const guestWin=(f,d)=>guestReport(f,d)?.state==='approved'
+const totalWins=f=>f.wins??(achievements(Object.values(f.days).flat())+f.help.filter(h=>h.type==='guest'&&h.state==='approved').length)
+export function journey(f,date,minute){
+ if(f.journey)return f.journey
+ const days=weekProgress(f,date,minute)
+ for(const d of days){
+  const greeting=guestReport(f,d.day)
+  if(greeting?.state==='approved')d.approved++
+  if(greeting?.state==='pending')d.pending++
+ }
+ const memories=[]
+ for(const d of Object.keys(f.days).concat(f.help.filter(h=>h.type==='guest').map(h=>h.date)).filter((d,i,a)=>d<=date&&a.indexOf(d)===i).sort().reverse()){
+  const goals=opportunities(f.days[d]||[]).filter(x=>x.goal&&x.state==='approved').map(x=>x.goal)
+  if(guestWin(f,d))goals.push(guestTask)
+  if(goals.length)memories.push({day:d,goals:goals.map(({ar,en})=>({ar,en}))})
+  if(memories.length===14)break
+ }
+ const q=f.challenge
+ let challenge
+ if(q&&q.start>=plus(date,-90)){
+  const end=plus(q.start,6)
+  const child=Array.from({length:7},(_,i)=>plus(q.start,i)).filter(d=>d<=date&&(achievements(f.days[d]||[])||guestWin(f,d))).length
+  challenge={end,partner:q.partner,habit:q.habit,adult:q.marks.length,marked:q.marks.includes(date),child,over:date>end}
+ }
+ return {days,memories,challenge,wins:totalWins(f)}
 }
 export function slot(f,now,delay=0){
  const c=f.config,{date,minute}=local(now,c.zone)
@@ -246,8 +286,10 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  const {date,minute,current,rows}=prepare(f,now),c=f.config
  const adult=role==='adult',child=role==='child'
  let entry=null
- const money=(type,amount,source,reason='')=>{
+ const money=(type,amount,source,reason='',rewardId)=>{
   assert(adult,'FORBIDDEN');assert(f.balance+amount>=0,'INSUFFICIENT_STARS')
+  if(amount<0)assert(spendable(f,rewardId)+amount>=0,'JAR_RESERVED')
+  if(type==='earn')f.wins=totalWins(f)+1
   f.balance+=amount;entry={type,amount,source,actor,at:now,reason}
  }
  const reason=()=>{assert(valid(a.reason,180),'REASON');return a.reason.trim()}
@@ -312,7 +354,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
    case 'movieRequest':{
     assert(f.movie?.views===1&&a.revision===f.movie.revision,'EXPIRED')
     assert(!f.movie.replayApproved&&!movieRequest(f),'PENDING')
-    assert(f.balance>=2,'INSUFFICIENT_STARS')
+    assert(spendable(f)>=2,'INSUFFICIENT_STARS')
     f.help.push({type:'movieRequest',revision:a.revision,request,at:now,state:'pending'})
     break}
    case 'guestDone':{
@@ -329,7 +371,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
    case 'feel':assert(moods.includes(a.value));f.feeling={value:a.value,until:now+86400000};break
    case 'request':{
     const reward=c.rewards.find(r=>r.active&&r.id===a.id)
-    assert(reward&&reward.cost===a.cost,'EXPIRED');assert(f.balance>=reward.cost,'INSUFFICIENT_STARS')
+    assert(reward&&reward.cost===a.cost,'EXPIRED');assert(spendable(f,reward.id)>=reward.cost,'INSUFFICIENT_STARS')
     assert(!f.orders.some(o=>o.state==='requested'&&o.reward.id===a.id),'PENDING')
     f.orders.push({id:request,reward:structuredClone(reward),state:'requested',at:now});break}
    default:throw Error('FORBIDDEN')
@@ -337,6 +379,29 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  }else{
   assert(adult,'FORBIDDEN')
   switch(a.op){
+   case 'saveJar':{
+    assert(a.previous===(f.jar?.revision||''),'STALE_VERSION')
+    assert(a.balance===f.balance,'BALANCE_CHANGED')
+    if(a.amount===0){delete f.jar;break}
+    const reward=c.rewards.find(r=>r.active&&r.id===a.id)
+    assert(reward&&a.cost===reward.cost,'EXPIRED')
+    assert(Number.isInteger(a.amount)&&a.amount>0&&a.amount<=reward.cost)
+    assert(a.amount<=jarLimit(f),'INSUFFICIENT_STARS')
+    f.jar={id:a.id,amount:a.amount,revision:request}
+    break}
+   case 'challenge':{
+    const q=f.challenge
+    assert(a.previous===(q?.revision||''),'STALE_VERSION')
+    assert(a.date===date,'EXPIRED')
+    if(a.value==='stop'){delete f.challenge;break}
+    if(a.value==='mark'){
+     assert(q&&date>=q.start&&date<=plus(q.start,6)&&!q.marks.includes(date),'EXPIRED')
+     q.marks.push(date);q.revision=request;break
+    }
+    assert(a.value==='start'&&(!q||date>plus(q.start,6)))
+    assert(['dad','mom'].includes(a.partner)&&['walk','book','tidy'].includes(a.habit))
+    f.challenge={start:date,partner:a.partner,habit:a.habit,revision:request,marks:[]}
+    break}
    case 'phoneControl':{
     // Optimistic versioning prevents an old screen from undoing the other parent's changes.
     const old=f.iphone
@@ -385,6 +450,11 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     }
     f.rewardMemory=rememberRewards(f.rewardMemory,a.config.rewards,f.config.rewards)
     f.config=a.config;f.published=true;f.version++
+    if(f.jar){
+     const amount=jarAmount(f)
+     if(!amount)delete f.jar
+     else if(amount!==f.jar.amount)f.jar={...f.jar,amount,revision:request}
+    }
     if(!a.config.rewards.some(r=>r.active&&r.id===f.profile.target))f.profile.target=a.config.rewards.find(r=>r.active)?.id||''
     prepare(f,now);break
    }
@@ -486,6 +556,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(f.movie?.views===1&&pending&&pending.request===a.request&&pending.state===a.state,'ALREADY_REVIEWED')
     assert(a.value==='approve'||a.value==='decline'&&pending.state==='pending')
     if(a.value==='approve'){
+     assert(spendable(f)>=2,'INSUFFICIENT_STARS')
      f.movie.replayApproved=true
      f.help.splice(f.help.indexOf(pending),1)
     }else{
@@ -553,7 +624,8 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(o&&['requested','scheduled'].includes(o.state)&&a.state===o.state,'ALREADY_REVIEWED')
     if(a.value==='approve'){
      assert(o.state==='requested'&&c.rewards.some(r=>r.active&&r.id===o.reward.id),'EXPIRED')
-     money('redeem',-o.reward.cost,o.id,o.reward.ar)
+     money('redeem',-o.reward.cost,o.id,o.reward.ar,o.reward.id)
+     if(o.reward.id===f.jar?.id)delete f.jar
      o.paidBalance=f.balance
      o.date=slot(f,now);o.state='scheduled';o.by=actor;o.approved=now
     }else if(a.value==='cancel'){
@@ -588,11 +660,11 @@ function forChild({by,request,reviewed,assisted,steps,...x}){
  return x
 }
 export function childView(f,now){
- const {date,rows,current}=prepare(f,now)
+ const {date,minute,rows,current}=prepare(f,now)
  // Only share the readable books during the actual bedtime preparation slot.
  const books=f.published&&bedtimeRow(current)?{bedtimeBooks:(f.aiBooks||[]).map(({id,story})=>({id,story}))}:{}
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {...books,child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved})=>({id,reward,state,date,paidBalance,approved}))}
+ return {...books,journey:journey(f,date,minute),jar:f.jar?{id:f.jar.id,amount:jarAmount(f)}:undefined,child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved})=>({id,reward,state,date,paidBalance,approved}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

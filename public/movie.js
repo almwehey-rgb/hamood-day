@@ -1,3 +1,4 @@
+import {spendable} from './model.js'
 import {movieRequest} from './model.js'
 import {t} from './lang.js'
 import {btn,esc,art} from './ui.js'
@@ -31,7 +32,7 @@ export function moviePanel(f,adult=false){
   ${review}<p>${t('movieHint')}</p>${!movieEnabled?`<p>${t('moviePending')}</p>`:''}
   <div class="row">${btn('movieEdit',t(m?'movieChange':'movieAdd'),'primary')}${m?btn('movieRemove',t('movieRemove'),'danger'):''}</div></section>`
  if(!m||!movieEnabled)return ''
- const done=m.views>=2,again=m.views===1,short=again&&f.balance<2
+ const done=m.views>=2,again=m.views===1,short=again&&spendable(f)<2
  const ask=again&&!m.replayApproved
  const message=done?'movieClosed':!again?'movieFirst':pending?'movieWaiting':declined?'movieDeclined':short?'movieNeed':ask?'movieAgain':'movieReady'
  const control=done?icon('check'):pending?icon('clock'):declined?icon('lock'):

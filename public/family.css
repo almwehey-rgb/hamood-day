@@ -1,0 +1,174 @@
+/* Family overview */
+:is(.parent-home,.parent-tabs){padding-block:12px 32px}
+:is(.parent-home,.parent-tabs) nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0 0 14px}
+:is(.parent-home,.parent-tabs) nav button{min-width:0;min-height:48px;padding:6px;font-size:15px;line-height:1.35;gap:6px}
+.parent-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.parent-main,.parent-side{display:grid;gap:14px;min-width:0}
+.parent-grid .panel{margin:0;min-width:0;padding:18px;border-radius:22px}
+.parent-grid h2{font-size:20px;margin:0}
+.parent-main>*{min-width:0}
+.parent-home .today-focus{padding:14px}
+.focus-profile{padding:0 2px 10px;flex-wrap:nowrap;gap:8px}
+.focus-profile .picture-button{width:auto;margin:0;padding:0;background:transparent;gap:9px;min-width:0;font-size:18px}
+.focus-profile .picture-button .player{width:46px;height:46px}
+.focus-profile .picture-button small{display:none}
+.focus-profile .picture-button bdi{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+.focus-profile .picture-button .ico{width:15px}
+.focus-date{font-size:14px;color:var(--muted)}
+.focus-balance{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;background:#fff1c8;color:#744205;border-radius:50px;white-space:nowrap}
+.focus-balance .star{width:24px;height:24px}
+.parent-home .current-time,.focus-free{margin:0;border:0;padding:16px;background:radial-gradient(ellipse at 10% -90%,#3c947a,transparent 75%),#105947;color:#fff;border-radius:18px}
+.parent-home .time-heading{gap:14px}
+.parent-home .time-heading>:first-child{width:62px;flex:none;font-size:38px;text-align:center}
+.parent-home .time-heading b{font-size:23px;line-height:1.4}
+.parent-home .current-time small{font-size:14px;color:#daefe9;margin:0}
+.parent-home .time-heading bdi{color:inherit;display:inline}
+.parent-home .time-heading .parent-timer{text-align:center;color:white;margin-inline-start:auto}
+.parent-home .parent-timer bdi{font-size:28px;line-height:1.3;font-variant-numeric:tabular-nums}
+.parent-home .current-time>small{margin:8px 0 5px;font-size:13px}
+.parent-home .time-buttons button{background:#ffffff20;color:white;border:1px solid #ffffff33;border-radius:12px;min-height:44px}
+.parent-home .time-buttons .more{background:#e0fae9;color:#0d5340}
+.focus-free,.focus-next,.parent-inbox small{display:flex;align-items:center;gap:8px}
+.focus-next{padding:10px 5px;font-size:15px}
+.focus-next bdi{margin-inline-start:auto}
+.focus-next small,.focus-next bdi,.parent-inbox small{color:var(--muted)}
+.quick-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+.quick-row button{flex-direction:column;line-height:1.05;gap:6px;font-size:23px;background:var(--mint);color:var(--green);border-radius:15px;min-height:72px;padding:7px 2px}
+.quick-row button span{font-size:14px;line-height:1.4}
+.quick-row button[data-do="giveStars"]{background:#fff2cc;color:#704201}
+.quick-row button[data-do="deduct"]{background:#ffede7;color:#9c3923}
+.quick-row button[data-do="addTask"]{background:#e5edff;color:#274576}
+.parent-inbox>.row>bdi{background:var(--mint);color:var(--green);border-radius:50px;padding:2px 12px}
+.parent-inbox.has-work>.row>bdi{background:#a73e1b;color:white}
+.parent-inbox.has-work{border-color:#efbc80}
+.parent-inbox>.row{margin-bottom:6px}
+.parent-inbox small{font-size:14px}
+.parent-inbox .line{padding-block:9px;gap:7px}
+.parent-inbox .line button{font-size:15px;padding-inline:10px}
+.parent-inbox .panel,.fold .panel{box-shadow:none;border:none;padding:12px 0}
+.parent-home .fold{padding:0 18px}
+.fold summary{padding:15px 0;font-size:17px;font-weight:600;cursor:pointer}
+.fold[open]{padding-bottom:14px}
+.parent-tools .row{gap:8px}
+.parent-tools .row button{flex:1 1 auto;margin:0}
+.parent-side .today-row{padding-block:9px}
+.parent-home .parent-foot{padding-top:8px}
+.parent-foot h2{font-size:18px}
+.parent-foot p{font-size:14px;margin-bottom:0}
+@media(max-width:900px){
+ :is(.parent-home,.parent-tabs) nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .parent-grid{grid-template-columns:100%}
+}
+@media(max-width:540px){
+ #app:has(.parent-home) .bar{min-height:54px;padding-block:5px}
+ #app:has(.parent-home) .bar .logo img{width:34px}
+ #app:has(.parent-home) .bar .tools{gap:6px}
+ #app:has(.parent-home) .bar button{padding:6px 8px;min-height:40px}
+ :is(.parent-home,.parent-tabs){width:94%;padding-top:8px}
+ :is(.parent-home,.parent-tabs) nav{margin-bottom:9px}
+ :is(.parent-home,.parent-tabs) nav button{font-size:13px;padding:4px 2px;min-height:42px;gap:3px;border-radius:12px}
+ :is(.parent-home,.parent-tabs) nav button .ico{display:none}
+ .parent-home .panel{padding:12px}
+ .parent-home .fold{padding-block:0}
+ .parent-home .today-focus{padding:10px}
+ .focus-profile{padding-bottom:7px}
+ .focus-profile .picture-button{font-size:16px;gap:5px;min-height:40px}
+ .focus-profile .picture-button .player{width:38px;height:38px}
+ .focus-profile .picture-button bdi{max-width:22vw}
+ .focus-date{font-size:11px}
+ .focus-balance{font-size:14px;padding:5px 7px;gap:4px}
+ .parent-home .current-time{padding:12px}
+ .parent-home .time-heading{gap:8px}
+ .parent-home .time-heading>:first-child{width:46px;font-size:30px}
+ .parent-home .time-heading b{font-size:19px}
+ .parent-home .current-time small{font-size:12px}
+ .parent-home .parent-timer bdi{font-size:22px}
+ .parent-home .time-buttons{gap:4px}
+ .parent-home .time-buttons button{font-size:15px}
+ .focus-next{padding:7px 4px;font-size:14px}
+ .quick-row{gap:5px}
+ .quick-row button{min-height:63px;font-size:21px}
+ .quick-row button span{font-size:12px}
+ .parent-grid,.parent-main,.parent-side{gap:10px}
+ .parent-grid h2{font-size:17px}
+}
+@media(max-width:365px){.focus-date{display:none}}
+
+.focus-art{display:grid;place-items:center;background:white;border-radius:14px;padding:4px;aspect-ratio:1;flex:none;isolation:isolate}
+.focus-art .tile{width:100%;height:auto;aspect-ratio:1}
+.family-goals,.challenge-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.family-goals button{padding:9px;font-size:15px}
+.challenge-start button{grid-column:1/-1}
+.challenge-start select{width:100%;min-width:0}
+.trip,.trip-card,.habit-report{display:grid;gap:12px;min-width:0}
+.trip{margin-block:14px;align-items:start}
+.trip-card{background:var(--soft);padding:16px;border-radius:20px;overflow-wrap:anywhere}
+.trip-card h3,.habit-report :is(h2,p){margin:0}
+.trip-card small,.habit-report small{font-size:14px}
+.trip-card summary{padding-block:8px;cursor:pointer}
+.trip-level,.jar-goal,.trip-score{display:flex;gap:12px;align-items:center}
+.trip-level .player,.jar-goal .tile{width:60px;height:60px;flex:none}
+.trip-level>div,.jar-goal>div,.trip-score progress{flex:1;min-width:0}
+.trip-card progress{display:block;margin:6px 0;accent-color:var(--green);height:14px;width:100%}
+.trip-score bdi{white-space:nowrap}
+.trip-map{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.trip-map>div{display:grid;justify-items:center;gap:5px;padding:9px 0;border-radius:18px;background:#fff9}
+.trip-map small{font-size:clamp(9px,2.45vw,14px);white-space:nowrap}
+@media(max-width:370px){.trip-map small{font-size:8px}}
+.trip-map .won{background:#ffeab8;color:#774510}
+.trip-map .now{box-shadow:inset 0 0 0 2px var(--green)}
+.level-link{background:#fff1c9;color:#684118;border-radius:24px;min-height:40px;padding:6px 10px;font-size:16px;white-space:nowrap}
+.tier-2 .player{outline:3px solid #fdc943}
+.tier-3 .player{outline:3px solid #75bfee}
+.tier-4 .player{outline:3px solid #e8a522;box-shadow:0 0 0 6px #ffdf8459}
+.slot-state{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font-size:.78em;white-space:nowrap}
+.slot-state.finishedTask,.slot-state.home{color:var(--green)}
+.slot-state.awaitParent{color:var(--blue)}
+.child .reward-actions{justify-content:center}
+.child .reward-actions button{flex:1}
+.child .reward-art{position:relative}
+.vault{position:absolute;top:0;inset-inline-end:0;z-index:1}
+.child .reward-head button{font-size:13px;min-height:38px;padding:5px 9px}
+.night .trip-card,.night .trip-map>div:not(.won){background:#173c33;color:white}
+@media(min-width:800px){.adult .trip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:690px){
+ .child .welcome{gap:7px}
+ .child .level-link{padding:4px 8px;font-size:14px}
+ .child .day-list .line{gap:7px}
+ .child .slot-state{font-size:12px;white-space:normal;max-width:70px}
+ .child .reward-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .child .reward{gap:5px;min-width:0;padding:8px}
+ .child .reward-main{display:flex;flex-direction:column;gap:4px}
+ .child .reward-art{width:clamp(66px,10dvh,102px)}
+ .child .reward-copy{width:100%;margin-top:auto}
+ .child .reward-copy h3,.child .reward-cost,.child .car-info-btn{text-align:center;justify-content:center;font-size:15px;min-height:0}
+ .child .reward-cost{font-size:13px;gap:2px;margin-top:3px;flex-direction:column}
+ .child .reward-cost .star{width:17px}
+ .child .reward-actions{flex-direction:column;font-size:12px;gap:3px}
+ .child .reward-actions button,.child .goal-mark{width:100%;padding:5px 2px;font-size:14px;min-height:40px}
+ .child .reward-actions button{flex:auto}
+ .child .reward-wait{font-size:13px}
+ .child .child-order{grid-column:1/-1}
+}
+
+.parent-tabs #sync{font-size:13px;margin:6px 0}
+.child .reward .goal-mark{background:transparent;color:var(--green);min-height:28px;padding:0}
+.night .child .reward .goal-mark{color:var(--ink)}
+.child .reward-head{flex-wrap:wrap;gap:4px}
+.child .reward-head>div{margin-inline-start:auto}
+@media(max-width:690px){
+ .child .reward-grid .reward{padding:7px;gap:3px}
+ .child .reward-grid .reward-art{width:clamp(60px,9dvh,94px)}
+ .child .reward-grid .reward-cost{flex-direction:row;gap:5px}
+ .child .reward-grid .reward-cost .stars:has(>:nth-child(4)){width:100%;justify-content:center}
+ .child .reward-grid .reward-cost .stars:has(>:nth-child(4)){width:auto;max-width:65%}
+ .child .reward-grid .reward-cost .star{width:16px}
+ .child .reward-grid .reward-actions{min-height:58px}
+ .child .reward-grid .reward-actions button{flex:0 0 auto}
+ .child .reward-grid .reward-actions .primary{min-height:46px}
+}
+@media(max-width:350px) and (max-height:660px){
+ #app:has(> .child) .tools .parents{font-size:0;gap:0;padding:5px 9px}
+ .child .welcome{gap:5px}
+ .child .level-link{padding:3px 6px}
+}

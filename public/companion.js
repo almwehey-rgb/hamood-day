@@ -3,8 +3,8 @@ import {btn,esc,clock} from './ui.js'
 import {icon} from './icons.js'
 import {weekProgress,dayTiming,local} from './model.js'
 
-export function weekly(f,date){
- const days=weekProgress(f,date)
+export function weekly(f,date,minute){
+ const days=weekProgress(f,date,minute)
  return `<section class="panel weekly"><h2>${t('weeklyGoals')}</h2><p>${t('weekKey')}</p><div class="week-bars">${days.map(({day,approved,total})=>{
   const label=new Date(day).toLocaleDateString(lang,{weekday:'short',timeZone:'UTC'})
   return `<div><bdi>${approved}/${total}</bdi><span><i style="height:${total?100*approved/total:0}%"></i></span>${label}</div>`

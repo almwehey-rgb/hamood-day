@@ -20,10 +20,14 @@ function controls(x,minute,bed,delta=0,preview=false){
    btn('adjustTime:'+x.key+':'+n,sign(n),cls,attrs)
  }).join('')}</div>`
 }
-export function currentTimeCard(x,minute,bed,h24){
+export function parentTime(end,minute,now){
+ const seconds=Math.max(0,(end-minute)*60-Math.floor(now%60000/1000))
+ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+}
+export function currentTimeCard(x,minute,bed,h24,now=Date.now()){
  return `<section class="current-time">
-  <div class="time-heading">${art(x.icon)}<span>${t('home')} · <b>${title(x)}</b></span>
-   <span>${t('timeUntil')} <bdi>${clock(x.end,h24)}</bdi></span></div>
+  <div class="time-heading"><span class="focus-art">${art(x.customChoice?.icon||x.icon)}</span><span><small>${t('home')} · ${t('timeUntil')} <bdi>${clock(x.end,h24)}</bdi></small><b>${title(x)}</b></span>
+   <span class="parent-timer"><small>${t('remaining')}</small><bdi data-parent-timer="${x.end}" dir="ltr">${parentTime(x.end,minute,now)}</bdi></span></div>
   <small>${t('timeMinutes')}</small>
   ${controls(x,minute,bed)}
  </section>`
