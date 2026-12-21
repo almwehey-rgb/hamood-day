@@ -370,7 +370,7 @@ test('the two free edited books have eight complete six-scene reading paths each
  for(const id of ['turtle-tota','grandpa-sail']){
   const book=adventures.find(b=>b.id===id)
   assert.ok(book?.textOnly)
-  assert.ok(bedtimeBooks({aiBooks:[]}).some(b=>b.id===id))
+  assert.ok(!bedtimeBooks({aiBooks:[]}).some(b=>b.id===id))
   const paths=[]
   function walk(key,history,choices){
    assert.ok(!history.includes(key),'cycle in a reading path')
@@ -596,4 +596,14 @@ test('higher-cost model requires explicit opt-in and honors the available catalo
   assert.equal(result.review.model,expected)
   if(tier==='quality')assert.equal(a.requests[0].data.reasoning.effort,'low')
  }
+})
+
+test('the active library includes only saved family books and the ten reference books',async()=>{
+ const {bedtimeBooks}=await import('../public/bedtime-books.js')
+ const {referenceBooks}=await import('../public/reference-stories.js')
+ const saved={id:'new-book',story:['📚','حمّود والستارة اللي لبست قبعة']}
+ assert.equal(referenceBooks.length,10)
+ assert.deepEqual(bedtimeBooks({aiBooks:[saved]}),[saved,...referenceBooks])
+ assert.deepEqual(bedtimeBooks({bedtimeBooks:[saved]}),[saved,...referenceBooks])
+ assert.deepEqual(bedtimeBooks({}),referenceBooks)
 })
