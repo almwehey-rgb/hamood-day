@@ -5,13 +5,13 @@ export const lessons=['اختَر لي سلوك واحد','انتظار الدو
 export const seriesId='hamood-friends-v1'
 export function sceneAt(book,step,path,idea=''){
  const route=book[{a:'left',b:'right',own:'own'}[path[0]]]
- const own=path[0]==='own'&&idea
+ const own=!book.c&&path[0]==='own'&&idea
  switch(step){
-  case 1:return {text:book.start,ask:book.ask,buttons:[book.a,book.b]}
+  case 1:return {text:book.start,ask:book.ask,buttons:[book.a,book.b,...(book.c?[book.c]:[])]}
   case 2:return {text:route.after,idea:own}
   case 3:return {text:route.challenge,ask:route.ask,buttons:[route.a,route.b]}
   case 4:return {text:path[1]==='a'?route.resultA:route.resultB}
-  case 5:return {text:route.last,ask:book.lastAsk,buttons:[book.lastA,book.lastB]}
+  case 5:return {text:route.last,ask:route.lastAsk??book.lastAsk,buttons:[route.lastA??book.lastA,route.lastB??book.lastB]}
   case 6:return {text:path[2]==='a'?route.endA:route.endB,ask:route.question,idea:own}
  }
 }
@@ -55,10 +55,10 @@ export function mountSeries(host,book,finish,id,art){
   if(scene.ask)host.append(el('strong',scene.ask,'series-ask'))
   if(scene.buttons){
    const box=el('div','','series-choices')
-   scene.buttons.forEach((label,i)=>box.append(button(label,()=>forward(i?'b':'a'),'primary')))
+   scene.buttons.forEach((label,i)=>box.append(button(label,()=>forward(['a','b','own'][i]),'primary')))
    host.append(box)
   }
-  if(step===1){
+  if(step===1&&!book.c){
    const details=el('details')
    const input=el('input')
    input.maxLength=100
@@ -84,3 +84,4 @@ export function mountSeries(host,book,finish,id,art){
  }
  draw()
 }
+
