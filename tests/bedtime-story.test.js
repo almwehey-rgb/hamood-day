@@ -20,7 +20,9 @@ const route=tag=>({
 })
 const book={premise:'تحدّي كورة بين الربع',title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة، وحطوا ورقة النتيجة يمّ المرمى.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',c:'نرفعها شوي',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
 const editor={logic:9,choices:9,engagement:9,age:9,language:9,originality:9,value:9,verifiedPaths:12}
-const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({editor,...b})}]}]})
+const quote=s=>String(s||'عبارة اختبار عند فقد حقل في النص').match(/[\p{L}\p{N}\p{M}]+/gu)?.slice(0,7).join(' ')||''
+const auditFor=b=>({hook:quote(b.page1??b.start),turn:quote(b.page3??b.left?.challenge),payoff:quote(b.page5??b.left?.endA),delight:quote(b.page2??b.left?.after),notes:'راجعت النص والانتقال بين المشاهد.'})
+const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({editor,audit:auditFor(b),...b})}]}]})
 function withCatalog(generate,models=['gpt-5.4-mini']){
  return async (url,init)=>url==='https://api.openai.com/v1/models'
   ?Response.json({data:models.map(id=>({id}))}):generate(url,init)
@@ -286,7 +288,8 @@ test('editorial quality gate rejects thin scenes, leaked instructions, closed qu
   assert.equal(parseStory(complete({...book,...patch}),r=>reasons.push(r)),null)
   assert.deepEqual(reasons,[code])
  }
- assert.equal(parseStory(complete({...book,editor:{...editor,logic:10,engagement:8}}))[2].plan.editor,undefined)
+ assert.equal(parseStory(complete({...book,editor:{...editor,logic:10,engagement:8}})),null)
+ assert.equal(parseStory(complete({...book,editor:{...editor,logic:10}}))[2].plan.editor,undefined)
 })
 test('a coherent story need not list all five friends by name',()=>{
  const lean=structuredClone(book)
@@ -506,5 +509,91 @@ test('linear story blocks duplicate and thin pages and unverified full review ev
   let reason
   assert.equal(parseLinearStory(complete({...linearBook,editor:verified,...patch}),r=>{reason=r}),null)
   assert.equal(reason,code)
+ }
+})
+
+test('ten original reference books provide complete varied six-page offline manuscripts with stable IDs',async()=>{
+ const {referenceStories,referenceBooks}=await import('../public/reference-stories.js')
+ const {bedtimeBooks}=await import('../public/bedtime-books.js')
+ const {genres}=await import('../public/series.js')
+ assert.equal(referenceBooks.length,10)
+ assert.equal(new Set(referenceBooks.map(r=>r.id)).size,10)
+ assert.equal(new Set(referenceStories.map(r=>r.title)).size,10)
+ const pages=new Set()
+ for(const reference of referenceStories){
+  assert.equal(reference.pages.length,6)
+  assert.ok(reference.pages.every(page=>page.split(/\s+/).length>=30))
+  for(const page of reference.pages){assert.ok(!pages.has(page));pages.add(page)}
+  assert.ok(reference.craft.hook&&reference.craft.escalation&&reference.craft.turn&&reference.craft.payoff)
+  assert.ok(bedtimeBooks({aiBooks:[]}).some(b=>b.id===reference.id&&b.story.length===8))
+ }
+ for(const genre of genres.slice(1))assert.ok(referenceStories.some(r=>r.genres.includes(genre.id)),'missing reference for '+genre.id)
+})
+
+test('hybrid reference selects a matching genre, avoids recent references and reaches writer and editor without library history',async()=>{
+ const {chooseReference}=await import('../public/reference-stories.js')
+ const first=chooseReference('adventure','لغز مفتاح ضايع',1,[])
+ assert.equal(first.id,'reference-tapping-key')
+ assert.notEqual(chooseReference('adventure','لغز مفتاح ضايع',1,[first.id]).id,first.id)
+ const a=setup();Object.assign(a.body,{genre:'mystery',topic:'لغز مفتاح غريب'})
+ a.state.data.aiBooks=[{id:'private prior',referenceId:first.id,story:['🌙','عنوان أسرة خاص جدًا','نص عائلي خاص جدًا']}]
+ const result=await generateStory(a)
+ assert.ok(result.saved)
+ assert.equal(a.requests.length,2)
+ assert.notEqual(result.referenceId,first.id)
+ const firstInput=JSON.parse(a.requests[0].data.input)
+ const secondInput=JSON.parse(a.requests[1].data.input)
+ assert.deepEqual(firstInput.مرجع_أدبي,secondInput.مرجع_أدبي)
+ assert.equal(firstInput.مرجع_أدبي.القصة_المرجعية.length,6)
+ assert.doesNotMatch(JSON.stringify(firstInput),/عنوان أسرة خاص جدًا|نص عائلي خاص جدًا/)
+ assert.match(a.requests[0].data.instructions,/لا تكتب نسخة مع تغيير الأسماء/)
+ assert.match(a.requests[1].data.instructions,/مجرد قصة صحيحة ومترابطة ليست 9/)
+ assert.equal(a.state.data.aiBooks[0].referenceId,result.referenceId)
+ assert.equal(a.state.data.aiBooks[0].review.referenceTitle,firstInput.مرجع_أدبي.عنوان_مرجعي)
+})
+
+test('reference copying is blocked by title, copied plot or substantial exact prose',async()=>{
+ const {referenceStories}=await import('../public/reference-stories.js')
+ const {copiesReference}=await import('../lib/bedtime-story.js')
+ const {linearSeriesId}=await import('../public/series.js')
+ const ref=referenceStories[0]
+ assert.equal(copiesReference(['📚',ref.title,{kind:linearSeriesId,plan:linearBook}]),true)
+ assert.equal(copiesReference(['📚','حمّود وعنوان جديد',{kind:linearSeriesId,plan:{...linearBook,premise:ref.premise}}]),true)
+ assert.equal(copiesReference(['📚','حمّود وعنوان جديد',{kind:linearSeriesId,plan:{...linearBook,page2:ref.pages[1]}}]),true)
+ assert.equal(copiesReference(['📚',linearBook.title,{kind:linearSeriesId,plan:linearBook}]),false)
+ const a=setup();a.body.format='linear';let sent=0
+ const copied={...linearBook,title:ref.title,editor:{...editor,verifiedPaths:1}}
+ a.request=withCatalog(async()=>{sent++;return Response.json(complete(copied))})
+ assert.equal((await generateStory(a)).reason,'storyReferenceCopy')
+ assert.equal(sent,2)
+ assert.equal(a.state.data.aiBooks?.length||0,0)
+})
+
+test('unsupported or fabricated editorial evidence and mediocre craft are rejected despite high weighted grades',async()=>{
+ const {parseLinearStory}=await import('../lib/bedtime-story.js')
+ const verified={...editor,verifiedPaths:1,logic:10,age:10}
+ const invented={...auditFor(linearBook),turn:'هذه عبارة مخترعة غير موجودة في النص النهائي'}
+ let report
+ assert.equal(parseLinearStory(complete({...linearBook,editor:verified,audit:invented}),()=>{},r=>{report=r}),null)
+ assert.equal(report.evidenceInvalid,true)
+ assert.equal(report.approved,false)
+ for(const key of ['engagement','originality','language','choices','age']){
+  assert.equal(parseLinearStory(complete({...linearBook,editor:{...verified,[key]:8}})),null)
+ }
+})
+
+test('higher-cost model requires explicit opt-in and honors the available catalog, no extra generation requests',async()=>{
+ const models=['gpt-6.2-sol','gpt-5.4','gpt-5.4-mini']
+ for(const tier of ['standard','quality']){
+  const a=setup();a.body.modelTier=tier
+  a.request=withCatalog(a.request,models)
+  const result=await generateStory(a)
+  assert.ok(result.saved)
+  assert.equal(a.requests.length,2)
+  const expected=tier==='quality'?'gpt-6.2-sol':'gpt-5.4-mini'
+  assert.equal(a.requests[0].data.model,expected)
+  assert.equal(a.requests[1].data.model,expected)
+  assert.equal(result.review.model,expected)
+  if(tier==='quality')assert.equal(a.requests[0].data.reasoning.effort,'low')
  }
 })
