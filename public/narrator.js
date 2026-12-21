@@ -133,19 +133,18 @@ export function stopNarration(){
  for(const src of active)src.stop()
  active.clear()
 }
-export function playNarration(ids,fallback,webOnly=false){
+export function playNarration(ids,fallback,webOnly=false,mediaOnly=false){
  const id=turn
  if(!ids.length||ids.some(k=>!k||(!k.load&&!Object.hasOwn(clips,k))))return fallback()
  try{
   playbackSession()
   // A real media URL starts synchronously in the tap. Reuse this same element on later taps.
-  if(!webOnly&&appleDevice()&&ids.length===1&&['day','rewards','extrasTitle','help','break','done','welcome'].includes(ids[0])){
+  if(!webOnly&&(mediaOnly||appleDevice())&&ids.length===1&&['day','rewards','extrasTitle','help','break','done','welcome'].includes(ids[0])){
    const audio=audioPlayer()
    audio.src='/marin-'+ids[0]+'.mp3'
    audio.play().then(()=>{unlocked=true}).catch(()=>{if(id===turn)playNarration(ids,fallback,true)})
    return
   }
-  const context=enableAudio()
   const parts=Promise.all(ids.map(async k=>{
    if(k.load)return (await k.load()).slice(0)
    const [file,start,end]=clips[k]
@@ -160,10 +159,11 @@ export function playNarration(ids,fallback,webOnly=false){
    await audio.play()
   }
   const fail=()=>{if(id===turn)fallback()}
-  if(!webOnly&&unlocked&&appleDevice()){
+  if(!webOnly&&(mediaOnly||unlocked&&appleDevice())){
    parts.then(media).catch(()=>{if(id===turn)playNarration(ids,fallback,true)})
    return
   }
+  const context=enableAudio()
   const resume=new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{expired=true;reject(Error('Audio suspended'))},1400)
    Promise.resolve(context.state==='running'?null:context.resume()).then(()=>{

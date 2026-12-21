@@ -122,7 +122,7 @@ function stopMovie(){
  clearInterval(activeMovie.poll)
  activeMovie=null
 }
-function close(){delete modal.dataset.previewPick;stopMovie();clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
+function close(){modal.querySelector('[data-sample]')?.pause();delete modal.dataset.previewPick;stopMovie();clearVoice();document.body.append(message);modal.close();modal.innerHTML=''}
 function pop(label,body){
  stopMovie()
  clearVoice()
@@ -139,10 +139,35 @@ function pop(label,body){
 }
 function confirmBox(key,info,action){pop(key,`<p>${info}</p>${btn(action,t('confirm'),'primary')}`)}
 function hush(){stopNarration();window.speechSynthesis?.cancel()}
+function soundOptions(){
+ const route=get('soundRoute')
+ const ar=lang==='ar'
+ pop('testMarin',`<div class="sound-options">
+ <p>${ar?'جرّب طريقتين بنفس التسجيل. إذا سمعت مارين اختار الطريقة اللي اشتغلت.':'Try the same recording twice. Choose the method you can hear.'}</p>
+ <audio controls playsinline preload="auto" data-sample src="/marin-welcome.mp3" style="width:100%"></audio>
+ ${['media','web'].map((id,i)=>`<div class="row spaced" style="margin-block:14px">
+ ${btn('sampleRoute:'+id,'▶ '+(ar?'جرّب ':'Try ')+(i+1),'soft')}
+ ${btn('saveRoute:'+id,(route===id?'✓ ':'')+(ar?'استخدم ':'Use ')+(i+1),route===id?'primary':'outline')}</div>`).join('')}
+ <small role="status" data-sample-status></small>
+ <p>${ar?'هالاختيار لهالجهاز بس. إذا تحرّك المؤقّت بدون صوت، تأكّد إن مخرج الصوت iPhone وارفع الصوت أثناء التشغيل.':'On this device only. If the timer moves silently, check the output and media volume.'}</p>
+ ${btn('saveRoute:auto',ar?'رجّع التشغيل التلقائي':'Restore automatic selection','outline')}
+ </div>`)
+}
+function trySoundRoute(route){
+ const audio=modal.querySelector('[data-sample]'),status=modal.querySelector('[data-sample-status]')
+ if(!audio||!status)return
+ audio.pause();hush()
+ status.textContent=''
+ const fail=()=>{status.textContent=t('marinRetry')}
+ if(route==='media'){
+  audio.currentTime=0
+  audio.play().catch(e=>{if(e.name!=='AbortError')fail()})
+ }else playNarration(['welcome'],fail,true)
+}
 function speak(text,locale=lang,ids){
  if(!text||modal.querySelector('audio'))return
  hush()
- if(locale==='ar')return playNarration(ids||narration(text),()=>deviceSpeech(text,locale))
+ if(locale==='ar')return playNarration(ids||narration(text),()=>deviceSpeech(text,locale),get('soundRoute')==='web',get('soundRoute')==='media')
  deviceSpeech(text,locale)
 }
 function deviceSpeech(text,locale){
@@ -162,7 +187,7 @@ function describeTap(el){
  const [op,v,w]=(el.dataset.do||'').split(':')
  if(['story','pickStory','storyPage','hearTitle','previewPick','previewPage','previewTitle','storyShelf','newStory','book','makeStory','createdBook'].includes(op)||modal.querySelector('.night-book,.salem-book,.book-shelf,.story-values,.story-picker'))return
  if(['listenTask','hear','surprise','album','medal','hearMedal','hearGift'].includes(op)||op==='pick'&&v==='sound'&&w==='false'){hush();return}
- if(op==='read'||op==='voice'||op==='testMarin'||op==='pick'&&v==='sound')return
+ if(op==='read'||op==='voice'||op==='testMarin'||op==='sampleRoute'||op==='saveRoute'||op==='pick'&&v==='sound')return
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
@@ -951,8 +976,17 @@ async function click(action,slotKey){
   }
   close();await sync();flash(t(action==='submit'?'pending':action==='approve'?'voiceApproved':'saved'));break}
  case 'parent':if(state.demo)pop('parent',`<p>${t('demoInfo')}</p>${btn('auth:login',t('login'),'primary')}${btn('demoParent',t('demoParent'),'soft')}${installButton()}`);else{mode='login';render()}break
- case 'testMarin':case 'voice':{
-  if(op==='testMarin'||!p.sound||/iPhone|iPad|iPod/.test(navigator.userAgent)){
+ case 'sampleRoute':trySoundRoute(v);break
+ case 'saveRoute':
+  if(!['media','web','auto'].includes(v))throw Error('INVALID')
+  hush();put('soundRoute',v==='auto'?null:v);close();flash(t('saved'));break
+ case 'testMarin':{
+  hush()
+  if(!p.sound)await act({op:'profile',profile:{...p,sound:true}},null)
+  soundOptions();trySoundRoute('media');break}
+ case 'voice':{
+  if(p.sound&&get('soundRoute')==='web'){speak(t('brand'),'ar',['welcome']);break}
+  if(!p.sound||/iPhone|iPad|iPod/.test(navigator.userAgent)){
    hush()
    const sample=testMarin().then(()=>true,()=>false)
    if(!p.sound)await act({op:'profile',profile:{...p,sound:true}},null)
@@ -1264,7 +1298,7 @@ modal.addEventListener('change',e=>{
  if(e.target.name==='icon')modal.querySelector('.ps5-shortcut')?.setAttribute('aria-pressed',String(e.target.value==='ps5'))
 })
 document.addEventListener('click',e=>{
- if(state?.role==='child'&&state.data?.profile.sound){
+ if(state?.role==='child'&&state.data?.profile.sound&&get('soundRoute')!=='media'&&!e.target.closest('.sound-options')){
   try{enableAudio()}catch{}
  }
  const el=e.target.closest('[data-do],[data-say],.child h1,.child h2,.child p,.child .status,.child .console-cue,.child .morning strong,.child .step-count,.logo,dialog h2,dialog p')
@@ -1339,6 +1373,7 @@ setInterval(()=>{
  sync(true,true)
 },2000)
 modal.addEventListener('close',()=>{
+ if(!modal.open&&modal.querySelector('[data-sample]')){modal.querySelector('[data-sample]').pause();hush()}
  if(state?.role==='child'&&!busy)refresh()
 })
 window.addEventListener('storage',e=>{if(e.key==='day.switch'&&!state?.demo)location.reload()})

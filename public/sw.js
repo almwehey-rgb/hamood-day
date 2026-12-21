@@ -1,4 +1,4 @@
-const cache='hamood-shell-v60'
+const cache='hamood-shell-v61'
 const files=['/','/app.js','/marin-welcome.mp3','/marin-day.mp3','/marin-rewards.mp3','/marin-extrasTitle.mp3','/marin-help.mp3','/marin-break.mp3','/marin-done.mp3','/outfits.js','/boutique.js','/upgrade.css','/coach.js','/reward-event.js','/match.js','/reward-spend.js','/live.js','/bedtime.js','/box.js','/box.css','/child.css','/pages.js','/voice-box-marin.bin','/companion.js','/iphone.js','/phone-rule.js','/model.js','/ui.js','/journey.js','/demo.js','/adult.js','/icons.js','/lang.js','/style.css','/family.css','/Readex.ttf','/logo.svg','/manifest.webmanifest','/apple-touch-icon.png','/icon-192.png','/icon-512.png','/icon-maskable.png','/ronaldo.jpg','/football.png','/players.png','/tiles.png','/play-games.png','/ps5.png','/machboos.png','/reward-tiles.png','/voice.js','/badges.js','/designer.js','/estimator.js','/pricing.js','/flex.js','/today.js','/family-days.js','/stories.js','/bedtime-books.js','/salem.js','/salem.css','/salem.png','/sports-day.png','/asa.js','/story-library.js','/series.js','/story-art.js','/movie.js','/reward-map.png','/speech.js','/narrator.js','/clips.js','/voice-kw-marin-1.bin','/voice-kw-marin-2.bin','/voice-kw-marin-3.bin','/voice-kw-marin-4.bin','/voice-kw-marin-5.bin','/voice-kw-marin-6.bin','/voice-kw-marin-7.bin']
 // Install the offline UI first. Large public artwork and narration are cached as used.
 const shell=files.filter(p=>!p.endsWith('.bin')&&(!p.endsWith('.png')||/^\/(apple-touch-icon|icon-)/.test(p)))
@@ -22,7 +22,7 @@ self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const names=await caches.keys()
- const previous=names.find(k=>k==='hamood-shell-v59')||names.find(k=>k==='hamood-shell-v58')||names.find(k=>k==='hamood-shell-v57')||names.find(k=>k==='hamood-shell-v56')
+ const previous=names.find(k=>k==='hamood-shell-v60')||names.find(k=>k==='hamood-shell-v59')||names.find(k=>k==='hamood-shell-v58')||names.find(k=>k==='hamood-shell-v57')||names.find(k=>k==='hamood-shell-v56')
  if(previous){
   const old=await caches.open(previous),next=await caches.open(cache)
   for(const path of files.filter(p=>!shell.includes(p))){
@@ -33,6 +33,21 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await Promise.all(names.filter(k=>k.startsWith('hamood-shell-v')&&k!==cache).map(k=>caches.delete(k)))
  await self.clients.claim()
 })()))
+// Only small, public, bundled clips reach this handler. Keep media byte probes
+// identical online and offline, including seeks and suffix requests.
+async function cachedClip(audio,range){
+ if(!range)return audio
+ const match=/^bytes=(\d*)-(\d*)$/i.exec(range.trim())
+ if(!match||(!match[1]&&!match[2]))return audio
+ const data=await audio.arrayBuffer(),size=data.byteLength
+ const first=match[1]?Number(match[1]):Math.max(size-Number(match[2]),0)
+ const last=match[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1
+ if(first>last||first>=size)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}})
+ return new Response(data.slice(first,last+1),{status:206,headers:{
+  'Content-Type':'audio/mpeg','Accept-Ranges':'bytes',
+  'Content-Length':String(last-first+1),'Content-Range':'bytes '+first+'-'+last+'/'+size
+ }})
+}
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url)
  if(req.method!=='GET'||u.origin!==location.origin)return
@@ -41,6 +56,10 @@ self.addEventListener('fetch',e=>{
  if(!home&&(u.search||!files.includes(u.pathname)))return
  e.respondWith((async()=>{
   const store=await caches.open(cache)
+  if(u.pathname.startsWith('/marin-')&&u.pathname.endsWith('.mp3')){
+   const saved=await store.match(u.pathname)
+   if(saved?.status===200)return cachedClip(saved,req.headers.get('Range'))
+  }
   if(u.pathname.startsWith('/voice-')&&u.pathname.endsWith('.bin')){
    const audio=await store.match(req)
    if(audio)return audio
