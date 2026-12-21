@@ -12,20 +12,20 @@ import {adventures,mountAdventure} from './salem.js'
 
 export const bookOfDay=date=>!shelf.length?null:shelf[((Date.parse(date)-Date.parse('2026-12-16'))/86400000%shelf.length+shelf.length)%shelf.length]
 const bookLinks=()=>`<div class="story-links">${btn('storyShelf','📚 '+t('storyShelf'),'soft')}${btn('newStory','✨ '+t('newStory'),'soft')}${btn('previewPage:0','👀 '+t('previewStory'),'soft preview-story')}</div>`
-const adventureCover=book=>`<span class="tale-cover${book.sports?' sports':''}" data-art="${book.scenes.start.art}" aria-hidden="true"></span>`
+const adventureCover=book=>book.textOnly?`<span class="tale-icon" aria-hidden="true">${esc(book.story[0])}</span>`:`<span class="tale-cover${book.sports?' sports':''}" data-art="${book.scenes.start.art}" aria-hidden="true"></span>`
 export function showLibrary(pop,recent,aiBooks=[]){
  const family=aiBooks.map(({id,story})=>btn('aiBook:'+id,(panelMarkup(id,story[2]?.art,'cover')||esc(storyCover(story)))+' '+esc(story[1]),'soft')).join('')
  const books=adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')+
   shelf.map(([symbol,name],i)=>btn('book:'+i,symbol+' '+name,'outline')).join('')
  const saved=recent.map(n=>btn('createdBook:'+n,makeStory(n).slice(0,2).join(' '),'soft')).join('')
- pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
+ pop('storyShelf',`<div class="book-shelf">${btn('newStory','✨ '+t('newStory'),'primary')}${family?'<small>'+t('storyFamily')+'</small>'+family:''}${saved?'<small>'+t('savedStories')+'</small>'+saved:''}${books?'<small>'+t('curatedStories')+'</small>'+books:''}${!family&&!saved&&!books?'<p>'+t('emptyBooks')+'</p>':''}</div>`)
 }
 export function storyMaker(pop,ai=false){
  if(ai)return storyConfirmation(pop)
- pop('newStory',`<p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
+ pop('newStory',`<h3>${t('curatedStories')}</h3><div class="book-shelf">${adventures.map(book=>btn('book:'+book.id,adventureCover(book)+esc(book.story[1]),'soft')).join('')}</div><p>${t('pickValue')}</p><div class="story-values">${values.map((value,i)=>btn('makeStory:'+i,['🔔','🤝','🎩','🌱','🍰','🐦'][i]+' '+value,'soft')).join('')}</div><small>${t('localStories')}</small>`)
 }
 function storyConfirmation(pop){
- pop('newStory',`<form data-form="createStory" class="story-confirm" data-rid="${crypto.randomUUID()}">
+ pop('newStory',`<form data-form="createStory" data-editorial="2" class="story-confirm" data-rid="${crypto.randomUUID()}">
   <strong>📚 حمّود وربعه · OpenAI</strong>
   <label>${t('storyTopic')}<input name="topic" autocomplete="off" maxlength="140" dir="auto" placeholder="${t('storyTopicExample')}"></label>
   <label>${t('storyLesson')}<select name="lesson">${lessons.map((text,i)=>`<option value="${i}">${text}</option>`).join('')}</select></label>
@@ -33,9 +33,9 @@ function storyConfirmation(pop){
   <small>${t('storyPrivacy')}</small>
   <div class="pad"><small>${t('storyBilling')}</small>
   <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noreferrer">${t('storyCheck')}</a></div>
-  <label class="checkline"><input type="checkbox" checked name="illustrate">${t('artInclude')}</label>
+  <label class="checkline"><input type="checkbox" name="illustrate">${t('artInclude')}</label>
   <small>${t('artPrivacy')}</small>
-  <label class="checkline"><input type="checkbox" required name="grantOnly">${t('storyConsent')}</label>
+  <label class="checkline"><input type="checkbox" required name="grantOnly">${t('storyEditorialConsent')}</label>
   <button type="submit" class="primary">${t('storyGo')}</button>
   <div role="status"></div>
   ${btn('localStory',t('localOnly'),'outline')}
@@ -196,3 +196,4 @@ export function openModes(f,date,pop,h24){
  form.onchange=()=>{form.querySelector('.asa-settings').hidden=form.elements.mode.value!=='asa'}
  form.onchange()
 }
+
