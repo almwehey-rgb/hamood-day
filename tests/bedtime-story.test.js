@@ -5,9 +5,22 @@ import {childView,family} from '../public/model.js'
 
 const now=Date.parse('2026-12-16T09:00:00Z')
 import {sceneAt,seriesId} from '../public/series.js'
-const route=tag=>({checkpoint:'رجعت الورقة '+tag,after:'بدأ الفريق ويا '+tag,challenge:'طارت ورقة النتيجة',ask:'شلون نلقطها؟',a:'بشبكة',b:'بسلة',resultA:'مسكها سالم سعد بالشبكة',resultB:'حطت حصّة السلة تحتها',last:'ظلّت آخر محاولة',lastAsk:'شنو تسوي ويا '+tag+'؟',lastA:'تمريرة '+tag,lastB:'صدّة '+tag,endA:'فاز '+tag+' بعد التمريرة',endB:'صدّها '+tag+' بيده',question:'شنو اللي ساعد رفيجك؟'})
-const book={premise:'تحدّي كورة بين الربع',title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',c:'نرفعها شوي',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
-const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(b)}]}]})
+const route=tag=>({
+ checkpoint:'رجعت الورقة إلى الفريق '+tag,
+ after:'بدأ الفريق '+tag+' بالخطوة اللي اختارها حمّود، ووقف سالم سعد يمّ الخط عشان يشوف وين توصل الكورة.',
+ challenge:'طارت ورقة النتيجة مع الهوا صوب الكرسي البعيد. ركض سالم سلطان ووقف قبل ما يدوس عليها بالغلط.',
+ ask:'شلون نلقطها؟',a:'بشبكة',b:'بسلة',
+ resultA:'مسكها سالم سعد بالشبكة بهدوء، وحمّود طلع الورقة منها وحطها يمّ المرمى عشان يسجل الهدف الأخير.',
+ resultB:'حطت حصّة السلة تحت الورقة وهي تنزل، وطلعها حمّود منها وحطها يمّ المرمى عشان يسجل الهدف الأخير.',
+ last:'ظلّت آخر محاولة للفريق '+tag+'، وقال عمّور إنهم يقدرون يختارون حركة يجرّبونها من عند الخط قبل نهاية اللعب.',
+ lastAsk:'شنو تسوي ويا '+tag+'؟',lastA:'تمريرة '+tag,lastB:'صدّة '+tag,
+ endA:'فاز '+tag+' بعد التمريرة، وحمّود شال ورقة النتيجة وقال للربع إنهم يقدرون يلعبون مرة ثانية باجر.',
+ endB:'صدّها '+tag+' بيده، والربع جمعوا أغراض الملعب وراحوا يشربون الماي وهم يضحكون عن المحاولة الأخيرة اليوم.',
+ question:'شنو اللي ساعد رفيجك؟'
+})
+const book={premise:'تحدّي كورة بين الربع',title:'حمّود وربعه',start:'حمّود مرّرها. سالم سعد نط وسالم سلطان وقف. عمّور قلّد صوت حصّة، وحطوا ورقة النتيجة يمّ المرمى.',ask:'شلون نبدأ؟',a:'نجرب التمريرة',b:'ندحرجها',c:'نرفعها شوي',left:route('الأحمر'),right:route('الأخضر'),own:route('فريق الفكرة')}
+const editor={logic:9,choices:9,engagement:9,language:9,value:9,verifiedPaths:12}
+const complete=b=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({editor,...b})}]}]})
 function withCatalog(generate,models=['gpt-5.4-mini']){
  return async (url,init)=>url==='https://api.openai.com/v1/models'
   ?Response.json({data:models.map(id=>({id}))}):generate(url,init)
@@ -151,9 +164,9 @@ test('check project model access before reserving or sending any story',async()=
 
 test('dialogue questions, quoted reflection and dialect spelling do not discard a complete book',async()=>{
  const a=setup(),draft=structuredClone(book)
- draft.start='حمّود ويا سالم سعد وسالم سلطان. عمّور يقلّد حصّه!'
+ draft.start='حمّود ويا سالم سعد وسالم سلطان. عمّور يقلّد حصّه، ويحاول يمشي معاهم صوب الملعب قبل لا يبدون.'
  draft.left.question='«شنو اللي ساعد رفيجك؟»'
- draft.left.endA='قال عمّور «وين راحت الكورة؟» وضحك الفريق الأحمر.\nشنو اللي ساعد رفيجك؟'
+ draft.left.endA='قال عمّور «وين راحت الكورة؟» وضحك الفريق الأحمر، وجمعوا كل الأغراض قبل لا يرجعون بيوتهم بهدوء.\nشنو اللي ساعد رفيجك؟'
  draft.right.question='شتسوي مكانه? وليش؟'
  draft.right.a='١'
  draft.right.b='٢'
@@ -164,7 +177,7 @@ test('dialogue questions, quoted reflection and dialect spelling do not discard 
  assert.equal(result.saved,true)
  const {plan}=a.state.data.aiBooks[0].story[2]
  assert.equal(plan.left.question,book.left.question)
- assert.equal(plan.left.endA,'قال عمّور «وين راحت الكورة؟» وضحك الفريق الأحمر.')
+ assert.equal(plan.left.endA,'قال عمّور «وين راحت الكورة؟» وضحك الفريق الأحمر، وجمعوا كل الأغراض قبل لا يرجعون بيوتهم بهدوء.')
  assert.equal(plan.right.question,'شتسوي مكانه؟')
  assert.equal(plan.right.a,'١')
 })
@@ -247,4 +260,28 @@ test('the new generator rejects a missing third choice, repeated final outcomes 
  for(const plan of [noThird,noCheckpoint,{...book,right:{...book.right,endA:book.left.endB}}]){
   assert.equal(parseStory(complete(plan)),null)
  }
+})
+
+test('editorial quality gate rejects thin scenes, leaked instructions, closed questions and weak or incomplete reviews',()=>{
+ const bad=[
+  [{left:{...book.left,challenge:'العقدة تحتاج حل.'}},'thin_scene'],
+  [{left:{...book.left,endA:'إذا اختاروا نرفع مرة ثانية قال حمود خل نرفع مع بعض وبعدين يلعبون بالساحة'}},'editorial_meta'],
+  [{start:book.start+' الأسماء الخمسة حاضرة.'},'editorial_meta'],
+  [{left:{...book.left,question:'هل شفت شلون لعبوا؟'}},'closed_reflection'],
+  [{editor:{...editor,logic:7}},'editorial_quality'],
+  [{editor:{...editor,engagement:8}},'editorial_quality'],
+  [{editor:{...editor,verifiedPaths:11}},'editorial_quality'],
+  [{editor:{...editor,logic:11}},'editorial_quality']
+ ]
+ for(const [patch,code] of bad){
+  const reasons=[]
+  assert.equal(parseStory(complete({...book,...patch}),r=>reasons.push(r)),null)
+  assert.deepEqual(reasons,[code])
+ }
+ assert.equal(parseStory(complete({...book,editor:{...editor,logic:10,engagement:8}}))[2].plan.editor,undefined)
+})
+test('a coherent story need not list all five friends by name',()=>{
+ const lean=structuredClone(book)
+ lean.start='حمّود كان يلعب ويا سالم سعد في الحوش، وطيّر الهوا ورقة النتيجة قبل المباراة الأخيرة.'
+ assert.ok(parseStory(complete(lean)))
 })
