@@ -29,3 +29,7 @@ test('Generic words do not determine the icon, specific activities do',()=>{
  assert.equal(matchIcon('حديقة الحيوانات'),'badge-5-0-🦁-🐒')
  assert.equal(matchIcon('روبوت جديد'),'robot')
 })
+
+test('Ronaldo reward uses a real offline-ready photo and stays selectable at twenty stars',()=>{
+ const config=defaults(),r=config.rewards[0];Object.assign(r,{id:'ronaldo',ar:'رونالدو',en:'Ronaldo',cost:20,icon:'ronaldo',active:true});validate(config);assert.equal(rewardIcon(r),'ronaldo');assert.match(art(rewardIcon(r)),/src="\/ronaldo\.jpg"/);assert.match(art(rewardIcon(r)),/reward-picture/)
+})
