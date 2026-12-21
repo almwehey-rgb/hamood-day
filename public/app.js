@@ -392,7 +392,7 @@ function startDemo(role='child'){
 async function api(body){
  let result
  try{
- const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(['rewardDesign','createStory','storyArt'].includes(body.op)?115000:body.op==='narration'?35000:16000)})
+ const r=await fetch('/api/day',{method:'POST',headers:{'Content-Type':'application/json','X-Day':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(body.op==='createStory'?235000:['rewardDesign','storyArt'].includes(body.op)?115000:body.op==='narration'?35000:16000)})
  result=await r.json()
  }catch{throw Error('OFFLINE')}
  if(result.configured===false)throw Error('UNCONFIGURED')
