@@ -1,6 +1,5 @@
 import {stories,bedtimeRow} from './stories.js'
 import {familyStories} from './story-library.js'
-import {adventures} from './salem.js'
 import {referenceBooks} from './reference-stories.js'
 
 export const shelf=[...familyStories,...stories]
@@ -16,7 +15,7 @@ export function storyCover([icon,title]){
 }
 export function bedtimeBooks(f){
  const saved=f.bedtimeBooks??f.aiBooks??[]
- return [...saved,...referenceBooks,...adventures,...shelf.map((story,i)=>({id:'classic-'+i,story}))]
+ return [...saved,...referenceBooks]
 }
 export function tonight(f,date){
  const row=f.days[date]?.find(r=>bedtimeRow(r)&&r.storyId)
