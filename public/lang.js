@@ -318,12 +318,13 @@ artFailed|ما اكتملت الرسومات. القصة محفوظة وتقدر
 artProgress|قاعدين نرسم مغامرتك|Illustrating your adventure
 artDone|تم حفظ الغلاف وكل المشاهد|Cover and all scenes saved
 artStop|وقف بعد هالدفعة|Stop after this batch
-storyWait|المؤلف يكتب والمحرّر يراجع… قد تستغرق دقيقة أو أكثر.|The writer and editor are working. This may take a minute or more…
+storyWait|المؤلف يكتب والمحرّر يراجع… قد تستغرق حتى أربع دقائق.|The writer and editor are working. This may take up to four minutes…
 storyChanged|تغيّرت بيانات اليوم قبل التوليد. تقدر تحاول مرة ثانية.|Your day changed before generation. You can try again.
 storyDuplicate|هالطلب وصل من قبل. شيّك مكتبة القصص، ما أرسلناه مرّة ثانية.|This request was already received. Check the library. We did not send it again.
 storyRate|OpenAI طلب الانتظار شوي. جرّب بعدين، ما كرّرنا الطلب.|OpenAI is rate limiting requests. Try later. We did not retry.
 storyAccess|توليد OpenAI غير متاح لهالحساب.|OpenAI generation is unavailable for this account.
 storyPaused|التوليد متوقف لحين التحقق من رصيد الاشتراك.|Generation paused until subscription credit is verified.
+storyTimeout|انتهت مهلة الكتابة أو المراجعة. ما حفظنا قصة ناقصة، وما كرّرنا الطلب.|Writing or review timed out. No incomplete story was saved, and we did not retry.
 storyFailed|ما وصلتنا قصة كاملة. ما كرّرنا الطلب تلقائيًا.|No complete story arrived. We did not retry.
 storyRefused|ما قدرنا نولّد قصة بهالموضوع. جرّب موضوع ثاني يناسب عمر حمّود.|Try a different topic suitable for Hamood’s age.
 storyUpdateRequired|حدّث الصفحة حتى توافق على الكتابة والمراجعة بطلبين. ما استخدمنا الرصيد.|Refresh to consent to the two-request workflow. No credits used.
