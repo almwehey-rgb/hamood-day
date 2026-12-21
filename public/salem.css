@@ -77,3 +77,9 @@ dialog:has(.salem-book) .story-links{margin:10px 0 0}
  .series-reader:has(.scene-frame:not(:empty)) .passage{font-size:18px;line-height:1.59}
  .series-reader:has(.scene-frame:not(:empty)) :is(.series-choices,.series-nav,.series-ask,h3){margin-block:5px}
 }
+
+/* New hand-edited books are intentionally text-only, not mismatched illustrations. */
+.tale-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:32px;min-width:50px;min-height:50px;background:#eddfbf;border-radius:12px}
+.salem-book.text-only{display:block;max-width:760px;margin:auto;background:#fff7e6}
+.salem-book.text-only .leaf{min-height:0;padding:clamp(16px,4vw,32px)}
+.salem-book.text-only .tale{font-size:clamp(18px,2.6dvh,23px);line-height:1.8}
