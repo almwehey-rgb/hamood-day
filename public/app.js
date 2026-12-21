@@ -18,7 +18,7 @@ import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './
 import {parentTime,openAdjust,timeChangeNotice} from './today.js'
 import {openSequence,sequenceStart} from './sequence.js'
 import {openFlex,openNow} from './flex.js'
-import {calendarFile,eventForm,parseEvent,prepList,tickEvents} from './match.js'
+import {calendarFile,eventForm,orderTimeForm,parseEvent,prepList,tickEvents} from './match.js'
 import {eventFor,isFinal} from './reward-event.js'
 import {trialPanel} from './coach.js'
 import {boutique} from './boutique.js'
@@ -661,11 +661,14 @@ async function click(action,slotKey){
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty)throw Error('flexDraft')
   pop('rewardPrep',prepList(f(),now())||t('noRewards'));break
- case 'rewardTime':case 'eventCalendar':{
+ case 'orderTime':case 'orderCalendar':case 'rewardTime':case 'eventCalendar':{
   if(state.role!=='adult')throw Error('FORBIDDEN')
   if(dirty)throw Error('flexDraft')
-  const r=c.rewards.find(x=>x.id===v)
+  const byOrder=op==='orderTime'||op==='orderCalendar'
+  const order=byOrder&&f().orders.find(o=>o.id===v&&o.state==='scheduled'&&!o.kit)
+  const r=byOrder?order?.reward:c.rewards.find(x=>x.id===v)
   if(!r)throw Error('EXPIRED')
+  if(op==='orderTime'){pop(op,orderTimeForm(f(),order,now()));break}
   if(op==='rewardTime'){pop(op,eventForm(f(),r,now()));break}
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([calendarFile(r,c.zone,now())],{type:'text/calendar;charset=utf-8'}))
@@ -1159,9 +1162,9 @@ async function submit(el){
   return
  }
  switch(op){
- case 'rewardTime':{
+ case 'orderTime':case 'rewardTime':{
   const event=parseEvent(d,f().config.zone,now())
-  await act({op,id:v,version:+el.dataset.version,event})
+  await act({op,id:v,version:+el.dataset.version,event,previousDate:el.dataset.date},op==='orderTime'?'orderTimeSaved':'saved')
   break}
  case 'trial':await act({op,date:el.dataset.day,previous:el.dataset.prev,value:+d.value,note:d.note});break
  case 'phoneRule':case 'phoneOverride':{

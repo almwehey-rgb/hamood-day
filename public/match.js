@@ -1,5 +1,5 @@
 import {eventFor,eventTime} from './reward-event.js'
-import {hm,minutes,local} from './model.js'
+import {hm,minutes,local,dayTiming} from './model.js'
 import {btn,txt,esc} from './ui.js'
 import {lang,t} from './lang.js'
 const say=(ar,en)=>lang==='ar'?ar:en
@@ -39,15 +39,15 @@ export function eventBanner(r,zone,now,homeStatus=''){
  <div class="teams"><b class="nassr">${say('النصر','Al Nassr')}</b><img src="/ronaldo.jpg" alt="${say('رونالدو','Ronaldo')}"><b class="ahli">${say('الأهلي','Al Ahli')}</b></div>
  ${ticker(at,now)}${homeStatus?`<span class="match-status">${homeStatus}</span>`:''}</div></div>`
 }
-export function eventFields(r,today){
+export function eventFields(r,today,initialMinute){
  const e=eventFor(r)
  return `<fieldset class="event-input"><legend>🗓️ ${t('rewardTime')}</legend>
  <label class="check-event"><input type="checkbox" name="timed" ${e||today?'checked':''}>${say('تاريخ ووقت خاص','Use a custom date and time')}</label>
  <div class="event-options">
  <div class="event-pair"><label>${say('التاريخ','Date')}<input type="date" name="eday" value="${esc(e?.date||today)}"></label>
- <label>${say('الساعة','Time')}<input type="time" name="etime" value="${e?hm(e.minute):''}"></label></div>
+ <label>${say('الساعة','Time')}<input type="time" name="etime" value="${e?hm(e.minute):initialMinute!=null?hm(initialMinute):''}"></label></div>
  <label>${say('أبدأ التجهيز قبلها بكم دقيقة؟','Minutes for preparation')}<input type="number" name="lead" value="${e?.lead??30}" min="0" max="1440" inputmode="numeric"></label>
- <label class="check-event"><input type="checkbox" name="match" ${e?.match?'checked':''}>${t('finalMatch')}</label>
+ ${initialMinute==null||e?.match?`<label class="check-event"><input type="checkbox" name="match" ${e?.match?'checked':''}>${t('finalMatch')}</label>`:''}
  </div></fieldset>`
 }
 export function parseEvent(d,zone,now,previous){
@@ -62,15 +62,24 @@ export function parseEvent(d,zone,now,previous){
 export function eventForm(f,r,now){
  return `<form data-form="rewardTime:${esc(r.id)}" data-version="${f.version}"><h3>${txt(r)}</h3>
  ${eventBanner(r,f.config.zone,now)}${eventFields(r,local(now,f.config.zone).date)}
- <small>${esc(f.config.zone)} · ${say('يتغيّر الموعد للطلبات المفتوحة أيضًا. يظل الخصم بموافقتكم.','Also updates open requests. Spending still needs approval.')}</small><button class="primary">${t('save')}</button></form>`
+ <small>${esc(f.config.zone)} · ${say('يتغيّر موعد الطلبات المفتوحة إلا اللي حدّدت لها وقت منفصل.','Also updates open orders unless you set a separate delivery time.')}</small><button class="primary">${t('save')}</button></form>`
 }
-export function prepCard(r,zone,now){
+export function orderTimeForm(f,o,now){
+ const today=local(now,f.config.zone).date
+ const date=o.date<today?today:o.date
+ return `<form data-form="orderTime:${esc(o.id)}" data-version="${f.version}" data-date="${esc(o.date)}">
+ <h3>${txt(o.reward)}</h3>
+ ${eventFields(o.reward,date,dayTiming(f,date).from)}
+ <small>${esc(f.config.zone)} · ${say('التعديل لهالطلب بس، وما راح تنخصم نجوم مرة ثانية. شيل الصح للرجوع لوقت المكافآت العادي.','Only this order changes. No extra stars are spent. Uncheck to use the regular reward window.')}</small>
+ <button class="primary">${t('save')}</button></form>`
+}
+export function prepCard(r,zone,now,orderId){
  const e=eventFor(r)
  if(!e)return ''
  const at=eventTime(e,zone),start=at-e.lead*60000
- return `<section class="prep-time"><b>${txt(r)}</b>${eventBanner(r,zone,now)}
+ return `<section class="prep-time">${orderId?'':`<b>${txt(r)}</b>`}${eventBanner(r,zone,now)}
  <div>${t('startPrep')} · <bdi>${stamp(start,zone)}</bdi> ${ticker(start,now,true)}</div>
- <div class="row">${btn('rewardTime:'+r.id,t('edit'),'outline')}${btn('eventCalendar:'+r.id,say('إضافة للتقويم','Add to calendar'),'soft')}</div></section>`
+ <div class="row">${orderId?'':btn('rewardTime:'+r.id,t('edit'),'outline')}${btn(orderId?'orderCalendar:'+orderId:'eventCalendar:'+r.id,say('إضافة للتقويم','Add to calendar'),'soft')}</div></section>`
 }
 export function prepList(f,now){
  const rank=r=>{

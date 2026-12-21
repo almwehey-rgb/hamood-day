@@ -248,3 +248,15 @@ dialog:has(.sequence-form){padding:14px}
 
 .today-focus .reward-prep-link{width:100%;margin-top:8px;min-height:42px;font-size:14px}
 .sequence-links [data-do^="nextNow"]{background:var(--green);color:#fff;border-color:transparent;font-size:15px;min-height:46px}
+
+.delivery-order{display:grid;gap:10px;min-width:0;padding-block:12px}
+.delivery-order+.delivery-order{border-top:1px solid var(--line)}
+.delivery-title,.delivery-title span,.delivery-actions{display:flex;align-items:center;gap:8px}
+.delivery-title b{flex:1;overflow-wrap:anywhere}
+.delivery-title .tile{width:46px;flex:none}
+.delivery-title span{font-size:14px;gap:4px}
+.delivery-date{font-size:14px}
+.delivery-actions{flex-wrap:wrap;gap:6px}
+.delivery-actions button{flex:1;padding:8px;min-height:44px;font-size:14px}
+.delivery-actions .edit-order-time{flex-basis:100%;font-size:16px;gap:7px;border:1px solid currentColor}
+.delivery-order .prep-time{margin:0}

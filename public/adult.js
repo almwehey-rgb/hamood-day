@@ -180,7 +180,16 @@ export function adultPage(s,page,now){
  const approvals=opportunities(Object.values(f.days).flat()).filter(x=>x.state==='pending').map(reviews).join('')
  const deliveries=f.orders.filter(o=>o.state==='scheduled').map(o=>{
   const e=eventFor(o.reward),at=eventTime(e,c.zone)
-  return (e?prepCard(o.reward,c.zone,now):setTime(o))+row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(e?e.date:o.date||''),btn('order:'+o.id+':deliver',t('deliver'),'primary',e?`data-unlock-at="${at}" ${at>now?'disabled':''}`:'')+(e?'':btn('order:'+o.id+':delay',t('delay'),'soft'))+btn('order:'+o.id+':cancel',t('cancel'),'danger'))
+  const times=dayTiming(f,o.date)
+  return `<article class="delivery-order">
+   <div class="delivery-title">${art(rewardIcon(o.reward))}<b>${txt(o.reward)}</b><span>${star()} ${stars(o.reward.cost)}</span></div>
+   ${e?prepCard(o.reward,c.zone,now,o.id):`<div class="delivery-date"><bdi>${esc(o.date)}</bdi> · <bdi dir="ltr"><bdi>${clock(times.from,s.me.clock24)}</bdi> – <bdi>${clock(times.to,s.me.clock24)}</bdi></bdi></div>`}
+   <div class="delivery-actions">
+   ${btn('orderTime:'+o.id,icon('clock',18)+t('orderTime'),'soft edit-order-time')}
+   ${btn('order:'+o.id+':deliver',t('deliver'),'primary',e?`data-unlock-at="${at}" ${at>now?'disabled':''}`:'')}
+   ${e?'':btn('order:'+o.id+':delay',t('delay'),'soft')}
+   ${btn('order:'+o.id+':cancel',t('cancel'),'danger')}
+   </div></article>`
  }).join('')
  const planned=c.rewards.filter(r=>r.active&&eventFor(r)&&eventTime(eventFor(r),c.zone)>now&&!f.orders.some(o=>o.reward.id===r.id&&['requested','scheduled'].includes(o.state)))
   .sort((a,b)=>eventTime(eventFor(a),c.zone)-eventTime(eventFor(b),c.zone))

@@ -117,3 +117,49 @@ test('a previous timed order cannot mask a closer upcoming reward',()=>{
  assert.ok(card.includes(other.ar))
  assert.match(card,/00:59:00/)
 })
+
+test('a parent edits just one paid delivery, even when the reward was removed',()=>{
+ const {f,r,run,request}=setup()
+ r.event=false
+ request()
+ const o=f.orders[0]
+ run({op:'order',id:o.id,state:'requested',value:'approve'})
+ const balance=f.balance
+ f.config.rewards=f.config.rewards.filter(item=>item.id!==r.id)
+ const event={date:'2026-12-22',minute:1050,lead:15,match:false}
+ const change={op:'orderTime',id:o.id,previousDate:o.date,version:f.version,event}
+ assert.throws(()=>run(change,'child'),/FORBIDDEN/)
+ assert.throws(()=>run({...change,previousDate:'2026-12-24'}),/STALE_VERSION/)
+ assert.throws(()=>run({...change,event:{...event,date:'2026-12-20'}}),/EXPIRED/)
+ run(change)
+ assert.throws(()=>run(change),/STALE_VERSION/)
+ assert.equal(o.state,'scheduled')
+ assert.equal(o.date,event.date)
+ assert.equal(f.balance,balance)
+ assert.equal(r.event,false)
+ assert.ok(homePrize(f).includes('data-event-at="'+eventTime(event,zone)+'"'))
+ const deliver={op:'order',id:o.id,state:o.state,value:'deliver'}
+ assert.throws(()=>run(deliver,'adult',eventTime(event,zone)-1),/WINDOW/)
+ run(deliver,'adult',eventTime(event,zone))
+ assert.throws(()=>run({...change,version:f.version,previousDate:o.date}),/ALREADY_REVIEWED/)
+ assert.equal(f.balance,balance)
+})
+test('individual appointments survive a catalog edit and can return to the ordinary window',()=>{
+ const {f,r,run,request}=setup()
+ r.event=false
+ request()
+ const o=f.orders[0]
+ const edit=event=>run({op:'orderTime',id:o.id,previousDate:o.date,version:f.version,event})
+ const event={date:'2026-12-22',minute:1000,lead:0,match:false}
+ assert.throws(()=>edit(event),/ALREADY_REVIEWED/)
+ run({op:'order',id:o.id,state:'requested',value:'approve'})
+ edit(event)
+ run({op:'rewardTime',id:r.id,event:{...event,minute:1080},version:f.version})
+ assert.equal(eventFor(o.reward).minute,1000)
+ edit({...event,minute:1030})
+ assert.equal(eventFor(o.reward).minute,1030)
+ edit(false)
+ assert.equal(eventFor(o.reward),null)
+ assert.equal(o.date,'2026-12-21')
+ assert.equal(f.balance,15)
+})

@@ -510,6 +510,8 @@ kitPaid|تم الخصم ووصلت القطعة لحمّود|Stars spent and out
 trial|تجربة الأسبوعين|Two-week trial
 phonePlan|أوقات الآيفون|iPhone hours
 rewardTime|موعد المكافأة|Reward time
+orderTime|تعديل الوقت|Edit time
+orderTimeSaved|تعدّل موعد التسليم من غير خصم نجوم إضافية|Delivery time updated. No extra stars spent.
 rewardPrep|مواعيد المكافآت وتجهيزها|Reward times and preparation
 timeNeeded|حدّد الموعد أول|Set the time first
 eventPassed|انتهى الموعد|Time passed

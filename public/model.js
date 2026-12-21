@@ -413,13 +413,27 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  }else{
   assert(adult,'FORBIDDEN')
   switch(a.op){
+   case 'orderTime':{
+    same()
+    const o=f.orders.find(x=>x.id===a.id)
+    assert(o&&!o.kit&&o.state==='scheduled','ALREADY_REVIEWED')
+    assert(o.date===a.previousDate,'STALE_VERSION')
+    assert(a.event!==undefined&&validEvent(a.event))
+    if(a.event)assert(eventTime(a.event,c.zone)>now,'EXPIRED')
+    // Only update the paid order snapshot, including rewards removed from the shop.
+    const fallback=eventFor(o.reward)?slot(f,now):o.date
+    timeOrder(o,{event:a.event},fallback)
+    o.customTime=true
+    o.updated=now
+    f.version++
+    break}
    case 'rewardTime':{
     same()
     const r=c.rewards.find(r=>r.id===a.id)
     assert(r&&a.event!==undefined&&validEvent(a.event))
     if(a.event)assert(eventTime(a.event,c.zone)>now,'EXPIRED')
     r.event=a.event
-    for(const o of f.orders)if(!o.kit&&o.reward.id===r.id)timeOrder(o,r,eventFor(o.reward)?slot(f,now):o.date)
+    for(const o of f.orders)if(!o.kit&&!o.customTime&&o.reward.id===r.id)timeOrder(o,r,eventFor(o.reward)?slot(f,now):o.date)
     f.version++
     break}
    case 'saveJar':{
@@ -515,7 +529,7 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     f.config=a.config;f.published=true;f.version++
     for(const o of f.orders){
      const r=f.config.rewards.find(r=>r.id===o.reward.id)
-     if(r&&r.event!==undefined&&JSON.stringify(r.event)!==JSON.stringify(o.reward.event))timeOrder(o,r,eventFor(o.reward)?slot(f,now):o.date)
+     if(r&&!o.customTime&&r.event!==undefined&&JSON.stringify(r.event)!==JSON.stringify(o.reward.event))timeOrder(o,r,eventFor(o.reward)?slot(f,now):o.date)
     }
     if(f.jar){
      const amount=jarAmount(f)
