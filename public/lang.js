@@ -492,6 +492,13 @@ awaitParent|بانتظار الأهل|Waiting for a parent
 tryTogether|نجرب سوا|Try together
 elapsedSlot|انتهى وقتها|Time passed
 journey|رحلتي|My journey
+boutique|متجر ملابسي|My outfit shop
+wear|لبستها|Outfit updated
+kitReady|وصلت ملابسي|Outfit unlocked
+kitSent|وصل طلبك للأهل|Request sent
+kitPaid|تم الخصم ووصلت القطعة لحمّود|Stars spent and outfit delivered
+trial|تجربة الأسبوعين|Two-week trial
+phonePlan|أوقات الآيفون|iPhone hours
 saveJar|حصّالة النجوم|Star jar
 jarEdit|حصّالة النجوم|Star jar
 challenge|تحدّي الأسبوع|Weekly challenge

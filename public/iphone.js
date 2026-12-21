@@ -1,6 +1,6 @@
 import {btn,clock,esc} from './ui.js'
 import {lang,t} from './lang.js'
-import {local} from './model.js'
+import {local,hm} from './model.js'
 import {phoneDecision} from './phone-rule.js'
 
 const say=(ar,en)=>lang==='ar'?ar:en
@@ -20,18 +20,29 @@ export function phonePanel(s,now,link,expand=false){
   <p>${say('أول ما تفعّله يبدأ بالمنع. لازم تضبط الاختصار على آيفون حمّود مرة وحدة.','Starts blocked. Set up the shortcut on the child’s iPhone once.')}</p>
   ${btn('phoneSet:connect',say('إنشاء رابط خاص','Create private link'),'primary')}${note()}</div>`
  const {date,minute}=local(now,f.config.zone)
- const {allowed,temporary,scheduled,windows}=phoneDecision(f,date,minute,now)
+ const {allowed,temporary,scheduled,windows,custom}=phoneDecision(f,date,minute,now)
  const time=n=>'<bdi>'+esc(clock(n,s.me?.clock24))+'</bdi>'
- const status=temporary?say('سماح مؤقت لين ','Allowed until ')+time(local(phone.until,f.config.zone).minute):scheduled?say('حسب جدول اليوم','Today’s schedule'):say('منع مستمر','Always blocked')
+ const rule=phone.window||{start:960,end:1020,days:[0,1,2,3,4,5,6]}
+ const status=temporary?(phone.paused?say('منع مؤقت لين ','Paused until '):say('سماح مؤقت لين ','Allowed until '))+time(local(phone.until,f.config.zone).minute):custom?say('أوقات الآيفون الخاصة','Custom iPhone hours'):scheduled?say('حسب جدول اليوم','Today’s schedule'):say('منع مستمر','Always blocked')
  const seen=link?.seen?new Date(link.seen).toLocaleString(lang==='ar'?'ar-KW':'en-US',{timeZone:f.config.zone,dateStyle:'short',timeStyle:'short'}):''
  const press=(mode,label,on)=>btn('phoneSet:'+mode,label,on?'primary':'soft','aria-pressed="'+on+'"')
  const intervals=windows.map(r=>'<bdi class="phone-window" dir="ltr">'+time(r.start)+' – '+time(r.end)+'</bdi>').join(' · ')
  return `<div class="phone-panel" data-version="${esc(phone.version)}">
  <div class="phone-state ${allowed?'allowed':''}"><strong>${allowed?say('مسموح عند الفتح','Allowed on open'):say('ممنوع عند الفتح','Blocked on open')}</strong><span>${status}</span></div>
- <div class="phone-actions">${press('block',say('منع الآن','Block now'),!temporary&&!scheduled)}${press('schedule',say('حسب الجدول','Use schedule'),!temporary&&scheduled)}</div>
- <small>${say('وقت الشاشة اليوم، يشمل خانة السوني','Screen time today, including the console slot')} · ${intervals||say('ما فيه وقت محدّد','No time scheduled')}</small>
+ <div class="phone-actions">${press('block',say('منع الآن','Block now'),!temporary&&!scheduled&&!custom)}${press('schedule',say('حسب الجدول','Use schedule'),!temporary&&scheduled)}</div>
+ <small>${custom?say('وقت الآيفون اليوم','iPhone hours today'):say('وقت الشاشة بالجدول، يشمل السوني','Scheduled screen time including the console')} · ${intervals||say('ما فيه وقت محدّد','No time scheduled')}</small>
+ <details ${custom&&!temporary?'open':''}><summary>${say('أحدّد أيام وساعات للآيفون','Choose days and hours')}</summary>
+ <form data-form="phoneRule">
+ <small>${say('يسمح بهالوقت في الأيام المحددة ويمنع باقي الأوقات. جدول حمّود ما يتغيّر.','Allow only in this window on selected days. The daily routine stays unchanged.')}</small>
+ <div class="phone-days">${Array.from({length:7},(_,i)=>`<label><input type="checkbox" name="days" value="${i}" ${rule.days.includes(i)?'checked':''}>${new Date(Date.UTC(2026,1,1+i)).toLocaleDateString(lang,{weekday:'short',timeZone:'UTC'})}</label>`).join('')}</div>
+ <div class="phone-actions"><label>${say('من','From')}<input type="time" required name="start" value="${hm(rule.start)}"></label><label>${say('إلى','To')}<input type="time" required name="end" value="${hm(rule.end)}"></label></div>
+ <button class="primary">${say('فعّل الأوقات الخاصة','Use these hours')}</button></form></details>
+ ${temporary?btn('phoneSet:resume',say('إلغاء المؤقّت والرجوع للوضع السابق','End override and resume'),'outline'):''}
  <strong>${say('اسمح من الحين','Allow from now')}</strong>
  <div class="phone-actions">${[15,30,60].map(n=>btn('phoneSet:temporary:'+n,n+say(' دقيقة',' min'),'soft')).join('')}</div>
+ <details><summary>${say('سماح أو منع من دقيقة إلى ١٢٠ دقيقة','Allow or pause for 1–120 minutes')}</summary>
+ <form data-form="phoneOverride"><div class="phone-actions"><label>${say('الوضع','Mode')}<select name="override"><option value="pause">${say('منع مؤقت','Pause')}</option><option value="temporary">${say('سماح مؤقت','Allow')}</option></select></label>
+ <label>${say('دقائق','Minutes')}<input type="number" inputmode="numeric" name="minutes" min="1" max="120" required value="10"></label></div><button class="primary">${t('start')}</button></form></details>
  <small>${say('بعدها يرجع للوضع السابق. ما تنخصم نجوم.','Returns to the previous mode. No stars are deducted.')}</small>
  <div class="row spaced"><small>${seen?say('آخر طلب للرابط','Last link check')+' · '+esc(seen):say('ما وصل طلب من الرابط للحين','No checks received yet')}</small>${btn('phonePanel',t('reload'),'outline')}</div>
  <details ${expand||!seen?'open':''}><summary>${say('تفعيل الاختصار على الآيفون','Set up the iPhone shortcut')}</summary>

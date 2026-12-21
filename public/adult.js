@@ -1,3 +1,4 @@
+import {coaching,trialShortcut} from './coach.js'
 import {habitReport,journeyPanel} from './journey.js'
 import {spendable,jarAmount,routineStatus} from './model.js'
 import {dayType} from './asa.js'
@@ -165,9 +166,9 @@ export function adultPage(s,page,now){
  const rewardRequests=f.orders.filter(o=>o.state==='requested').map(o=>{
   const {cost}=o.reward
   return `<div class="parent-prize">
-   <div class="row">${art(rewardIcon(o.reward))}<b>${txt(o.reward)}</b><span>${star()} ${stars(cost)}</span></div>
-   <div class="row">${btn('order:'+o.id+':approve',t('approve'),'primary',spendable(f,o.reward.id)<cost?'disabled':'')}${btn('order:'+o.id+':cancel',t('cancel'),'danger')}</div>
-   <small>${spendable(f,o.reward.id)>=cost?t('afterReward')+' · '+stars(f.balance-cost):t(f.balance>=cost?'JAR_RESERVED':'INSUFFICIENT_STARS')}</small>
+   <div class="row">${art(rewardIcon(o.reward))}<b>${txt(o.reward)}${o.kit?' · '+t('boutique'):''}</b><span>${star()} ${stars(cost)}</span></div>
+   <div class="row">${btn('order:'+o.id+':approve',t('approve'),'primary',spendable(f,o.kit?undefined:o.reward.id)<cost?'disabled':'')}${btn('order:'+o.id+':cancel',t('cancel'),'danger')}</div>
+   <small>${spendable(f,o.kit?undefined:o.reward.id)>=cost?t('afterReward')+' · '+stars(f.balance-cost):t(f.balance>=cost?'JAR_RESERVED':'INSUFFICIENT_STARS')}</small>
   </div>`
  }).join('')
  const alerts=f.help.filter(h=>!['guest','movieRequest'].includes(h.type)&&!h.closed).map(h=>row(t(h.type)+' · <bdi>'+(local(h.at,c.zone).date===date?clock(local(h.at,c.zone).minute,s.me.clock24):stamp(h.at,c.zone))+'</bdi>',btn('close:'+h.id,t('close'),'blue'))).join('')
@@ -175,7 +176,7 @@ export function adultPage(s,page,now){
  const deliveries=f.orders.filter(o=>o.state==='scheduled').map(o=>row(txt(o.reward)+' · '+stars(o.reward.cost)+' '+(o.date||''),btn('order:'+o.id+':deliver',t('deliver'),'primary')+btn('order:'+o.id+':delay',t('delay'),'soft')+btn('order:'+o.id+':cancel',t('cancel'),'danger'))).join('')
  const week=()=>{
   const group=Object.entries(f.days).filter(([d])=>d>=plus(date,-6)&&d<=date).flatMap(([d,day])=>opportunities(day).filter(x=>x.goal&&(d!==date||x.start<=minute)))
-  return habitReport(f,date,minute)+journeyPanel(f,date,minute,true)+weekly(f,date,minute)+pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
+  return coaching(f,date,minute)+habitReport(f,date,minute)+journeyPanel(f,date,minute,true)+weekly(f,date,minute)+pane('lastWeek',[...new Set(group.map(x=>x.goal.id))].map(id=>{
    const g=group.filter(x=>x.goal.id===id)
    return row(txt(g[0].goal),`${t('opportunities')} ${g.length} · ${t('success')} ${g.filter(x=>x.state==='approved').length} · ${t('assisted')} ${g.filter(x=>x.assisted).length}`)
   }).join('')||t('none'))+pane('ledger',s.ledger.map(l=>row(t(l.kind)+' <bdi dir="ltr">'+l.amount+'</bdi> · '+esc(l.reason),name(l.actor)+' '+stamp(l.at,c.zone)+(l.kind!=='correction'&&!s.ledger.some(z=>z.kind==='correction'&&z.source===l.source)?btn('correction:'+l.source,t('correction'),'outline'):''))).join('')||t('none'))+pane('history',[...f.audit,...s.history].sort((a,b)=>new Date(b.at)-new Date(a.at)).map(v=>row(t(v.op||v.event),name(v.actor)+' · '+stamp(v.at,c.zone))).join('')||t('none'))
@@ -213,7 +214,7 @@ export function adultPage(s,page,now){
     ${count?'':`<small>${icon('check',18)} ${t('caughtUp')}</small>`}
    </section>
    ${deliveries?pane('toDeliver',deliveries):''}
-   <div class="family-goals">${btn('jarEdit','🏦 '+t('saveJar')+(jarAmount(f)?' · '+jarAmount(f):''),'outline')}${btn('page:week','🏆 '+t('challenge'),'outline')}</div>
+   <div class="family-goals">${btn('jarEdit','🏦 '+t('saveJar')+(jarAmount(f)?' · '+jarAmount(f):''),'outline')}${btn('page:week','🏆 '+t('challenge'),'outline')}${trialShortcut(f,date)}${s.demo?'':btn('phonePanel','📱 '+t('phonePlan'),'outline')}</div>
    <section class="panel parent-tools">
    ${f.feeling?`<div class="row">${emotion(f.feeling.value)}${t('feel')} · ${t(f.feeling.value)}</div>`:''}
    ${f.published?familyLinks(date,f)+modeButton(f,date):''}

@@ -1,3 +1,4 @@
+import {outfit,patch} from './outfits.js'
 import {bedtimeBooks} from './bedtime-books.js'
 import {bedtimeRow} from './stories.js'
 import {badgeArt,isPicture,isBadge,rewardIcon} from './badges.js'
@@ -13,6 +14,7 @@ export const btn=(action,label,cls='',extra='')=>`<button type="button" class="$
 export const installButton=()=>btn('installApp',icon('install',20)+t('installApp'),'soft install-app')
 export const symbol=(action,i,title,cls='')=>btn(action,icon(i),cls+' round',`aria-label="${t(title)}" title="${t(title)}"`)
 export function art(k){
+ if(outfit(k))return '<span class="tile closet-art">'+patch(k)+'</span>'
  if(k==='ronaldo')return '<img class="tile reward-picture" src="/ronaldo.jpg" alt="Cristiano Ronaldo" title="Photo: Anna Nessi / soccer.ru, CC BY-SA 3.0">'
  if(k==='footballPS5')return '<span class="tile football-ps5" role="img" aria-label="'+t('footballPS5')+'"><img src="/ps5.png" alt=""><span></span></span>'
  if(isPicture(k))return '<img class="tile reward-picture" src="/api/day?image=reward&amp;id='+k+'" alt="">'
@@ -36,7 +38,7 @@ export function emotion(key){
  const face=['😊','😔','😓','🤩','😠','😐','😟','😎','😴'][n]
  return `<span aria-hidden="true" class="expression" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"><span>${face}</span></span>`
 }
-export const player=p=>`<span class="player" style="--shirt:${colors[p.color]}">${portrait(p.avatar)}${p.number||p.color?`<small class="jersey">${p.number||''}</small>`:''}</span>`
+export const player=p=>`<span class="player" style="--shirt:${outfit(p.outfit?.shirt)?.base||colors[p.color]}">${portrait(p.avatar)}${patch(p.outfit?.hat)}${patch(p.outfit?.pin)}${p.outfit?.shirt?patch(p.outfit.shirt,p.number):p.number||p.color?`<small class="jersey">${p.number||''}</small>`:''}</span>`
 export function clock(n,h24=false){
  return new Intl.DateTimeFormat(lang==='ar'?'ar-KW-u-nu-latn':'en-US',{timeZone:'UTC',hour:'numeric',minute:'2-digit',hourCycle:h24?'h23':'h12'}).format(new Date(n*60000))
 }
@@ -139,7 +141,7 @@ export function childPage(s,page,now){
  const tier=Math.min(4,level)
  const prize=c.rewards.find(r=>r.active&&r.id===p.target)||c.rewards.find(r=>r.active)
  const cant=!x||!['open','needs_help','withdrawn'].includes(x.state)
- const activeOrders=f.orders.filter(o=>['scheduled','requested'].includes(o.state)||o.state==='delivered'&&o.date===date)
+ const activeOrders=f.orders.filter(o=>!o.kit).filter(o=>['scheduled','requested'].includes(o.state)||o.state==='delivered'&&o.date===date)
   .sort((a,b)=>(b.approved||0)-(a.approved||0))
  const order=activeOrders[0]
  const when=o=>o.date===date?t('today'):o.date===plus(date,1)?t('tomorrow'):esc(o.date)
@@ -196,7 +198,7 @@ export function childPage(s,page,now){
   </article>`
  }
  const rewards=()=>`<section class="panel reward-panel">
- <div class="reward-head"><h2>${t('rewards')}</h2>${jarAmount(f)?btn('journey','🏦 '+jarAmount(f)+' · '+t('saveJar'),'soft'):''}${activeOrders.some(o=>o.date)?'':`<div>${icon('clock',17)}${slot(f,now)===date?t('today'):slot(f,now)} <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div>`}</div>
+ <div class="reward-head"><h2>${t('rewards')}</h2>${btn('boutique',patch('kit-pitch')+t('boutique'),'kit-open',`aria-label="${t('boutique')}"`)}${jarAmount(f)?btn('journey','🏦 '+jarAmount(f)+' · '+t('saveJar'),'soft'):''}${activeOrders.some(o=>o.date)?'':`<div>${icon('clock',17)}${slot(f,now)===date?t('today'):slot(f,now)} <bdi>${clock(dayTiming(f,slot(f,now)).from)} – ${clock(dayTiming(f,slot(f,now)).to)}</bdi></div>`}</div>
  <div class="reward-grid" data-pages>${activeOrders.map(o=>`<div class="child-order soft" data-say="${txt(o.reward)}. ${orderState(o)}">
    <div class="reward-art">${art(rewardIcon(o.reward))}</div>
    <div><strong>${txt(o.reward)}</strong><span>${icon(o.state==='requested'?'clock':'check',18)}${orderState(o)}</span>
@@ -205,7 +207,7 @@ export function childPage(s,page,now){
   </div>`).join('')}${gifts}
  ${c.rewards.filter(r=>r.active).map(rewardCard).join('')||t('noRewards')}</div></section>`
  return header(page,true)+`<main class="wrap child" data-view="${page}" data-unread="${inbox}"><div class="welcome tier-${tier}">
- ${btn('profile',player(p),'avatar',`aria-label="${t('profile')}"`)}
+ ${btn('profile',player(p),'avatar buddy '+(reaction||'hello'),`aria-label="${t('boutique')}"`)}
  <h1>${t('hi')} <bdi>${esc(s.demo&&lang==='en'?'Hamood':f.child)}</bdi>! <span class="wave">${reaction?emotion(reaction):'👋'}</span></h1>
  ${btn('journey',['🌱','🌟','🚀','👑'][tier-1]+' '+level,'level-link',`aria-label="${t('journey')} · ${level}"`)}
  ${btn('page:rewards',star()+`${t('myStars')} <strong>${f.balance}</strong>`,'balance')}</div>

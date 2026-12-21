@@ -9,7 +9,10 @@ export function phoneDecision(f,date,minute,now){
  const rows=f.periods
   ?f.periods.actual??f.periods[dayType(f,date)]
   :f.days[date]??f.exceptions[date]??f.config[dayType(f,date)]
- const windows=f.published?(rows||[]).filter(x=>x.screen===true||x.id==='screen'||x.icon==='screen'):[]
+ const custom=phone?.mode==='custom'
+ const rule=phone?.window
+ const matches=custom&&rule?.days?.includes(new Date(date).getUTCDay())
+ const windows=custom?(matches?[rule]:[]):f.published?(rows||[]).filter(x=>x.screen===true||x.id==='screen'||x.icon==='screen'):[]
  const inWindow=windows.some(x=>x.start<=minute&&minute<x.end)
- return {allowed:!!phone&&(temporary||scheduled&&inWindow),temporary,scheduled,windows}
+ return {allowed:!!phone&&(temporary?!phone.paused:(scheduled||custom)&&inWindow),temporary,scheduled,windows,custom}
 }

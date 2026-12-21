@@ -1,5 +1,6 @@
 // Pure transitions. The server supplies the actor, time, request ID and locked revision.
 import {isBadge,isPicture,rememberRewards,normal} from './badges.js'
+import {outfit,owns,dressed} from './outfits.js'
 import {bedtimeRow} from './stories.js'
 import {bedtimeBooks} from './bedtime-books.js'
 import {dayType} from './asa.js'
@@ -273,7 +274,7 @@ export function journey(f,date,minute){
 export function slot(f,now,delay=0){
  const c=f.config,{date,minute}=local(now,c.zone)
  let d=plus(date,Math.max(delay,minute>=dayTiming(f,date).to?1:0))
- while(f.orders.some(o=>o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
+ while(f.orders.some(o=>!o.kit&&o.date===d&&['scheduled','delivered'].includes(o.state)))d=plus(d,1)
  return d
 }
 export function profile(p,c,canUsePhoto=false){
@@ -303,9 +304,10 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
  }
  if(a.op==='profile'){
   if(adult)same()
-  const medals=f.profile.medals
+  const medals=f.profile.medals,worn=f.profile.outfit
   f.profile=profile(a.profile,c,!!f.photo)
   if(medals)f.profile.medals=medals
+  if(worn)f.profile.outfit=worn
  }else if(child){
   switch(a.op){
    case 'pickStory':{
@@ -369,7 +371,23 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(!f.help.some(x=>!x.closed&&x.type===a.op&&x.at>now-30000))f.help.push({id:request,type:a.op,at:now,key:current?.key||''})
     break
    case 'feel':assert(moods.includes(a.value));f.feeling={value:a.value,until:now+86400000};break
+   case 'wear':{
+    const item=outfit(a.id)
+    assert(item&&owns(f,item.id),'FORBIDDEN')
+    assert(a.previous===(f.profile.outfit?.[item.slot]||''),'STALE_VERSION')
+    f.profile=dressed(f.profile,item.id)
+    if(a.previous===item.id)delete f.profile.outfit[item.slot]
+    break}
    case 'request':{
+    if(a.kit===true){
+     const item=outfit(a.id)
+     assert(item&&a.cost===item.cost,'EXPIRED')
+     assert(!owns(f,item.id)&&!f.orders.some(o=>o.kit&&o.reward.id===item.id&&o.state==='requested'),'PENDING')
+     assert(spendable(f)>=item.cost,'INSUFFICIENT_STARS')
+     const {id,ar,en,icon,cost}=item
+     f.orders.push({id:request,kit:true,reward:{id,ar,en,icon,cost},state:'requested',at:now})
+     break
+    }
     const reward=c.rewards.find(r=>r.active&&r.id===a.id)
     assert(reward&&reward.cost===a.cost,'EXPIRED');assert(spendable(f,reward.id)>=reward.cost,'INSUFFICIENT_STARS')
     assert(!f.orders.some(o=>o.state==='requested'&&o.reward.id===a.id),'PENDING')
@@ -402,6 +420,20 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     assert(['dad','mom'].includes(a.partner)&&['walk','book','tidy'].includes(a.habit))
     f.challenge={start:date,partner:a.partner,habit:a.habit,revision:request,marks:[]}
     break}
+   case 'trial':{
+    assert(a.date===date,'EXPIRED')
+    assert(a.previous===(f.trial?.revision||''),'STALE_VERSION')
+    if(a.restart){
+     assert(f.trial&&date>plus(f.trial.start,13),'EXPIRED')
+     f.trial={start:date,logs:{},revision:request}
+     break
+    }
+    assert([0,1,2].includes(a.value)&&typeof a.note==='string'&&a.note.length<=120)
+    const study=f.trial||{start:date,logs:{}}
+    assert(date>=study.start&&date<=plus(study.start,13),'EXPIRED')
+    study.logs[date]={value:a.value,note:a.note.trim()}
+    study.revision=request;f.trial=study
+    break}
    case 'phoneControl':{
     // Optimistic versioning prevents an old screen from undoing the other parent's changes.
     const old=f.iphone
@@ -412,12 +444,18 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     }else{
      assert(old,'EXPIRED')
      if(a.mode==='disconnect')delete f.iphone
-     else if(a.mode==='temporary'){
-      assert([15,30,60].includes(a.minutes))
-      f.iphone={...old,version:request,until:now+a.minutes*60000}
+     else if(a.mode==='temporary'||a.mode==='pause'){
+      assert(Number.isInteger(a.minutes)&&a.minutes>=1&&a.minutes<=120)
+      f.iphone={...old,version:request,until:now+a.minutes*60000,paused:a.mode==='pause'}
+     }else if(a.mode==='custom'){
+      assert(Number.isInteger(a.start)&&Number.isInteger(a.end)&&a.start>=0&&a.end<=1439&&a.start<a.end)
+      assert(Array.isArray(a.days)&&a.days.length>=1&&a.days.length<=7&&new Set(a.days).size===a.days.length&&a.days.every(d=>Number.isInteger(d)&&d>=0&&d<=6))
+      f.iphone={...old,version:request,mode:'custom',window:{start:a.start,end:a.end,days:a.days},until:0,paused:false}
+     }else if(a.mode==='resume'){
+      f.iphone={...old,version:request,until:0,paused:false}
      }else{
       assert(['schedule','block'].includes(a.mode))
-      f.iphone={id:old.id,version:request,mode:a.mode}
+      f.iphone={...old,version:request,mode:a.mode,until:0,paused:false}
      }
     }
     break}
@@ -623,6 +661,15 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     const o=f.orders.find(x=>x.id===a.id)
     assert(o&&['requested','scheduled'].includes(o.state)&&a.state===o.state,'ALREADY_REVIEWED')
     if(a.value==='approve'){
+     if(o.kit){
+      const item=outfit(o.reward.id)
+      assert(o.state==='requested'&&item&&o.reward.cost===item.cost&&!owns(f,item.id),'EXPIRED')
+      money('redeem',-item.cost,o.id,item.ar)
+      f.closet=[...(f.closet||[]),item.id]
+      f.profile=dressed(f.profile,item.id)
+      Object.assign(o,{paidBalance:f.balance,date,state:'delivered',by:actor,approved:now,updated:now})
+      break
+     }
      assert(o.state==='requested'&&c.rewards.some(r=>r.active&&r.id===o.reward.id),'EXPIRED')
      money('redeem',-o.reward.cost,o.id,o.reward.ar,o.reward.id)
      if(o.reward.id===f.jar?.id)delete f.jar
@@ -664,7 +711,7 @@ export function childView(f,now){
  // Only share the readable books during the actual bedtime preparation slot.
  const books=f.published&&bedtimeRow(current)?{bedtimeBooks:(f.aiBooks||[]).map(({id,story})=>({id,story}))}:{}
  const feeling=f.feeling&&moods.includes(f.feeling.value)?{value:f.feeling.value,until:f.feeling.until}:undefined
- return {...books,journey:journey(f,date,minute),jar:f.jar?{id:f.jar.id,amount:jarAmount(f)}:undefined,child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved})=>({id,reward,state,date,paidBalance,approved}))}
+ return {...books,closet:f.closet||[],journey:journey(f,date,minute),jar:f.jar?{id:f.jar.id,amount:jarAmount(f)}:undefined,child:f.child,profile:f.profile,bedAlarm:f.bedAlarm!==false,feeling,movie:f.movie?{...f.movie,requestState:movieRequest(f)?.state}:undefined,guestStatus:guestReport(f,date)?.state,flex:f.flex?.date===date?f.flex:undefined,waitingTreats:waitingTreats(f),boxGoal:f.boxGoal??3,config:{games:f.config.games?.filter(g=>rows.some(x=>x.options?.includes(g.id))),zone:f.config.zone,bed:f.config.bed,from:f.config.from,to:f.config.to,rewards:f.config.rewards.filter(r=>r.active)},days:{[date]:rows.map(forChild)},published:f.published,exceptions:{},help:[],balance:f.balance,orders:f.orders.filter(o=>o.state!=='cancelled'&&(o.state!=='delivered'||o.date===date)).map(({id,reward,state,date,paidBalance,approved,kit})=>({id,reward,state,date,paidBalance,approved,...(kit?{kit:true}:{})}))}
 }
 
 // Only today's actual occurrences move. Keep keys and review/timer state intact.

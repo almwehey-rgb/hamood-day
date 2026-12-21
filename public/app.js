@@ -17,6 +17,9 @@ import {bedtimeBooks,tonight} from './bedtime-books.js'
 import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {parentTime,openAdjust,timeChangeNotice} from './today.js'
 import {openFlex,openNow} from './flex.js'
+import {trialPanel} from './coach.js'
+import {boutique} from './boutique.js'
+import {outfit} from './outfits.js'
 import {jarEditor,journeyPanel} from './journey.js'
 import {spendable} from './model.js'
 import {movieCues,guestReport,guestTask,dayTiming,boxStatus,medalBook} from './model.js'
@@ -161,6 +164,9 @@ function describeTap(el){
  const inWizard=modal.open&&modal.querySelector('[data-do^="pick:"]')
  if(!(inWizard?profileDraft?.sound:f().profile.sound))return
  const label=el.dataset.say||el.getAttribute('aria-label')||el.innerText
+ if(op==='boutique')return speak(t('boutique'))
+ if(op==='cheer')return speak(lang==='ar'?'كفّك يا بطل!':'High five!')
+ if(op==='tryKit')return speak(txt(outfit(v)))
  if(op==='emotion')return speak(moodSpeech(v,t,lang))
  if(op==='movieAsk')return speak(t('movieAsk'))
  if(op==='movieOpen'&&f().movie?.views===1)return speak(t('movieConfirm'))
@@ -268,6 +274,8 @@ function load(s,refresh=false){
  const changed=!before||s.session!==before.session||s.role!==before.role
  if(changed||s.data?.balance!==before?.data?.balance)stopReceipt()
  if(changed){stopBedtime();profileDraft=null;window.scrollTo(0,0);close();edit.config=null;page=new URLSearchParams(location.search).get('tasks')==='voice'?'extrasTitle':s.role==='adult'?'dashboard':'home';dirty=false}
+ const preview=modal.querySelector('.boutique')?.dataset.preview
+ if(preview&&paid.length)close()
  const incomingActivity=!changed&&s.role==='child'&&!s.demo&&s.rev!==before.rev&&!modal.open
   &&prepare(s.data,s.now).current
  const showActivity=incomingActivity?.instant&&incomingActivity.key!==prepare(before.data,s.now).current?.key
@@ -285,6 +293,7 @@ function load(s,refresh=false){
  if(s.demo)put('demo',{...s,saved:Date.now()})
  if(!refresh||changed||before.rev!==s.rev||oldMinute!==today().minute||s.greetings?.map(g=>g.id).join()!==before.greetings?.map(g=>g.id).join())render()
  else if(s.role==='adult'&&document.querySelector('#sync'))document.querySelector('#sync').textContent=t('sync')+' · '+new Date(s.now).toLocaleTimeString(lang,{timeZone:f().config.zone})
+ if(preview&&!paid.length&&!changed&&s.role==='child'&&before.rev!==s.rev&&modal.querySelector('.boutique'))pop('boutique',boutique(s.data,preview))
  if(showActivity)window.scrollTo(0,0)
  if(incomingActivity&&!showActivity&&!paid.length){
   const notice=timeChangeNotice(before.data,incomingActivity,s.now)
@@ -327,6 +336,7 @@ function load(s,refresh=false){
  if(!paid.length&&refresh&&s.role==='child'&&s.data.balance>before?.data?.balance){
   const earned=s.data.balance-before.data.balance
   celebrate()
+  app.querySelector('.buddy')?.classList.add('cheering')
   const ready=boxStatus(f(),today().rows).ready&&!boxStatus(before.data,prepare(before.data,before.now).rows).ready
   if(f().profile.sound)speak(t(ready?'openBox':'approved'),lang,ready?['boxReady']:[earned===1?'earned':'congrats'])
   flash('⭐ '+(earned===1?t('approved'):'+'+stars(earned)))
@@ -360,7 +370,7 @@ async function sync(refresh=false,probe=false){
   const active=touched&&!document.hidden
   if(!probe)touched=false
   const s=await api(probe?{op:'read',session:state.session,knownRev:state.rev}:{op:'read',active})
-  if(s.unchanged||refresh&&(busy||mode||state?.demo||modal.open||document.hidden))return
+  if(s.unchanged||refresh&&(busy||mode||state?.demo||modalBusy()||document.hidden))return
   if(queued().length&&s.session!==queued()[0].session)put('queue',null)
   const was=offline;offline=false;put('signed',true)
   if(refresh&&dirty&&s.session===state?.session){
@@ -619,6 +629,30 @@ async function click(action,slotKey){
  const {current:x,date,rows}=today(),p=f().profile,c=f().config
  const changeProfile=(mods)=>act({op:'profile',profile:{...p,...mods},version:f().version})
  switch(op){
+ case 'trialView':
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  pop('trial',trialPanel(f(),date));break
+ case 'trialStart':{
+  const previous=modal.querySelector('[data-previous]').dataset.previous
+  if(confirm(lang==='ar'?'تبدأ تجربة جديدة وتستبدل سجلات التجربة السابقة؟':'Replace the previous trial and start again?'))
+   await act({op:'trial',previous,date:v,restart:true})
+  break}
+ case 'boutique':case 'tryKit':pop('boutique',boutique(f(),v||p.outfit?.shirt));break
+ case 'cheer':{
+  const doll=modal.querySelector('.doll')
+  doll.classList.remove('clap');void doll.offsetWidth;doll.classList.add('clap')
+  break}
+ case 'buyKit':{
+  const r=outfit(v)
+  if(!r||state.role!=='child')throw Error('FORBIDDEN')
+  await act({op:'request',id:r.id,kit:true,cost:r.cost},'kitSent')
+  break}
+ case 'wear':{
+  const r=outfit(v)
+  if(!r||state.role!=='child')throw Error('FORBIDDEN')
+  await act({op,id:v,previous:p.outfit?.[r.slot]||''})
+  break}
+ case 'editLook':profileDraft=null;wizard();break
  case 'journey':pop('journey',journeyPanel(f(),date,today().minute));break
  case 'jarEdit':{
   if(state.role!=='adult')throw Error('FORBIDDEN')
@@ -918,7 +952,7 @@ async function click(action,slotKey){
   }
   sel.value='ps5';sel.dispatchEvent(new Event('change',{bubbles:true}))
   break}
- case 'profile':profileDraft=null;wizard();break
+ case 'profile':pop('boutique',boutique(f(),p.outfit?.shirt));break
  case 'pick':profileDraft[v]=['color','avatar','number'].includes(v)?+w:v==='sound'?w==='true':w;if(v==='sound'&&w==='true')speak(t('sound'));wizard(step);break
  case 'wizard':wizard(+v);break
  case 'saveProfile':await changeProfile({...profileDraft,ready:true});break
@@ -957,7 +991,7 @@ async function click(action,slotKey){
  case 'order':{
   const o=f().orders.find(a=>a.id===v)
   if(['cancel','delay'].includes(w))pop(w,form('reason:'+v+':'+w,field('reason')))
-  else await act({op,id:v,state:o.state,value:w},w==='approve'?'rewardPaid':'saved')
+  else await act({op,id:v,state:o.state,value:w},w==='approve'?(o.kit?'kitPaid':'rewardPaid'):'saved')
   break}
  case 'correction':pop(op,form('correction:'+v,field('reason')+'<select name="amount" aria-label="'+t('correction')+'"><option>1</option><option>-1</option></select>'));break
  case 'device':await api({op,id:v});await sync();break
@@ -1049,6 +1083,17 @@ async function submit(el){
   return
  }
  switch(op){
+ case 'trial':await act({op,date:el.dataset.day,previous:el.dataset.prev,value:+d.value,note:d.note});break
+ case 'phoneRule':case 'phoneOverride':{
+  if(state.role!=='adult'||state.demo||offline)throw Error('FORBIDDEN')
+  const previous=modal.querySelector('.phone-panel').dataset.version
+  const options=op==='phoneRule'?{mode:'custom',start:minutes(d.start),end:minutes(d.end),days:new FormData(el).getAll('days').map(Number)}:{mode:d.override,minutes:+d.minutes}
+  if(op==='phoneRule'&&(!options.days.length||options.end<=options.start)){
+   flash(lang==='ar'?'اختار يوم واحد على الأقل وخلّ النهاية بعد البداية':'Pick days and an end time after the start');break
+  }
+  await act({op:'phoneControl',previous,...options},null)
+  await showPhone()
+  break}
  case 'saveJar':await act({op,previous:el.dataset.prev,balance:+el.dataset.balance,id:d.id,cost:+el.elements.id.selectedOptions[0].dataset.cost,amount:+d.amount});break
  case 'challenge':await act({op,previous:el.dataset.prev,date:el.dataset.day,value:'start',partner:d.partner,habit:d.habit});break
  case 'createStory':{
@@ -1227,7 +1272,9 @@ setInterval(()=>{
   }
  }
 },1000)
-function canRefresh(){return !state?.demo&&!busy&&!mode&&!modal.open&&!document.hidden}
+// Outfit previews have no unsaved input and can safely receive an approval live.
+function modalBusy(){return modal.open&&!modal.querySelector('.boutique')}
+function canRefresh(){return !state?.demo&&!busy&&!mode&&!modalBusy()&&!document.hidden}
 let signalTimer,needsRead=false,lastSignal=0
 const live=childSignal(probe=>{
  if(!probe)needsRead=true
@@ -1240,7 +1287,7 @@ function updateSignal(){
  if(!config){clearTimeout(signalTimer);needsRead=false}
 }
 function readSignal(){
- if(!state?.live||state.role!=='child'||state.demo||mode||document.hidden||modal.open)return
+ if(!state?.live||state.role!=='child'||state.demo||mode||document.hidden||modalBusy())return
  if(busy||updating){signalTimer=setTimeout(readSignal,100);return}
  const probe=!needsRead&&!queued().length&&!offline
  needsRead=false;lastSignal=performance.now()

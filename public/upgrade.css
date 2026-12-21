@@ -1,0 +1,95 @@
+/* Character and dressing room */
+.player>.patch{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 1px #18384340)}
+.player>.hat{width:88%;top:-18%;left:6%;transform:rotate(-8deg)}
+.player>.pin{width:41%;bottom:-9%;left:-6%}
+.player>.shirt{width:52%;bottom:-16%;right:-10%}
+.buddy{overflow:visible;position:relative}
+.buddy .player{transform-origin:50% 85%}
+.buddy.proud:after,.buddy.cheering:after{content:'✨';position:absolute;right:-7%;top:-12%;font-size:17px}
+.kit-open{gap:6px;background:#dcedff;color:#174874}
+.kit-open .patch{width:26px}
+.closet-art{display:grid;place-items:center}
+.closet-art svg{width:95%;max-height:100%}
+.boutique{display:grid;gap:12px;margin-top:10px}
+.boutique small{line-height:1.5}
+.look-stage{display:grid;grid-template-columns:46% 1fr;align-items:center;padding:10px;border-radius:24px;background:radial-gradient(circle at 84% 34%,#ffffed 6%,transparent 42%),linear-gradient(155deg,#fff1c5,#c5f0e4 70%);color:#113a36}
+.try-copy{display:grid;gap:7px;text-align:center;justify-items:center}
+.try-copy h3{margin:0;color:#113a36;font-size:20px}
+.try-copy button{padding:8px 12px;font-size:15px;line-height:1.4;width:100%}
+.doll{position:relative;padding:0;display:block;width:100%;height:clamp(136px,25dvh,212px);background:none;border:none;direction:ltr}
+.doll:hover{background:none}
+.stand{position:absolute;bottom:0;left:21%;width:58%;height:9%;border-radius:50%;background:#16544830}
+.figure{height:92%;aspect-ratio:.72;position:absolute;bottom:3%;left:50%;transform:translateX(-50%);transform-origin:50% 100%}
+.figure.cape:before{content:'';position:absolute;inset:40% 6% 10%;background:linear-gradient(90deg,#e63537,#ad122f);clip-path:polygon(30% 0,70% 0,100% 100%,0 90%)}
+.doll .player{position:absolute;top:7%;left:20%;width:60%;height:auto;aspect-ratio:1;border:2px solid white;box-shadow:0 3px 6px #112a4330}
+.doll .arm{position:absolute;top:50%;left:24%;width:10%;height:25%;border-radius:90px;background:linear-gradient(var(--jersey) 45%,#eeb488 45%);transform:rotate(24deg);transform-origin:50% 16%}
+.doll .arm:after{content:'';position:absolute;bottom:-10%;left:-19%;width:138%;aspect-ratio:1;background:#f1bb93;border-radius:50%}
+.doll .waving{left:68%;transform:rotate(-125deg)}
+.body-shirt{position:absolute;top:40%;left:21%;width:58%;aspect-ratio:1}
+.body-shirt>.shirt{width:100%}
+.body-shirt>span{display:grid;place-items:center;position:absolute;inset:8% 18% 9%;color:white;font-size:20px;border-radius:28% 28% 10% 10%;background:var(--jersey);border-bottom:4px solid #ffcf50}
+.body-shirt>.pin{position:absolute;width:29%;right:12%;top:26%}
+.legs{position:absolute;left:32%;bottom:4%;width:36%;height:24%;background:linear-gradient(#1d3852 66%,white 66%);clip-path:polygon(0 0,100% 0,100% 100%,58% 100%,50% 30%,42% 100%,0 100%)}
+.legs:after{content:'';position:absolute;inset:75% 0 0;background:#203450;border-radius:30%}
+.kit-info{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.kit-info button{min-height:38px;padding:5px 10px;font-size:14px}
+.kit-rack,.kit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.kit-rack button,.kit-tabs button{font-size:15px;padding:7px;min-width:0;line-height:1.35}
+.kit-rack button{display:grid;grid-template-rows:1fr auto auto;place-items:center;gap:6px;border:2px solid var(--border);border-radius:17px;font-size:14px}
+.kit-rack button[aria-pressed=true]{border-color:#168463;background:#dff6ec;color:#0c5746}
+.kit-piece .patch{width:min(68px,100%);height:clamp(44px,9dvh,75px);filter:drop-shadow(0 3px 2px #10363723)}
+@media(prefers-reduced-motion:no-preference){
+ .doll .waving{animation:wave-hi .54s ease-in-out 4 alternate}
+ .doll.clap .waving{animation:high-five .38s ease-in-out 2 alternate}
+ .doll.clap .figure{animation:jump-kit .76s ease}
+ .buddy.hello .player{animation:nod-kit .64s ease-in-out}
+ .buddy:is(.excited,.proud,.cheering) .player{animation:bounce-kit .65s ease-in-out 2}
+ .buddy:active .player{transform:rotate(-12deg)}
+}
+@keyframes wave-hi{to{transform:rotate(-155deg)}}
+@keyframes high-five{to{transform:rotate(-180deg)}}
+@keyframes jump-kit{30%,65%{transform:translate(-50%,-7%) rotate(-6deg)}}
+@keyframes nod-kit{35%{transform:rotate(9deg)}70%{transform:rotate(-6deg)}}
+@keyframes bounce-kit{30%{transform:translateY(-7%) rotate(8deg)}70%{transform:translateY(1%) rotate(-9deg)}}
+@media(max-width:440px){
+ .boutique{gap:8px}
+ .kit-rack button,.kit-tabs button{font-size:13px;padding:6px 3px}
+ .try-copy h3{font-size:17px}
+ .boutique small{font-size:12px}
+ .child .reward-head .kit-open{padding:3px 7px;gap:2px}
+ .child .reward-head:has(.soft) .kit-open{font-size:0}
+}
+
+.tile.closet-art{background:none;mix-blend-mode:normal}
+.doll .player .portrait{background-color:white}
+.doll .player .hat{top:-10%;width:94%;left:3%}
+.trial-box,.coach{display:grid;gap:12px;margin-block:12px}
+.coach h2,.coach p{margin:0}
+.coach p,.trial-note,.week-stat{background:var(--soft);border-radius:15px;padding:12px;overflow-wrap:anywhere}
+.trial-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.trial-grid span{display:grid;place-items:center;border-radius:10px;background:var(--soft);min-height:34px}
+.trial-grid .recorded{background:#fce4a5;color:#744517}
+.trial-grid .current-day{outline:2px solid var(--green)}
+.week-stat,.trial-options,.phone-days{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;font-size:14px}
+.trial-options label,.phone-days label{display:flex;flex:1;white-space:nowrap;min-height:43px;align-items:center;justify-content:center;padding:5px 8px;border:1px solid var(--border);border-radius:12px;gap:5px;font-size:14px}
+.trial-options input,.phone-days input{width:16px;min-height:16px;height:16px;accent-color:var(--green);margin:0}
+.trial-options label:has(:checked),.phone-days label:has(:checked){background:#dff4e9;color:#115943;border-color:var(--green)}
+.phone-panel .phone-actions label{min-width:0;flex:1}
+.phone-panel .phone-actions :is(input,select){width:100%;min-width:0}
+.phone-panel form{margin-block:10px}
+
+.doll .player{border:0;box-shadow:none;background:transparent}
+.doll .player .portrait{clip-path:ellipse(39% 39% at 50% 39%);transform:scale(1.13);background-color:white}
+.doll .player .portrait.face0{clip-path:ellipse(38% 36% at 52% 37%)}
+.personal .doll .player .portrait.face0{clip-path:ellipse(43% 43% at 50% 45%);transform:none}
+.doll .player .portrait.photo{transform:none;clip-path:circle(49%);border:2px solid white}
+.doll .player>.hat{top:-13%;left:2%;width:96%;transform:rotate(-4deg)}
+.doll .body-shirt .patch{display:block}
+.child .reward-head button.kit-open{min-height:40px;line-height:1.3}
+@media(max-height:620px) and (orientation:portrait){
+ .boutique .doll{height:114px}
+ .boutique .look-stage{padding:6px}
+ .boutique .kit-tabs button{min-height:38px}
+ .boutique .kit-rack button{gap:3px}
+ .boutique .kit-piece .patch{height:40px}
+}

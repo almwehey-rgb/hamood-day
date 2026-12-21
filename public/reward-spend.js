@@ -46,7 +46,7 @@ export function showReceipts(app,orders,balance,announce){
   const draw=Math.min(reward.cost,8)
   card.innerHTML=`<div class="receipt-art">${art(rewardIcon(reward))}</div>
    <div class="receipt-copy">
-   <strong>${icon('check',19)}${t('rewardApproved')}</strong>
+   <strong>${icon('check',19)}${t(order.kit?'kitReady':'rewardApproved')}</strong>
    <b>${txt(reward)}</b>
    <div class="receipt-cost" aria-hidden="true"><bdi dir="ltr">−${reward.cost}</bdi>
     ${Array.from({length:draw},()=>star()).join('')}</div>
