@@ -299,11 +299,17 @@ newStory|ولّد قصة|Create a story
 storyFamily|قصص الأسرة من OpenAI|Family stories from OpenAI
 storyTopic|شنو تبي موضوع القصة؟ (اختياري)|Story topic (optional)
 storyTopicExample|مثلاً، مباراة كورة بالفرصة|For example, a football match at recess
-storyLesson|شنو السلوك اللي تبيه؟|Pick a behaviour
+storyGenre|شنو نوع القصة؟|Story genre
+storyLesson|قيمة أو مهارة (اختياري)|Value or skill (optional)
+storyCustomValue|أبي قيمة أو مهارة ثانية|Add your own value or skill
+storyCustomLabel|القيمة اللي تبيها|Your own value
+storyCustomExample|مثلاً، يشارك بالحوار بدون تردد|For example, joining conversations confidently
+storyCustomHint|إذا كتبت قيمة هني، نستخدمها بدل الاختيار اللي فوق.|Your custom value replaces the selection above.
+storyOptionsInvalid|اختَر نوعًا وقيمة من الخيارات، أو اكتب قيمة قصيرة بدون روابط أو بيانات شخصية.|Choose a valid genre and value, or enter a short custom value without links or personal information.
 storyTopicInvalid|اكتب موضوع قصير بدون رابط أو بيانات شخصية.|Use a short topic without links or personal information.
 storyOpenAI|كاتب ومحرّر مستقل يراجعون القصة قبل حفظها. حمّود ينقّي ٣ مرات. اترك الموضوع فاضي للمفاجأة.|A writer and separate editor prepare and review the story. Six scenes, three decisions.
 localOnly|قصة جاهزة بدون استهلاك رصيد|Offline story without credits
-storyPrivacy|نرسل الموضوع والسلوك وتعليمات السلسلة ومسودة القصة للمراجعة فقط. القصص السابقة تبقى داخل حساب الأسرة. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the topic, behaviour, series instructions and draft for review. Previous books stay within the family. Omit personal data. The latest 12 stories appear at bedtime.
+storyPrivacy|نرسل النوع والموضوع والقيمة الاختيارية وتعليمات السلسلة ومسودة القصة للمراجعة فقط. القصص السابقة تبقى داخل حساب الأسرة. لا تكتب بيانات شخصية. تنحفظ آخر ١٢ قصة لوقت النوم.|OpenAI receives the genre, topic, optional value, series instructions and draft for review. Previous books stay within the family. Omit personal data. The latest 12 stories appear at bedtime.
 storyBilling|كل قصة تستخدم طلبين نصيين كحد أقصى: كتابة ومراجعة، حتى لو لم تُحفظ. الصور اختيارية. لا تولّد إذا فعّلت الدفع أو الشحن التلقائي أو شريت رصيد. نتوقف ١١ يناير ٢٠٢٧ لمراجعة المنحة.|Up to two text requests use credits, even if a story is not saved. Images are optional. Do not generate with paid billing, purchased credits or auto-recharge. Pauses on 11 Jan 2027 for grant review.
 storyCheck|تحقّق من رصيد Personal|Check Personal billing
 storyConsent|تأكدت إن Personal فيه رصيد الاشتراك بس، وما فيه دفع أو شحن تلقائي.|I verified Personal only has subscription credits and no paid billing or auto-recharge.
