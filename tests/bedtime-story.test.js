@@ -391,3 +391,14 @@ test('the two free edited books have eight complete six-scene reading paths each
   assert.equal(paths.length,8)
  }
 })
+
+test('writer timeout stops before the editor; editor timeout never causes a third request',async()=>{
+ for(const stage of [1,2]){
+  const a=setup();let sent=0
+  const saved=[{id:'prior'}];a.state.data.aiBooks=saved
+  const request=withCatalog(async()=>{if(++sent===stage)throw new DOMException('deadline','TimeoutError');return Response.json(complete(book))})
+  assert.equal((await generateStory({...a,request})).reason,'storyTimeout')
+  assert.equal(sent,stage)
+  assert.deepEqual(a.state.data.aiBooks,saved)
+ }
+})
