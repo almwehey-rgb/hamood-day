@@ -1208,18 +1208,20 @@ async function submit(el){
  case 'createStory':{
   const status=el.querySelector('[role=status]'),id=el.dataset.rid
   if(/[<>@]|https?:|www\.|[0-9٠-٩]{6}/iu.test(d.topic)){status.textContent=t('storyTopicInvalid');el.elements.topic.focus();break}
+  if(/[<>@]|https?:|www\.|[0-9٠-٩]{6}/iu.test(d.customLesson||'')){status.textContent=t('storyOptionsInvalid');el.elements.customLesson.focus();break}
   status.textContent=t('storyWait')
-  el.elements.topic.disabled=el.elements.lesson.disabled=true
+  const storyFields=['topic','lesson','genre','customLesson','illustrate'].map(name=>el.elements[name]).filter(Boolean)
+  storyFields.forEach(field=>field.disabled=true)
   el.querySelector('[type=submit]').disabled=true
   el.elements.grantOnly.disabled=true
-  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),grantOnly:!!d.grantOnly,editorial:el.dataset.editorial==='2'}).catch(()=>({reason:'storyUnknown'}))
+  const result=await api({op,session:state.session,rid:id,value:+d.lesson,topic:d.topic.trim(),genre:d.genre,customLesson:(d.customLesson||'').trim(),grantOnly:!!d.grantOnly,editorial:el.dataset.editorial==='2'}).catch(()=>({reason:'storyUnknown'}))
   if(!el.isConnected)break
   if(!result.story){
    const reason=result.reason||'storyFailed'
    status.textContent=t(reason)
    // Unknown delivery may have saved a story. Check the shelf before resubmitting.
    if(reason!=='storyUnknown'){
-    el.elements.topic.disabled=el.elements.lesson.disabled=false
+    storyFields.forEach(field=>field.disabled=false)
     el.elements.grantOnly.disabled=false
     el.elements.grantOnly.checked=false
     el.dataset.rid=crypto.randomUUID()
