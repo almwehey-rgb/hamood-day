@@ -16,6 +16,7 @@ import {missingSheets,sheets} from './story-art.js'
 import {bedtimeBooks,tonight} from './bedtime-books.js'
 import {forecast,storyPicker,openBook,openModes,showLibrary,storyMaker} from './family-days.js'
 import {parentTime,openAdjust,timeChangeNotice} from './today.js'
+import {openSequence} from './sequence.js'
 import {openFlex,openNow} from './flex.js'
 import {calendarFile,eventForm,parseEvent,prepList,tickEvents} from './match.js'
 import {eventFor,isFinal} from './reward-event.js'
@@ -826,6 +827,13 @@ async function click(action,slotKey){
  case 'adjustTime':
   if(state.role!=='adult')throw Error('FORBIDDEN')
   openAdjust(f(),now,pop,v,+w,state.me.clock24);break
+ case 'sequence':case 'pausePlay':
+  if(state.role!=='adult')throw Error('FORBIDDEN')
+  if(dirty)throw Error('flexDraft')
+  openSequence(f(),now,pop,state.me.clock24,op==='pausePlay');break
+ case 'nextNow':
+  if(dirty)throw Error('flexDraft')
+  await act({op,key:v,next:w,version:f().version},'nowSaved');break
  case 'playNow':case 'startNow':
   if(dirty){flash(t('flexDraft'));break}
   openNow(f(),now,pop,state.me.clock24,undefined,op==='playNow');break
@@ -1204,6 +1212,7 @@ async function submit(el){
   break}
  case 'bonus':await act({op,amount:+d.amount,reason:d.reason.trim()},'bonusAdded',el.dataset.rid);break
  case 'saveSide':await changeSide(el.sideAction());break
+ case 'sequence':await act(el.sequenceAction(),'nowSaved');break
  case 'startNow':await act(el.nowAction(),'nowSaved');break
  case 'calendarMode':await act(el.modeAction(),'modeSaved',el.dataset.rid);break
  case 'adjustTime':await act(el.timeAction(),'timeSaved',el.dataset.rid);break

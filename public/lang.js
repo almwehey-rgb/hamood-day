@@ -42,6 +42,9 @@ timeMinute|دقيقة|min
 timeMinutesFew|دقايق|min
 timeTwo|دقيقتين|2 min
 timeOne|دقيقة|1 min
+sequence|رتّب أنشطة ورا بعض|Plan activities in a row
+pausePlay|وقّف اللعب مؤقتًا|Pause play
+nextNow|ابدأ التالي|Start next
 startNow|نشاط الحين|Activity now
 sideAdd|إضافة شغلة|Add activity
 sideTitle|اسم الشغلة|Activity name

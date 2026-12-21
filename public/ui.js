@@ -156,6 +156,7 @@ export function childPage(s,page,now){
  const rewardAt=!prize||order?.state==='delivered'?null:eventTime(appointment||{date:rewardDay,minute:dayTiming(f,rewardDay).from},c.zone)
  const when=o=>o.date===date?t('today'):o.date===plus(date,1)?t('tomorrow'):esc(o.date)
  const orderState=o=>o.state==='scheduled'?t('rewardApproved'):t(o.state)
+ const prizeStatus=order?(order.state==='scheduled'?t('homeApproved'):orderState(order)):prize?(spendable(f,prize.id)>=prize.cost?t('homeReady'):stars(prize.cost-spendable(f,prize.id),true)):''
  const bed=dayTiming(f,date).bed??rows.at(-1)?.end??1440
  const bedtime=f.published&&minute>=bed
  const upcoming=next||(!bedtime&&f.published&&rows.length?{start:bed,icon:'moon',[lang]:t('flexSleep')}:null)
@@ -184,11 +185,11 @@ export function childPage(s,page,now){
  <aside><section class="side nextcard" data-say="${t('next')}. ${upcoming?title(upcoming):t(f.published?'endDay':'empty')}"><div><span class="tag">${icon('next',21)}${t('next')}</span>
  <h3>${upcoming?title(upcoming):t(f.published?'endDay':'empty')}</h3>${upcoming?`<div class="time">${icon('clock',20)}<bdi>${clock(upcoming.start)}</bdi></div>`:''}</div>
  <div class="smallpic">${art(upcoming?.icon||'moon')}</div></section>
- <button type="button" class="side prize" data-do="page:rewards"><div><span class="tag">${icon('gift',20)}${t('goal')}</span>
+ <button type="button" class="side prize" data-do="page:rewards">${appointment?.match&&rewardAt!=null?eventBanner(prize,c.zone,now,prizeStatus):`<div><span class="tag">${icon('gift',20)}${t('goal')}</span>
  <h3>${prize?txt(prize):t('noRewards')}</h3>
  ${rewardAt!=null?`<span class="home-countdown" role="timer">${icon('clock',16)}${ticker(rewardAt,now)}</span>`:''}
- ${order?`<span class="left">${order.state==='scheduled'?t('homeApproved'):orderState(order)}</span>`:prize?score(prize.cost,spendable(f,prize.id))+`<span class="left">${spendable(f,prize.id)>=prize.cost?t('homeReady'):stars(prize.cost-spendable(f,prize.id),true)}</span>`:''}
- </div><div class="smallpic">${art(rewardIcon(prize))}</div></button></aside></div>
+ ${!order&&prize?score(prize.cost,spendable(f,prize.id)):''}<span class="left">${prizeStatus}</span>
+ </div><div class="smallpic">${art(rewardIcon(prize))}</div>`}</button></aside></div>
  <div class="child-dock">${dailyBox(f,rows)}
  ${gifts?btn('showGifts',icon('gift')+t('boxGift'),'dock-btn'):''}
  ${btn('feel',(s.hasArt&&!s.demo?emotion(f.feeling?.value||'happy'):icon('heart'))+t('feel'),'dock-btn')}

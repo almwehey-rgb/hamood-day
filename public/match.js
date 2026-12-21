@@ -28,16 +28,16 @@ const pitch=`<svg viewBox="0 0 520 180" aria-hidden="true" preserveAspectRatio="
  <path fill="#e1ffff" opacity=".15" d="M18 10L0 160L155 145L61 16M502 10L520 160L365 145L460 16"/>
  <path stroke="#fff" stroke-width="9" stroke-dasharray="6 2" d="M12 11L67 20M508 11L453 20"/>
  </svg>`
-export function eventBanner(r,zone,now){
+export function eventBanner(r,zone,now,homeStatus=''){
  const event=eventFor(r)
  if(!event)return ''
  const at=eventTime(event,zone)
  const date=`<bdi>${stamp(at,zone)}</bdi>`
  if(!event.match)return `<div class="gift-clock">🕒 ${date} ${ticker(at,now)}</div>`
  return `<div class="match-art">${pitch}<div class="match-score">
- <strong>🏆 ${say('النهائي','Final')} · ${date}</strong>
+ <strong>🏆 ${homeStatus?t('goal'):say('النهائي','Final')}<span class="match-date"> · ${date}</span></strong>
  <div class="teams"><b class="nassr">${say('النصر','Al Nassr')}</b><img src="/ronaldo.jpg" alt="${say('رونالدو','Ronaldo')}"><b class="ahli">${say('الأهلي','Al Ahli')}</b></div>
- ${ticker(at,now)}</div></div>`
+ ${ticker(at,now)}${homeStatus?`<span class="match-status">${homeStatus}</span>`:''}</div></div>`
 }
 export function eventFields(r){
  const e=eventFor(r)

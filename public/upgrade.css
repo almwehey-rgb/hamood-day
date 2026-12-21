@@ -174,3 +174,58 @@
  .child .prize .home-countdown{font-size:13px;gap:3px;padding-inline:5px}
  .child .prize .home-countdown svg{width:12px}
 }
+
+/* Keep the teams, clock and reward status together on the Now screen. */
+.child .side.prize:has(.match-art){padding:0;background:#11203d;border-color:#102749}
+.child .side.prize>.match-art{width:100%;height:100%;max-width:none;border-radius:inherit;display:grid}
+.prize .match-score{min-height:0;padding:4cqh 4cqw;grid-template-rows:16fr 43fr 25fr 16fr;gap:1cqh;text-align:center;line-height:1.08}
+.prize .match-score strong{font-size:clamp(10px,min(7.5cqw,11.5cqh),19px);white-space:nowrap}
+.prize .teams{gap:0;grid-template-columns:1fr min(26cqw,37cqh) 1fr}
+.prize .teams img{width:min(26cqw,37cqh);height:min(26cqw,37cqh);border-width:2px}
+.prize .teams b{font-size:clamp(11px,min(8.5cqw,14cqh),25px);padding:4cqh 0;border-radius:8px}
+.prize .match-score .kick-timer{font-size:clamp(14px,min(11cqw,17cqh),31px);padding:1.4cqh 7cqw;line-height:1.1;letter-spacing:.04em}
+.prize .match-status{font-size:clamp(10px,min(7cqw,11cqh),17px);color:white;text-shadow:0 1px 3px #002b23;font-weight:600}
+@container (max-width:255px){.prize .match-date{display:none}}
+@container (max-height:110px){.prize .match-score{padding:2cqh 4cqw}.prize .teams b{padding:3cqh 0}}
+
+.sequence-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.sequence-links button{font-size:14px;flex:1;padding:6px 8px;min-height:42px;line-height:1.35}
+.sequence-links button:first-child{background:#e5f0ff;color:#1c477e}
+.sequence-links [data-do^="nextNow"]{flex-basis:100%;color:var(--green);overflow-wrap:anywhere}
+.sequence-form textarea{min-height:62px;resize:vertical}
+.sequence-form .sequence-list,.sequence-impact{display:grid;gap:8px;min-width:0}
+.sequence-list>div{background:var(--soft);padding:8px 12px;border-radius:17px;min-width:0;display:grid;gap:4px}
+.seq-name,.seq-settings,.seq-settings label{display:flex;align-items:center;gap:6px;min-width:0}
+.seq-name b{flex:1;overflow-wrap:anywhere;font-size:16px}
+.seq-name .tile{width:34px;flex:none}
+.seq-name button{min-height:38px;min-width:34px;padding:4px;font-size:18px;background:#fff;color:#194f41;border-radius:10px}
+.seq-settings{justify-content:space-between}
+.seq-settings label{flex-direction:row;font-size:13px}
+.seq-settings input,.seq-settings select{font-size:16px;min-height:40px;width:72px;min-width:0;margin:0;padding:5px;text-align:center}
+.seq-settings select{width:122px}
+.sequence-list small,.sequence-impact small,.sequence-list em,.sequence-impact details{font-size:13px;line-height:1.5}
+.sequence-impact .fit-warning{background:#fff0d6;padding:7px;border-radius:8px;color:#744008}
+.sequence-form .flex-save{position:sticky;bottom:0;background:white;display:flex;gap:8px;padding-block:8px;z-index:2}
+.sequence-form .flex-save .primary{flex:1}
+.night .sequence-form .flex-save,.night .sequence-list>div{background:#183a35}
+
+.sequence-form .flex-save{position:static}
+.sequence-form .seq-settings{flex-wrap:wrap}
+.seq-settings label{gap:3px}
+.seq-settings input{width:52px}
+.seq-settings select{width:89px}
+.seq-settings small{font-size:11px}
+.sequence-list>div{padding:6px 9px}
+@media(max-width:380px){.seq-settings small{width:100%}}
+
+dialog:has(.sequence-form){padding:14px}
+.sequence-form{gap:8px;margin-top:8px}
+.sequence-form>small{font-size:13px;line-height:1.45}
+.sequence-form textarea{padding:8px;min-height:54px;line-height:1.25;font-size:16px}
+.sequence-form .sequence-links{margin-top:0}
+.sequence-form .sequence-list{max-height:max(160px,calc(90dvh - 380px));overflow:auto;scroll-padding-block:6px;scrollbar-width:thin}
+.sequence-list small{width:auto;font-size:11px}
+.sequence-form .sequence-impact{gap:4px}
+.sequence-form .flex-save{padding:0}
+.sequence-form .flex-save button{min-height:42px}
+@media(max-width:344px){.seq-settings small{width:100%}}

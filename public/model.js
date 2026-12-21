@@ -144,6 +144,14 @@ export function prepare(f,now){
  for(const x of rows)if(x.end>minute&&x.id==='play'&&!x.gameSet){
   x.options=gameOptions(x);x.gameSet=true
  }
+ for(const x of rows)if(x.resumeGame&&x.start<=minute&&minute<x.end){
+  if(!x.choice&&x.options.includes(x.resumeGame)){
+   x.choice=x.resumeGame
+   const custom=c.games?.find(g=>g.id===x.choice)
+   if(custom)x.customChoice={...custom}
+  }
+  delete x.resumeGame
+ }
  for(const x of rows)if(x.morning){
   if(!x.steps)x.steps=morningSteps.map(goal=>({key:x.key+'.'+goal.id,goal,state:'open'}))
   for(const step of x.steps)step.start=x.start
@@ -583,9 +591,9 @@ export function apply(f,a,role,actor,now,request,boxSeed=parseInt(String(request
     if(f.sideStars)delete f.sideStars[a.id]
     f.version++
     break}
-   case 'adjustTime':case 'startNow':case 'flex':{
+   case 'sequence':case 'nextNow':case 'adjustTime':case 'startNow':case 'flex':{
     same()
-    const plan=a.op==='adjustTime'?adjustTimePlan(f,a,now):a.op==='startNow'?nowPlan(f,a,now,request):flexPlan(f,a,now)
+    const plan=a.op==='adjustTime'?adjustTimePlan(f,a,now):a.op==='nextNow'?advancePlan(f,a,now):a.op==='flex'?flexPlan(f,a,now):nowPlan(f,a,now,request)
     if(a.op==='flex')assert(plan.updated.every((x,i)=>x.key===a.keys?.[i]),'STALE_VERSION')
     if(plan.preference)rememberPoints(f,plan.preference.key,plan.preference.value)
     if(plan.timeBase)f.timeBase=plan.timeBase
@@ -788,7 +796,56 @@ export function flexPlan(f,a,now){
  const fit=arrangeTail(updated,index,gap,bed,a.fit)
  return checkedFlex(f,date,rows,updated,trimPrevious?index-1:index,bed,fit||!!trimPrevious)
 }
-// Put a single activity at the front of today's remaining schedule.
+export const pauseablePlay=row=>!!row?.options?.length&&row.mode==='fixed'&&!row.goal&&row.state==='open'&&!row.request&&!row.started&&!row.elapsed
+function sequenceRows(f,a,rows,date,minute,current,request){
+ assert(Array.isArray(a.items)&&a.items.length>0&&a.items.length<=8&&!a.key)
+ assert((current?.choice||'')===a.choice,'STALE_VERSION')
+ const play=current?.options.length?current:rows.find(x=>x.id==='play'&&x.options.length)||f.config.school.find(x=>x.id==='play'&&x.options.length)
+ const options=play?gameOptions(play):gameKeys
+ let cursor=minute,resumed=false
+ return a.items.map((part,i)=>{
+  assert(part&&valid(part.label,60)&&icons.includes(part.icon)&&typeof part.play==='boolean')
+  if(part.remaining){
+   assert(!resumed&&part.play&&pauseablePlay(current)&&i>0,'flexLocked')
+   resumed=true
+  }
+  const length=part.remaining?current.end-minute:part.length
+  assert(Number.isInteger(length)&&length>0&&length<1440,'flexShort')
+  // Each multi-star review needs its own UUID in the existing ledger format.
+  const id='once-'+(i===0?request:request==='preview'?'preview-'+i:crypto.randomUUID())
+  const row=occurrence(item(id,cursor,cursor+length,part.play?'ball':part.icon,part.label.trim(),part.label.trim(),
+   {options:part.play?[...options]:[],gameSet:true}),f.config,date)
+  assert(validPoints(part.points))
+  const points=part.points==='auto'?sideEstimate(row.ar,length):part.points
+  if(points)row.goal={id,ar:row.ar,en:row.en,points}
+  if(part.remaining&&current.choice)row.resumeGame=current.choice
+  row.instant=true;row.sequence=request
+  cursor=row.end
+  return row
+ })
+}
+// Advance only within the same parent-created sequence. Never mark a task complete.
+export function advancePlan(f,a,now){
+ const {date,minute}=local(now,f.config.zone)
+ const rows=f.days[date]||[],bed=dayTiming(f,date).bed
+ const index=rows.findIndex(r=>r.start<=minute&&minute<r.end)
+ const current=rows[index],next=rows[index+1]
+ assert(a.version===f.version&&current?.sequence&&current.key===a.key&&next?.key===a.next&&next.sequence===current.sequence,'EXPIRED')
+ const updated=structuredClone(rows)
+ let cursor=minute
+ for(let i=index+1;i<updated.length&&updated[i].sequence===current.sequence;i++){
+  const x=updated[i]
+  assert(movable(x),'flexLocked')
+  const duration=x.end-x.start
+  x.start=cursor;x.end=cursor+duration;cursor=x.end
+ }
+ if(current.start===minute){
+  assert(movable(current)||pauseablePlay(current),'nowWait')
+  updated.splice(index,1)
+ }else updated[index].end=minute
+ return checkedFlex(f,date,rows,updated,index,bed,false)
+}
+// Insert one activity or a contiguous sequence before today's remaining schedule.
 export function nowPlan(f,a,now,request='preview'){
  const {date,minute}=local(now,f.config.zone)
  const rows=f.days[date]||[],bed=dayTiming(f,date).bed
@@ -796,10 +853,13 @@ export function nowPlan(f,a,now,request='preview'){
  const current=rows.find(r=>r.start<=minute&&minute<r.end)
  assert(a.current===(current?.key||'')&&a.keys?.length===rows.length&&rows.every((r,i)=>r.key===a.keys[i]),'STALE_VERSION')
  assert(a.cut===!!(current&&!movable(current)),'STALE_VERSION')
- const end=minute+a.length
- assert(Number.isInteger(a.length)&&a.length>0&&end<=bed,'flexShort')
+ const batch=a.op==='sequence'?sequenceRows(f,a,rows,date,minute,current,request):null
+ const end=batch?batch.at(-1).end:minute+a.length
+ assert((batch||Number.isInteger(a.length)&&a.length>0)&&end<=bed,'flexShort')
  let first,preference
- if(a.key){
+ if(batch){
+  first=batch[0]
+ }else if(a.key){
   const source=rows.find(r=>r.key===a.key)
   assert(movable(source)&&source!==current,'flexLocked')
   first=structuredClone(source)
@@ -823,12 +883,16 @@ export function nowPlan(f,a,now,request='preview'){
   if(points)first.goal={id,ar,en,points}
   if(preset&&a.points!==undefined)preference={key:sideKey(preset),value}
  }
- first.start=minute;first.end=end;first.instant=true
+ if(!batch){first.start=minute;first.end=end;first.instant=true}
  const past=[],tail=[]
  for(const row of rows){
   if(row.key===a.key)continue
   const r=structuredClone(row)
   if(r.end<=minute){past.push(r);continue}
+  if(row===current&&batch&&pauseablePlay(row)){
+   if(r.start<minute){r.end=minute;past.push(r)}
+   continue
+  }
   if(row===current&&!movable(row)){
    // Do not move recorded progress into the future.
    assert(r.start<minute,'nowWait')
@@ -848,9 +912,11 @@ export function nowPlan(f,a,now,request='preview'){
   cursor+=idle+r.end-r.start
   return idle
  })
- const updated=[...past,first,...tail]
- const trim=current&&!movable(current)
- const fit=arrangeTail(updated,past.length,gap,bed,true)
+ const inserted=batch||[first]
+ const updated=[...past,...inserted,...tail]
+ assert(updated.length<=40,'nowFull')
+ const trim=current&&!movable(current)&&past.at(-1)?.key===current.key
+ const fit=arrangeTail(updated,past.length+inserted.length-1,gap,bed,true)
  return {...checkedFlex(f,date,rows,updated,past.length-(trim?1:0),bed,fit),position:past.length,preference}
 }
 function arrangeTail(updated,index,gap,bed,allowFit){
